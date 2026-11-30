@@ -42,7 +42,7 @@ import surveys, { surveyError, type SurveyDefinition, type SurveyMode, type Surv
 const props = withDefaults(defineProps<{ surveyId: string; versionId?: string; mode?: SurveyMode; compact?: boolean; localDefinition?: SurveyDefinition; questionPerPage?: boolean; completeText?: string; newChoice?: { question: string; value: string; label: string; hint: string }; disabledChoices?: Record<string, Record<string, string>>; answersOf?: { runId: string; stepId: string; phase?: 'before' | 'after' }; activity?: { runId: string; stepId: string; phase?: SurveyPhase; helpRequestId?: string; helpPhase?: HelpSurveyPhase } }>(), { mode: 'use', compact: false })
 const emit = defineEmits<{ completed: [response?: SurveyResponse]; 'question-change': [name: string | null]; 'tour-answer-change': [answer: HelpTourAnswer] }>()
 // Frequency tables shown as one circle scale per row instead of a table.
-const circleMatrices = ['P_support_wish']
+const circleMatrices = ['P_support_wish', 'P_support_frequency']
 const model = shallowRef<Model | null>(null)
 const newChoiceTarget = shallowRef<HTMLElement | null>(null)
 const disabledTargets = shallowRef<{ question: string; value: string; reason: string; element: HTMLElement }[]>([])
@@ -623,6 +623,17 @@ onBeforeUnmount(() => {
 :deep(.survey-circle-matrix .sd-matrix__label:has(input:focus-visible) .sd-item__decorator) {
   outline: 2px solid var(--sjs2-color-bg-brand-primary, #19b394);
   outline-offset: 3px;
+}
+/* Display only: the stored answers stay the captions. The last column is not part of the scale. */
+:deep(.survey-circle-matrix .sd-matrix__row) { counter-reset: scale-point; }
+:deep(.survey-circle-matrix .sd-matrix__cell:not(.sd-table__cell--row-text)) { counter-increment: scale-point; }
+:deep(.survey-circle-matrix .sd-matrix__cell:not(:last-of-type) .sd-item__decorator::after) {
+  content: counter(scale-point);
+  color: var(--sjs2-color-component-label-default-text);
+}
+:deep(.survey-circle-matrix .sd-matrix__cell:not(:last-of-type) .sd-matrix__label:has(input:checked) .sd-item__decorator::after) {
+  color: var(--sjs2-color-fg-brand-on-primary, #fff);
+  font-weight: 600;
 }
 :deep(.survey-circle-matrix .sd-matrix__label::after) {
   content: attr(data-caption);
