@@ -9,6 +9,11 @@
         </div>
       </div>
       <v-chip v-if="replayRunning" color="info" size="small" variant="tonal" prepend-icon="mdi-progress-clock" @click="openActiveRun">Test run in progress</v-chip>
+      <div v-if="draftCount" class="d-flex align-center flex-wrap ga-2">
+        <v-chip color="warning" size="small" variant="tonal" append-icon="mdi-format-list-bulleted" aria-haspopup="dialog" title="Show unsaved changes" @click="reviewOpen = true">{{ draftCount }} unsaved</v-chip>
+        <v-btn variant="outlined" size="small" :disabled="saving" @click="discardDraft">Discard</v-btn>
+        <v-btn color="primary" variant="flat" size="small" :loading="saving" :disabled="!view" @click="reviewOpen = true">Save all</v-btn>
+      </div>
     </header>
     <div class="lab-layout">
       <aside class="lab-sidebar" :class="{ 'lab-sidebar--expanded': sidebarExpanded }" aria-label="Evaluation Lab navigation">
@@ -132,7 +137,7 @@
                         <div v-if="item.suggestion" class="text-caption text-medium-emphasis">{{ item.suggestion.submissions }} {{ item.suggestion.submissions === 1 ? 'case' : 'cases' }}</div>
                       </td>
                       <td class="reason-cell"><GlossaryConditionGroups :comparisons="item.suggestion?.comparisons ?? comparisonsOf(item.entry)" :outcome="outcomeOf(item.suggestion ?? item.entry)" /></td>
-                      <td><GlossaryDecisionActions :status="item.entry?.status" :matching-source="item.entry?.matchingSource" :disabled="saving" @decide="item.suggestion ? decide(item.suggestion, $event) : change(item.entry!, $event)" @source="setMatchingSource(item.entry!, !item.entry!.matchingSource)" @remove="change(item.entry!, null)" /></td>
+                      <td><GlossaryDecisionActions :status="item.entry?.status" :matching-source="item.entry?.matchingSource" :disabled="saving" :changed="isChanged(item.suggestion ?? item.entry!)" :error="errorOf(item.suggestion ?? item.entry!)" @decide="item.suggestion ? decide(item.suggestion, $event) : change(item.entry!, $event)" @source="setMatchingSource(item.entry!, !item.entry!.matchingSource)" @remove="change(item.entry!, null)" /></td>
                     </tr>
                   </template>
                   <template #no-data>No synonyms yet.</template>
@@ -143,7 +148,7 @@
             <v-window-item value="all" class="pa-3">
               <div class="d-flex flex-wrap ga-2 mb-3">
                 <v-text-field v-model.number="minPersons" type="number" min="0" label="Min Case" density="compact" hide-details class="filter-field" />
-                <v-checkbox v-model="excludeStaff" label="Exclude moderator/admin submissions" density="compact" hide-details />
+                <v-checkbox v-model="excludeStaff" label="Exclude moderator/admin submissions" density="compact" hide-details :disabled="saving" />
                 <v-select v-model="typeFilter" :items="typeItems" label="Element type" density="compact" hide-details clearable class="filter-field-wide" />
               </div>
               <v-data-table v-model:sort-by="termSort" :headers="allHeaders" :items="filteredSuggestions" :item-value="suggestionKey" :items-per-page="25" density="compact">
@@ -152,7 +157,7 @@
                     <td><v-btn variant="text" size="small" class="text-none px-1" @click="selectCell(item.referenceElementId)">{{ elementsById.get(item.referenceElementId)?.label }}</v-btn></td>
                     <td>{{ item.term }}<v-chip v-if="item.evidence?.hintAccepted" size="x-small" color="info" variant="tonal" label class="ms-1" title="Learners accepted this term from a hint; it still needs your decision.">accepted from hint ×{{ item.evidence.hintAccepted }}</v-chip></td><td>{{ item.submissions }} {{ item.submissions === 1 ? 'case' : 'cases' }}</td>
                     <td class="reason-cell"><GlossaryConditionGroups :comparisons="item.comparisons" :outcome="outcomeOf(item)" /></td>
-                    <td><GlossaryDecisionActions :status="findEntry(item)?.status" :matching-source="findEntry(item)?.matchingSource" :disabled="saving" @decide="decide(item, $event)" @source="toggleSource(item)" @remove="removeTerm(item)" /></td>
+                    <td><GlossaryDecisionActions :status="findEntry(item)?.status" :matching-source="findEntry(item)?.matchingSource" :disabled="saving" :changed="isChanged(item)" :error="errorOf(item)" @decide="decide(item, $event)" @source="toggleSource(item)" @remove="removeTerm(item)" /></td>
                   </tr>
                 </template>
                 <template #no-data>{{ view.signals.collected ? 'No open suggestions.' : 'No suggestions yet. Calculate missing signals to analyze earlier submissions.' }}</template>
@@ -163,7 +168,7 @@
               <v-data-table :headers="outcomeHeaders" :items="activeOutcomes" :item-value="suggestionKey" :items-per-page="25" density="compact">
                 <template #[`item.element`]="{ item }"><v-btn variant="text" size="small" class="text-none px-1" @click="selectCell(item.referenceElementId)">{{ elementsById.get(item.referenceElementId)?.label ?? item.referenceElementId }}</v-btn></template>
                 <template #[`item.similarity`]="{ item }"><GlossaryConditionGroups :comparisons="item.comparisons" :outcome="item" /></template>
-                <template #[`item.actions`]="{ item }"><GlossaryDecisionActions :status="entryOf(item)?.status" :matching-source="entryOf(item)?.matchingSource" :disabled="saving" @decide="decideTerm(item, $event)" @source="toggleSource(item)" @remove="removeTerm(item)" /></template>
+                <template #[`item.actions`]="{ item }"><GlossaryDecisionActions :status="findEntry(item)?.status" :matching-source="findEntry(item)?.matchingSource" :disabled="saving" :changed="isChanged(item)" :error="errorOf(item)" @decide="decideTerm(item, $event)" @source="toggleSource(item)" @remove="removeTerm(item)" /></template>
                 <template #no-data>No verified final results for these terms yet.</template>
               </v-data-table>
             </v-window-item>
@@ -171,7 +176,7 @@
               <p class="text-caption text-medium-emphasis mb-3">Enabled terms are compared alongside the original element names in future evaluations.</p>
               <v-data-table :headers="sourceHeaders" :items="matchingSources" item-value="id" :items-per-page="10" density="compact">
                 <template #[`item.element`]="{ item }"><v-btn variant="text" size="small" class="text-none px-1" @click="selectCell(item.referenceElementId); tab = 'selected'">{{ elementsById.get(item.referenceElementId)?.label ?? item.referenceElementId }}</v-btn></template>
-                <template #[`item.actions`]="{ item }"><v-btn size="small" variant="text" :disabled="saving" @click="setMatchingSource(item, false)">Disable source</v-btn></template>
+                <template #[`item.actions`]="{ item }"><v-btn size="small" variant="text" :disabled="saving" @click="setMatchingSource(item, false)">Disable source</v-btn><div v-if="isChanged(item)" class="text-caption text-warning">Unsaved</div></template>
                 <template #no-data>No extra matching sources enabled. Select an accepted synonym to enable one explicitly.</template>
               </v-data-table>
             </v-window-item>
@@ -258,7 +263,7 @@
           <v-btn color="primary" prepend-icon="mdi-plus" :disabled="loading || !solutionRef" @click="newRunOpen = true">New test run</v-btn>
         </div>
     </section>
-    <EvaluationLiveTest v-if="liveOpened && taskId && releaseId" v-show="workspaceTab === 'live'" ref="liveTest" :task-id="taskId" :release-id="releaseId" :task-name="task?.name ?? 'Task'" />
+    <EvaluationLiveTest v-if="liveOpened && taskId && releaseId" v-show="workspaceTab === 'live'" ref="liveTest" :task-id="taskId" :release-id="releaseId" :task-name="task?.name ?? 'Task'" :before-evaluate="confirmBeforeEvaluation" />
       </section>
     </div>
 
@@ -341,13 +346,13 @@
         <v-card-actions><v-spacer /><v-btn @click="confirmAll = false">Cancel</v-btn><v-btn color="primary" @click="confirmAll = false; recalculate('all')">Recalculate all</v-btn></v-card-actions>
       </v-card>
     </v-dialog>
-    <v-dialog :model-value="!!applying" max-width="520" @update:model-value="!$event && !saving && (applying = null)">
+    <v-dialog :model-value="!!applying" max-width="520" @update:model-value="!$event && (applying = null)">
       <v-card v-if="applying" :title="`Accept ${applying.term}`">
         <v-card-text>
           <p class="text-caption">Same name, multiple positions:</p>
-          <v-checkbox v-for="element in acceptanceTargets" :key="element.id" v-model="acceptanceSelection" :value="element.id" :label="canvas?.pathOf(element.id) || element.label" :disabled="saving" density="compact" hide-details />
+          <v-checkbox v-for="element in acceptanceTargets" :key="element.id" v-model="acceptanceSelection" :value="element.id" :label="canvas?.pathOf(element.id) || element.label" density="compact" hide-details />
         </v-card-text>
-        <v-card-actions><v-btn :disabled="saving" @click="applying = null">Cancel</v-btn><v-spacer /><v-btn :disabled="saving" @click="applySameNamed(true)">Accept all</v-btn><v-btn color="primary" :loading="saving" :disabled="!acceptanceSelection.length || saving" @click="applySameNamed(false)">Accept selected</v-btn></v-card-actions>
+        <v-card-actions><v-btn @click="applying = null">Cancel</v-btn><v-spacer /><v-btn @click="applySameNamed(true)">Accept all</v-btn><v-btn color="primary" :disabled="!acceptanceSelection.length" @click="applySameNamed(false)">Accept selected</v-btn></v-card-actions>
       </v-card>
     </v-dialog>
     <v-dialog v-model="importOpen" max-width="480">
@@ -359,16 +364,49 @@
         <v-card-actions><v-spacer /><v-btn @click="importOpen = false">Cancel</v-btn><v-btn color="primary" :disabled="!importFrom" @click="runImport">Import</v-btn></v-card-actions>
       </v-card>
     </v-dialog>
+    <v-dialog v-model="reviewOpen" max-width="680" scrollable :persistent="saving">
+      <v-card :title="`Unsaved changes (${draftCount})`">
+        <v-card-text>
+          <v-list density="compact" lines="two" aria-label="Unsaved changes">
+            <v-list-item v-for="item in draft.values()" :key="item.key" class="border-b px-0">
+              <v-list-item-title class="text-wrap">{{ item.term }}</v-list-item-title>
+              <v-list-item-subtitle>{{ canvas?.pathOf(item.referenceElementId) || elementsById.get(item.referenceElementId)?.label || item.referenceElementId }}</v-list-item-subtitle>
+              <div class="text-body-2">{{ decisionLabel(item.base) }} → <strong>{{ item.status ? decisionLabel(item) : 'removed' }}</strong></div>
+              <div v-if="item.error" class="text-caption text-error">{{ item.error }}</div>
+              <div v-if="item.conflict" class="text-caption text-warning">Changed by someone else, needs your decision.</div>
+            </v-list-item>
+          </v-list>
+          <p v-if="!draftCount" class="text-body-2">No unsaved changes.</p>
+        </v-card-text>
+        <v-card-actions class="border-t"><v-spacer /><v-btn :disabled="saving" @click="reviewOpen = false">Continue editing</v-btn><v-btn color="primary" variant="flat" :loading="saving" :disabled="!view || !draftCount" @click="saveReviewed">Save {{ draftCount }} {{ draftCount === 1 ? 'change' : 'changes' }}</v-btn></v-card-actions>
+      </v-card>
+    </v-dialog>
+    <v-dialog v-model="conflictOpen" max-width="680" scrollable>
+      <v-card title="Changed by someone else">
+        <v-card-text>
+          <p class="text-body-2 mb-3">These terms were also changed in the saved glossary. Choose a version for each term, then save.</p>
+          <div v-for="item in conflicts" :key="item.key" class="d-flex flex-wrap align-center ga-2 py-2 border-b">
+            <div class="flex-grow-1"><strong class="text-body-2">{{ item.term }}</strong><div class="text-caption text-medium-emphasis">{{ canvas?.pathOf(item.referenceElementId) || elementsById.get(item.referenceElementId)?.label }}</div></div>
+            <v-btn size="small" variant="tonal" @click="resolveConflict(item, true)">Keep mine: {{ decisionLabel(item) }}</v-btn>
+            <v-btn size="small" variant="tonal" @click="resolveConflict(item, false)">Use saved: {{ decisionLabel(item.base) }}</v-btn>
+          </div>
+          <p v-if="!conflicts.length" class="text-body-2">All terms are decided.</p>
+        </v-card-text>
+        <v-card-actions><v-spacer /><v-btn @click="conflictOpen = false">Later</v-btn><v-btn color="primary" :disabled="!!conflicts.length" @click="finishConflicts">{{ draftCount ? 'Save all' : 'Close' }}</v-btn></v-card-actions>
+      </v-card>
+    </v-dialog>
+    <DialogConfirm ref="confirmDialog" />
     <v-snackbar v-model="snackbar" :timeout="8000">
       {{ snackbarText }}
-      <template #actions><v-btn v-if="undoChanges" variant="text" @click="undo">Undo</v-btn></template>
+      <template #actions><v-btn v-if="undoDraft && !saving" variant="text" @click="undo">Undo</v-btn></template>
     </v-snackbar>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
+import DialogConfirm from '@/components/dialog/DialogConfirm.vue'
 import SubmissionReviewCanvas, { type ReviewCanvasMark } from '@/components/submissions/SubmissionReviewCanvas.vue'
 import GlossaryConditionGroups from '@/components/submissions/GlossaryConditionGroups.vue'
 import GlossaryDecisionActions from '@/components/submissions/GlossaryDecisionActions.vue'
@@ -385,6 +423,10 @@ import type { ModelPackage, PackagedLanguage } from '@/utils/modelPackage'
 
 type Section = 'suggested' | 'accepted' | 'rejected' | 'ignored'
 interface Row { key: string; header?: boolean; section: Section; title?: string; count?: number; term?: string; status?: string; origin?: string; suggestion?: Suggestion; entry?: GlossaryEntry }
+interface Decision { status: EntryStatus | null; matchingSource: boolean }
+interface DraftChange { referenceElementId: string; term: string; termKey: string; status: EntryStatus | null; matchingSource?: boolean }
+// `base` is the saved decision this change replaces; `conflict` marks that it changed underneath the draft.
+interface DraftItem extends DraftChange { matchingSource: boolean; key: string; base: Decision; conflict: boolean; error?: string }
 
 const statuses: EntryStatus[] = ['accepted', 'rejected', 'ignored']
 const headers = [{ title: 'Term', key: 'term' }, { title: 'Evidence', key: 'evidence', sortable: false }, { title: 'Actions', key: 'actions', sortable: false }]
@@ -471,7 +513,11 @@ const starting = ref(false)
 const error = ref('')
 const snackbar = ref(false)
 const snackbarText = ref('')
-const undoChanges = ref<GlossaryChange[] | null>(null)
+const draft = shallowRef(new Map<string, DraftItem>())
+const undoDraft = shallowRef<Map<string, DraftItem> | null>(null)
+const reviewOpen = ref(false)
+const conflictOpen = ref(false)
+const confirmDialog = ref<InstanceType<typeof DialogConfirm>>()
 const confirmAll = ref(false)
 const applying = ref<Suggestion | null>(null)
 const acceptanceSelection = ref<string[]>([])
@@ -535,6 +581,7 @@ const focusWorkspace = async () => {
 }
 const applyContext = async () => {
   if (!contextTaskId.value || !contextReleaseItems.value.some(item => item.value === contextReleaseId.value)) return
+  if ((contextTaskId.value !== taskId.value || contextReleaseId.value !== releaseId.value) && !(await confirmUnsaved('Save the glossary changes before opening another task or release?'))) return
   try { await liveTest.value?.saveChanges() }
   catch (cause) { contextError.value = (cause as Error).message; return }
   taskId.value = contextTaskId.value
@@ -548,7 +595,8 @@ const chooseWorkspace = (workspace: 'glossary' | 'tests' | 'live') => {
   sidebarExpanded.value = false
   void focusWorkspace()
 }
-const selectSolution = (index: number) => {
+const selectSolution = async (index: number) => {
+  if (index !== solutionIndex.value && !(await confirmUnsaved('Save the glossary changes before opening another solution?'))) return
   solutionIndex.value = index
   sidebarExpanded.value = false
   void focusWorkspace()
@@ -585,13 +633,28 @@ const thresholdsValid = computed(() => !customThresholds.value || (Object.values
 const percentText = (value: number | null) => value == null ? 'Unknown' : `${value.toFixed(1)}%`
 const elementsById = computed(() => new Map((view.value?.elements ?? []).map((element) => [element.id, element])))
 const selectedElement = computed(() => (selectedId.value ? elementsById.value.get(selectedId.value) ?? null : null))
-const matchingSources = computed(() => (view.value?.entries ?? []).filter(item => item.status === 'accepted' && item.matchingSource))
+const suggestionKey = (item: Pick<Suggestion, 'referenceElementId' | 'termKey'>) => `${item.referenceElementId}:${item.termKey}`
+const savedEntries = computed(() => new Map((view.value?.entries ?? []).map(entry => [suggestionKey(entry), entry])))
+/** Saved entries with the unsaved draft applied; everything on screen reads these. */
+const entries = computed(() => {
+  const result = new Map<string, GlossaryEntry>(savedEntries.value)
+  for (const { key, referenceElementId, term, termKey, status, matchingSource } of draft.value.values()) {
+    const saved = savedEntries.value.get(key)
+    if (status === null) result.delete(key)
+    else result.set(key, saved ? { ...saved, status, matchingSource } : { id: key, referenceElementId, term, termKey, status, origin: 'manual', updatedAt: '', matchingSource })
+  }
+  return result
+})
+const draftCount = computed(() => draft.value.size)
+const conflicts = computed(() => [...draft.value.values()].filter(item => item.conflict))
+const matchingSources = computed(() => [...entries.value.values()].filter(item => item.status === 'accepted' && item.matchingSource))
 const workloadLabel = computed(() => {
   const work = view.value?.matchingWorkload
   if (!work) return 'Effort estimate unavailable'
   const unit = work.basis === 'text_pairs' ? 'comparisons' : 'reference texts'
   const percent = work.percent == null ? '' : ` (+${work.percent.toLocaleString(undefined, { maximumFractionDigits: 1 })}%)`
-  return `${work.baseline.toLocaleString()} + ${work.additional.toLocaleString()} = ${work.total.toLocaleString()} ${unit}${percent}`
+  const pending = [...draft.value.values()].some(item => item.matchingSource !== item.base.matchingSource) ? ', before unsaved changes' : ''
+  return `${work.baseline.toLocaleString()} + ${work.additional.toLocaleString()} = ${work.total.toLocaleString()} ${unit}${percent}${pending}`
 })
 const workloadNote = computed(() => {
   const work = view.value?.matchingWorkload
@@ -609,8 +672,8 @@ const marks = computed<ReviewCanvasMark[]>(() => {
 })
 const rows = computed<Row[]>(() => {
   if (!selectedId.value || !view.value) return []
-  const suggestions = view.value.suggestions.filter((item) => item.referenceElementId === selectedId.value && !findEntry(item))
-  const entries = view.value.entries.filter((item) => item.referenceElementId === selectedId.value)
+  const suggestions = reviewTerms.value.filter((item) => item.referenceElementId === selectedId.value && !findEntry(item))
+  const decided = [...entries.value.values()].filter((item) => item.referenceElementId === selectedId.value)
   const result: Row[] = []
   const section = (name: Section, title: string, items: Row[], open = true) => {
     if (!items.length) return
@@ -620,14 +683,15 @@ const rows = computed<Row[]>(() => {
   section('suggested', 'Suggested', suggestions.map((item) => ({ key: `s:${item.termKey}`, section: 'suggested', term: item.term, status: 'suggested', suggestion: item })))
   for (const status of statuses) {
     const title = { accepted: 'Accepted', rejected: 'Rejected', ignored: 'Ignored' }[status]
-    section(status, title, entries.filter((item) => item.status === status).map((item) => ({ key: `e:${item.id}`, section: status, term: item.term, status, origin: item.origin, entry: item })), status !== 'ignored' || showIgnored.value)
+    section(status, title, decided.filter((item) => item.status === status).map((item) => ({ key: `e:${item.id}`, section: status, term: item.term, status, origin: item.origin, entry: item })), status !== 'ignored' || showIgnored.value)
   }
   return result
 })
 const typeItems = computed(() => [...new Set((view.value?.suggestions ?? []).map((item) => elementsById.value.get(item.referenceElementId)?.type).filter((type): type is string => !!type))].sort())
 const reviewTerms = computed<Suggestion[]>(() => {
   const terms = new Map((view.value?.suggestions ?? []).map(item => [suggestionKey(item), item]))
-  for (const entry of view.value?.entries ?? []) {
+  // Saved entries removed in the draft stay listed, so the removal can be reviewed and reverted.
+  for (const entry of [...entries.value.values(), ...savedEntries.value.values()]) {
     if (terms.has(suggestionKey(entry))) continue
     const outcome = outcomeOf(entry)
     terms.set(suggestionKey(entry), { ...entry, variants: [], persons: 0,
@@ -648,25 +712,20 @@ const importSources = computed(() => {
     .map((solution) => ({ title: `Release ${item.versionNumber}`, value: solution.versionId })))
 })
 
-const suggestionKey = (item: Pick<Suggestion, 'referenceElementId' | 'termKey'>) => `${item.referenceElementId}:${item.termKey}`
 const comparisonsOf = (item?: Pick<Suggestion, 'referenceElementId' | 'termKey'>) => item ? reviewTerms.value.find(term => suggestionKey(term) === suggestionKey(item))?.comparisons : undefined
-const entryOf = (item: TermOutcome) => view.value?.entries.find(entry => entry.referenceElementId === item.referenceElementId && entry.termKey === item.termKey)
 const decideTerm = (item: TermOutcome, status: EntryStatus) => {
   const term = reviewTerms.value.find(term => suggestionKey(term) === suggestionKey(item))
-  if (term) return decide(term, status)
-  const entry = entryOf(item)
-  return entry ? change(entry, status) : save([{ referenceElementId: item.referenceElementId, term: item.term, status }], `“${item.term}” ${status}.`, [{ referenceElementId: item.referenceElementId, term: item.term, status: null }])
+  return term ? decide(term, status) : stage([{ ...item, status }], `“${item.term}” ${status}.`)
 }
 const sameNamed = (item: Suggestion): GlossaryElement[] => {
   const own = elementsById.value.get(item.referenceElementId)
   if (!own || !view.value) return []
-  const decided = new Set(view.value.entries.map((entry) => `${entry.referenceElementId}:${entry.termKey}`))
-  return view.value.elements.filter((element) => element.id !== own.id && element.label === own.label && element.targetKind === own.targetKind && !decided.has(`${element.id}:${item.termKey}`))
+  return view.value.elements.filter((element) => element.id !== own.id && element.label === own.label && element.targetKind === own.targetKind && !entries.value.has(`${element.id}:${item.termKey}`))
 }
 const message = (cause: unknown, fallback: string) => (cause as { response?: { data?: { message?: string } } }).response?.data?.message ?? fallback
-const notify = (text: string, undoable: GlossaryChange[] | null = null) => {
+const notify = (text: string, undoable: Map<string, DraftItem> | null = null) => {
   snackbarText.value = text
-  undoChanges.value = undoable
+  undoDraft.value = undoable
   snackbar.value = true
 }
 
@@ -702,7 +761,7 @@ const poll = async (refreshInspection = false) => {
       if (finished || grew) {
         const refreshed = await synonymGlossary.solution(current, false, excludeStaff.value)
         if (solutionRef.value !== current) return
-        view.value = refreshed.data
+        adopt(refreshed.data)
       }
     }
     const running = replays.value.find(item => item.state === 'running')
@@ -744,7 +803,7 @@ const load = async () => {
   try {
     const [glossary, model] = await Promise.all([synonymGlossary.solution(current, false, excludeStaff.value), loadPackage(current)])
     if (token !== loadToken) return
-    view.value = glossary.data
+    adopt(glossary.data)
     modelPackage.value = model
     try {
       const { data } = await synonymGlossary.replays(current)
@@ -763,60 +822,157 @@ const load = async () => {
     if (token === loadToken) loading.value = false
   }
 }
+const decisionOf = (entry?: GlossaryEntry): Decision => ({ status: entry?.status ?? null, matchingSource: entry?.matchingSource ?? false })
+const sameDecision = (left: Decision, right: Decision) => left.status === right.status && left.matchingSource === right.matchingSource
+const decisionLabel = (item: Decision) => item.status ? `${item.status}${item.matchingSource ? ', source' : ''}` : 'no decision'
+/** Take over server state without losing the draft; a late response never replaces a newer revision. */
+const adopt = (data: GlossaryView) => {
+  const current = view.value
+  if (current && current.revision > data.revision) {
+    view.value = { ...data, revision: current.revision, entries: current.entries, matchingWorkload: current.matchingWorkload }
+    return
+  }
+  if (current?.revision !== data.revision) undoDraft.value = null
+  view.value = data
+  const rebased = new Map<string, DraftItem>()
+  for (const item of draft.value.values()) {
+    const saved = decisionOf(savedEntries.value.get(item.key))
+    if (sameDecision(item, saved)) continue
+    rebased.set(item.key, sameDecision(item.base, saved) ? item : { ...item, base: saved, conflict: true })
+  }
+  draft.value = rebased
+}
 const reload = async () => {
-  if (solutionRef.value) view.value = (await synonymGlossary.solution(solutionRef.value, false, excludeStaff.value)).data
-}
-const save = async (changes: GlossaryChange[], text: string, undoable: GlossaryChange[] | null) => {
-  if (!solutionRef.value || !view.value) return false
-  saving.value = true
-  try {
-    view.value = (await synonymGlossary.save(solutionRef.value, view.value.revision, changes)).data
-    await reload()
-    notify(text, undoable)
-    return true
-  } catch (cause) {
-    const status = (cause as { response?: { status?: number } }).response?.status
-    if (status === 409) {
-      await reload().catch(() => undefined)
-      error.value = 'Another administrator changed this glossary. The latest state is shown, please check and repeat your decision.'
-    } else if (status === 422 && tab.value === 'selected' && newTerm.value) {
-      newTermError.value = message(cause, 'This term cannot be saved.')
-    } else {
-      error.value = message(cause, 'The decision could not be saved.')
-    }
-    return false
-  } finally {
-    saving.value = false
-  }
-}
-const setMatchingSource = async (entry: GlossaryEntry, enabled: boolean) => {
   const current = solutionRef.value
-  if (!current || !view.value || saving.value) return
+  if (!current) return
+  const { data } = await synonymGlossary.solution(current, false, excludeStaff.value)
+  if (solutionRef.value === current) adopt(data)
+}
+const stage = (changes: DraftChange[], text: string) => {
+  if (saving.value) return
+  const before = draft.value
+  const next = new Map(before)
+  for (const change of changes) {
+    const key = suggestionKey(change)
+    const entry = entries.value.get(key)
+    const base = decisionOf(savedEntries.value.get(key))
+    const target: Decision = { status: change.status, matchingSource: change.matchingSource ?? (entry?.status === change.status && entry?.matchingSource === true) }
+    if (sameDecision(target, base)) next.delete(key)
+    else next.set(key, { key, referenceElementId: change.referenceElementId, term: change.term, termKey: change.termKey, ...target, base, conflict: false })
+  }
+  draft.value = next
+  notify(text, before)
+}
+const undo = () => {
+  snackbar.value = false
+  if (undoDraft.value && !saving.value) draft.value = undoDraft.value
+  undoDraft.value = null
+}
+const saveReviewed = async () => {
+  await saveDraft()
+  // Errors and conflicts are shown on the page or in their own dialog; the draft is kept either way.
+  reviewOpen.value = false
+}
+const discardDraft = async () => {
+  const count = draftCount.value
+  if (!(await confirmDialog.value?.openDialog('Discard all changes?', `${count === 1 ? 'Your unsaved change' : `All ${count} unsaved changes`} will be discarded. Saved decisions stay as they are.`, 'Discard changes'))) return
+  const before = draft.value
+  draft.value = new Map()
+  notify('Changes discarded.', before)
+}
+// Mirrors the API's term_key; the API stays authoritative when the draft is saved.
+const termKeyOf = (text: string) => text.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase().replace(/ß/g, 'ss').normalize('NFC').replace(/[ .:,;]+$/, '')
+const termProblem = (item: Pick<DraftItem, 'referenceElementId' | 'term'>) => {
+  const element = elementsById.value.get(item.referenceElementId)
+  if (!element) return 'This element is not comparable.'
+  if (!termKeyOf(item.term)) return 'The term has no comparable text.'
+  return termKeyOf(item.term) === termKeyOf(element.label) ? 'The term equals the label of this element.' : undefined
+}
+const statusOf = (cause: unknown) => (cause as { response?: { status?: number } }).response?.status
+const saveDraft = async (): Promise<boolean> => {
+  const current = solutionRef.value
+  if (!draftCount.value) return true
+  if (!current || !view.value || saving.value) return false
+  if (draftCount.value > 500) {
+    error.value = 'At most 500 changes can be saved at once. Discard or undo some of them first.'
+    return false
+  }
+  if (conflicts.value.length) {
+    conflictOpen.value = true
+    return false
+  }
   saving.value = true
+  error.value = ''
   try {
-    const { data } = await synonymGlossary.setMatchingSource(current, entry.id, view.value.revision, enabled)
-    if (solutionRef.value !== current) return
-    view.value = data
-    await reload()
-    notify(enabled ? 'Matching source enabled.' : 'Matching source disabled.')
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const changes: GlossaryChange[] = [...draft.value.values()].map(({ referenceElementId, term, status, matchingSource }) => ({ referenceElementId, term, status, matchingSource }))
+      try {
+        const { data } = await synonymGlossary.save(current, view.value.revision, changes, excludeStaff.value)
+        draft.value = new Map()
+        adopt({ ...view.value, ...data })
+        notify(`${changes.length} ${changes.length === 1 ? 'change' : 'changes'} saved.`)
+        return true
+      } catch (cause) {
+        if (statusOf(cause) !== 409) throw cause
+        const { data } = await synonymGlossary.decisions(current, excludeStaff.value)
+        adopt({ ...view.value, ...data })
+        if (conflicts.value.length) {
+          conflictOpen.value = true
+          return false
+        }
+        if (!draftCount.value) {
+          notify('These changes are already saved.')
+          return true
+        }
+      }
+    }
+    error.value = 'The glossary is being changed by someone else. Your changes are kept, please save again.'
   } catch (cause) {
-    if (solutionRef.value !== current) return
-    if ((cause as { response?: { status?: number } }).response?.status === 409) {
-      await reload().catch(() => undefined)
-      error.value = 'The glossary changed. The latest state is shown; please repeat your change.'
-    } else error.value = message(cause, 'The matching source could not be changed.')
+    if (statusOf(cause) === 422) draft.value = new Map([...draft.value].map(([key, item]) => [key, { ...item, error: termProblem(item) }]))
+    error.value = `${message(cause, 'The changes could not be saved.')} Your changes are kept.`
   } finally {
     saving.value = false
   }
+  return false
 }
-const findEntry = (item: Pick<TermOutcome, 'referenceElementId' | 'termKey'>) => view.value?.entries.find(entry => entry.referenceElementId === item.referenceElementId && entry.termKey === item.termKey)
+const resolveConflict = (item: DraftItem, keepMine: boolean) => {
+  const next = new Map(draft.value)
+  if (keepMine) next.set(item.key, { ...item, conflict: false })
+  else next.delete(item.key)
+  draft.value = next
+  undoDraft.value = null
+}
+const finishConflicts = () => {
+  conflictOpen.value = false
+  if (draftCount.value) void saveDraft()
+}
+const confirmUnsaved = async (text: string) => {
+  if (saving.value) return false
+  if (!draftCount.value) return true
+  const choice = await confirmDialog.value?.openUnsavedChangesDialog(text)
+  if (choice === 'save') return saveDraft()
+  if (choice !== 'discard') return false
+  draft.value = new Map()
+  undoDraft.value = null
+  return true
+}
+const confirmBeforeEvaluation = () => confirmUnsaved('The evaluation uses the saved glossary. Save your glossary changes first?')
+const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+  if (!draftCount.value) return
+  event.preventDefault()
+  event.returnValue = ''
+}
+const findEntry = (item: Pick<TermOutcome, 'referenceElementId' | 'termKey'>) => entries.value.get(suggestionKey(item))
+const isChanged = (item: Pick<TermOutcome, 'referenceElementId' | 'termKey'>) => draft.value.has(suggestionKey(item))
+const errorOf = (item: Pick<TermOutcome, 'referenceElementId' | 'termKey'>) => draft.value.get(suggestionKey(item))?.error
+const setMatchingSource = (entry: GlossaryEntry, enabled: boolean) => stage([{ ...entry, matchingSource: enabled }], enabled ? 'Matching source enabled.' : 'Matching source disabled.')
 const toggleSource = (item: Pick<TermOutcome, 'referenceElementId' | 'termKey'>) => {
   const entry = findEntry(item)
-  if (entry) return setMatchingSource(entry, !entry.matchingSource)
+  if (entry) setMatchingSource(entry, !entry.matchingSource)
 }
 const removeTerm = (item: Pick<TermOutcome, 'referenceElementId' | 'termKey'>) => {
   const entry = findEntry(item)
-  if (entry) return change(entry, null)
+  if (entry) change(entry, null)
 }
 const decide = (item: Suggestion, status: EntryStatus) => {
   if (status === 'accepted' && sameNamed(item).length) {
@@ -824,31 +980,25 @@ const decide = (item: Suggestion, status: EntryStatus) => {
     applying.value = item
     return
   }
-  const entry = findEntry(item)
-  return entry ? change(entry, status) : save([{ referenceElementId: item.referenceElementId, term: item.term, status }], `Term ${status}.`, [{ referenceElementId: item.referenceElementId, term: item.term, status: null }])
+  stage([{ referenceElementId: item.referenceElementId, term: item.term, termKey: item.termKey, status }], `“${item.term}” ${status}.`)
 }
-const change = (entry: GlossaryEntry, status: EntryStatus | null) =>
-  save([{ referenceElementId: entry.referenceElementId, term: entry.term, status }], status ? `“${entry.term}” ${status}.` : `“${entry.term}” removed.`, [{ referenceElementId: entry.referenceElementId, term: entry.term, status: entry.status }])
-const addTerm = async (status: EntryStatus) => {
+const change = ({ referenceElementId, term, termKey }: GlossaryEntry, status: EntryStatus | null) =>
+  stage([{ referenceElementId, term, termKey, status }], status ? `“${term}” ${status}.` : `“${term}” removed.`)
+const addTerm = (status: EntryStatus) => {
   const term = newTerm.value.trim()
-  if (!term || !selectedId.value) return
-  newTermError.value = ''
-  const change = { referenceElementId: selectedId.value, term }
-  if (await save([{ ...change, status }], `“${term}” ${status}.`, [{ ...change, status: null }])) newTerm.value = ''
+  if (!term || !selectedId.value || saving.value) return
+  newTermError.value = termProblem({ referenceElementId: selectedId.value, term }) ?? ''
+  if (newTermError.value) return
+  stage([{ referenceElementId: selectedId.value, term, termKey: termKeyOf(term), status }], `“${term}” ${status}.`)
+  newTerm.value = ''
 }
-const applySameNamed = async (all: boolean) => {
+const applySameNamed = (all: boolean) => {
   const item = applying.value
-  if (!item || saving.value) return
+  if (!item) return
   const targets = all ? acceptanceTargets.value.map(element => element.id) : [...acceptanceSelection.value]
   if (!targets.length) return
-  const saved = await save(targets.map((referenceElementId) => ({ referenceElementId, term: item.term, status: 'accepted' })), `“${item.term}” accepted for ${targets.length} elements.`,
-    targets.map((referenceElementId) => ({ referenceElementId, term: item.term, status: null })))
-  if (saved) applying.value = null
-}
-const undo = async () => {
-  const changes = undoChanges.value
-  snackbar.value = false
-  if (changes) await save(changes, 'Decision undone.', null)
+  stage(targets.map((referenceElementId) => ({ referenceElementId, term: item.term, termKey: item.termKey, status: 'accepted' as const })), `“${item.term}” accepted for ${targets.length} elements.`)
+  applying.value = null
 }
 const selectCell = (cellId: string, path?: string) => {
   selectedId.value = cellId
@@ -871,6 +1021,7 @@ const recalculate = async (scope: RecalculateScope) => {
 const startReplay = async () => {
   const current = solutionRef.value
   if (!current || !thresholdsValid.value || !selectedCases.value.length || selectedCases.value.length > 500) return
+  if (replayStarting.value || !(await confirmUnsaved('The test run uses the saved glossary. Save your glossary changes first?')) || solutionRef.value !== current) return
   replayStarting.value = true
   replayError.value = ''
   try {
@@ -972,7 +1123,8 @@ const deleteReplay = async () => {
     replayDeleting.value = false
   }
 }
-const openImport = () => {
+const openImport = async () => {
+  if (!(await confirmUnsaved('Save the glossary changes before importing decisions?'))) return
   importFrom.value = importSources.value[0]?.value ?? null
   importOpen.value = true
 }
@@ -981,7 +1133,7 @@ const runImport = async () => {
   importOpen.value = false
   try {
     const { data } = await synonymGlossary.importEntries(solutionRef.value, importFrom.value, view.value.revision)
-    view.value = data.glossary
+    adopt(data.glossary)
     await reload()
     notify(`${data.imported} entries imported.${data.skipped.length ? ` Not imported: ${data.skipped.join(', ')}` : ''}`)
   } catch (cause) {
@@ -1023,9 +1175,20 @@ watch(replayId, () => {
   runSettingsOpen.value = false
 })
 watch(releaseId, () => { solutionIndex.value = 0 })
-watch(solutionRef, load)
+watch(solutionRef, () => {
+  // A draft belongs to one solution; switches are confirmed beforehand, so this only guards against leaking it.
+  draft.value = new Map()
+  undoDraft.value = null
+  reviewOpen.value = false
+  conflictOpen.value = false
+  applying.value = null
+  void load()
+})
 watch(excludeStaff, load)
+onBeforeRouteLeave(() => confirmUnsaved('Save the glossary changes before leaving the Evaluation Lab?'))
+onBeforeRouteUpdate((to, from) => to.params.taskId === from.params.taskId || confirmUnsaved('Save the glossary changes before opening another task?'))
 onMounted(async () => {
+  window.addEventListener('beforeunload', warnBeforeUnload)
   loading.value = true
   try {
     tasks.value = (await synonymGlossary.tasks()).data
@@ -1041,6 +1204,7 @@ onBeforeUnmount(() => {
   loadToken++
   inspectionToken++
   clearTimeout(pollTimer)
+  window.removeEventListener('beforeunload', warnBeforeUnload)
 })
 </script>
 

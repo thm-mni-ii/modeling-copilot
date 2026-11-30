@@ -19,6 +19,8 @@ class GlossaryChange(ApiSchema):
     reference_element_id: ElementId
     term: Term
     status: EntryStatus | None = Field(description="New status; null removes the entry.")
+    matching_source: bool | None = Field(
+        default=None, strict=True, description="Omitted keeps the flag, or clears it when the status changes.")
 
 
 class SaveGlossaryEntries(ApiSchema):
@@ -29,11 +31,6 @@ class SaveGlossaryEntries(ApiSchema):
 class ImportGlossaryEntries(ApiSchema):
     from_reference_version_id: UUID
     base_revision: int = Field(ge=0)
-
-
-class SetMatchingSource(ApiSchema):
-    base_revision: int = Field(ge=0)
-    enabled: bool = Field(strict=True)
 
 
 class RecalculateSignals(ApiSchema):
@@ -266,6 +263,14 @@ class MatchingWorkload(ApiSchema):
     percent: float | None
     covered: int
     evaluated: int
+
+
+class GlossaryDecisionResult(ApiSchema):
+    """The only parts of a GlossaryView that a decision can change."""
+
+    revision: int
+    entries: list[GlossaryEntry]
+    matching_workload: MatchingWorkload
 
 
 class ImportResult(ApiSchema):

@@ -7,6 +7,7 @@ from fastapi import APIRouter, Response
 from modeling_api.routes.deps import CurrentUser
 from modeling_api.schemas.synonym_glossary import (
     EvaluableTask,
+    GlossaryDecisionResult,
     GlossaryView,
     ImportGlossaryEntries,
     ImportResult,
@@ -19,7 +20,6 @@ from modeling_api.schemas.synonym_glossary import (
     StartReplay,
     ExplainOutcome,
     OutcomeExplanation,
-    SetMatchingSource,
 )
 from modeling_api.services import synonym_glossary as service
 from modeling_api.services import synonym_signals as signals
@@ -45,20 +45,19 @@ async def get_solution(task_id: UUID, version_id: UUID, model_id: UUID, model_ve
                                        exclude_own=exclude_own, exclude_staff=exclude_staff)
 
 
-@router.post(SOLUTION + "/entries", response_model=GlossaryView)
+@router.get(SOLUTION + "/entries", response_model=GlossaryDecisionResult)
+async def get_entries(task_id: UUID, version_id: UUID, model_id: UUID, model_version_id: UUID,
+                      user: CurrentUser, exclude_staff: bool = True):
+    service.require_admin(user)
+    return await signals.decision_view(task_id, version_id, model_id, model_version_id, user, exclude_staff=exclude_staff)
+
+
+@router.post(SOLUTION + "/entries", response_model=GlossaryDecisionResult)
 async def save_entries(task_id: UUID, version_id: UUID, model_id: UUID, model_version_id: UUID,
-                       body: SaveGlossaryEntries, user: CurrentUser):
+                       body: SaveGlossaryEntries, user: CurrentUser, exclude_staff: bool = True):
     service.require_admin(user)
     await service.save_entries(task_id, version_id, model_id, model_version_id, body, user)
-    return await signals.solution_view(task_id, version_id, model_id, model_version_id, user)
-
-
-@router.post(SOLUTION + "/entries/{entry_id}/matching-source", response_model=GlossaryView)
-async def set_matching_source(task_id: UUID, version_id: UUID, model_id: UUID, model_version_id: UUID,
-                               entry_id: UUID, body: SetMatchingSource, user: CurrentUser):
-    service.require_admin(user)
-    await service.set_matching_source(task_id, version_id, model_id, model_version_id, entry_id, body, user)
-    return await signals.solution_view(task_id, version_id, model_id, model_version_id, user)
+    return await signals.decision_view(task_id, version_id, model_id, model_version_id, user, exclude_staff=exclude_staff)
 
 
 @router.post(SOLUTION + "/entries/import", response_model=ImportResult)
