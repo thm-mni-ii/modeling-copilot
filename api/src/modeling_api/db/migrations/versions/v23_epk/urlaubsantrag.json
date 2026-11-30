@@ -4,7 +4,7 @@
     "name": "Urlaubsantrag - EPK",
     "parent": null,
     "ownerId": "",
-    "visibility": "published",
+    "visibility": "private",
     "archivedAt": null,
     "latestVersionId": "cb87af63-d66f-4bac-b8f2-7aaa3621fd8a",
     "latestReleaseId": "cb87af63-d66f-4bac-b8f2-7aaa3621fd8a",

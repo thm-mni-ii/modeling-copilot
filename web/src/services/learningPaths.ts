@@ -95,7 +95,9 @@ export interface StepRun extends PathStep {
   modelId: string | null
   reasons: string[]
   availableAt: string | null
+  answeredSurveys?: AnsweredSurvey[]
 }
+export type AnsweredSurvey = 'step' | 'before' | 'after'
 export interface PathRun {
   templateRevision: number
   id: string
@@ -223,6 +225,7 @@ export default {
   dismissPulse: (runId: string, offerId: string) => http.post(`/v1/learning-path-runs/${runId}/pulse/${offerId}/dismiss`),
   expirePulse: (runId: string, offerId: string) => http.post<{ event: 'expired' | 'dismissed' | 'answered' | 'opened' }>(`/v1/learning-path-runs/${runId}/pulse/${offerId}/expire`),
   openSurvey: (runId: string, stepId: string, phase?: SurveyPhase) => http.post<{ version: SurveyVersion; answers: Record<string, unknown>; revision: number; sessionId: string; releaseChanged: boolean; status: string }>(`/v1/learning-path-runs/${runId}/steps/${stepId}/survey/open`, null, { params: { phase } }),
+  surveyAnswers: (runId: string, stepId: string, phase?: 'before' | 'after') => http.get<SurveySession>(`/v1/learning-path-runs/${runId}/steps/${stepId}/survey/answers`, { params: { phase } }),
   saveSurveyDraft: (runId: string, stepId: string, answers: Record<string, unknown>, revision: number, sessionId: string, phase?: SurveyPhase) => http.put<{ revision: number }>(`/v1/learning-path-runs/${runId}/steps/${stepId}/survey/draft`, { answers, revision, sessionId }, { params: { phase } }),
   submitSurvey: (runId: string, stepId: string, answers: Record<string, unknown>, revision: number, sessionId: string, phase?: SurveyPhase) => http.post<SurveyResponse>(`/v1/learning-path-runs/${runId}/steps/${stepId}/survey/submit`, { answers, revision, sessionId }, { params: { phase } }),
   skipSurvey: (runId: string, stepId: string, revision: number, sessionId: string) => http.post(`/v1/learning-path-runs/${runId}/steps/${stepId}/survey/skip`, { revision, sessionId }),

@@ -134,4 +134,14 @@ MIGRATIONS = (
         "modeling_api.db.migrations.versions.v23_epk.migration",
         ("22_help_choice_labels",),
     ),
+    Migration(
+        "24_remove_examples",
+        "modeling_api.db.migrations.versions.v24_remove_examples.migration",
+        ("23_epk",),
+    ),
+    Migration(
+        "25_survey_titles",
+        "modeling_api.db.migrations.versions.v25_survey_titles.migration",
+        ("24_remove_examples",),
+    ),
 )

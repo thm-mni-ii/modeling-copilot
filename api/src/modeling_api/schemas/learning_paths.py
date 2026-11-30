@@ -327,6 +327,7 @@ class StepRun(LearningPathStep):
     completed_at: datetime | None = None
     reasons: list[str] = Field(default_factory=list)
     available_at: datetime | None = None
+    answered_surveys: list[Literal["step", "before", "after"]] = Field(default_factory=list)
 
 
 class PathRun(ApiSchema):

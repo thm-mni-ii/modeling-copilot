@@ -4,7 +4,7 @@
     "name": "Reklamation mit Ersatzlieferung - EPK",
     "parent": null,
     "ownerId": "",
-    "visibility": "published",
+    "visibility": "private",
     "archivedAt": null,
     "latestVersionId": "4763bd41-41d7-4cb0-94ce-dc67108103f3",
     "latestReleaseId": "4763bd41-41d7-4cb0-94ce-dc67108103f3",

@@ -220,6 +220,19 @@ async def open_survey(
     return await service.open_survey(run_id, step_id, user, phase)
 
 
+@router.get(
+    "/learning-path-runs/{run_id}/steps/{step_id}/survey/answers",
+    response_model=SurveySessionView,
+)
+async def survey_answers(
+    run_id: UUID,
+    step_id: UUID,
+    user: CurrentUser,
+    phase: Literal["before", "after"] | None = None,
+):
+    return await service.survey_answers(run_id, step_id, user, phase)
+
+
 @router.put("/learning-path-runs/{run_id}/steps/{step_id}/survey/draft")
 async def draft_survey(
     run_id: UUID,

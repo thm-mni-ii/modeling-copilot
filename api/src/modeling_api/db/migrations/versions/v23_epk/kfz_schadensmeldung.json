@@ -4,7 +4,7 @@
     "name": "Kfz-Schadensmeldung - EPK",
     "parent": null,
     "ownerId": "",
-    "visibility": "published",
+    "visibility": "private",
     "archivedAt": null,
     "latestVersionId": "88f48821-6ba8-4223-bb9f-720598a0e682",
     "latestReleaseId": "88f48821-6ba8-4223-bb9f-720598a0e682",

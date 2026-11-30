@@ -330,22 +330,53 @@ are renamed. Custom texts, added answers, earlier releases, open help requests
 and collected answers remain unchanged. Preview is read-only; completed runs are
 skipped. Stop older API instances and path editors before applying.
 
-## EPK language and case studies (V23)
+## EPK language, case studies and learning path (V23)
 
 Migration `23_epk` follows `22_help_choice_labels`. It publishes the global
-language EPK with release 1.0 (`epk.json`) and then adds four published tasks,
+language EPK with release 1.0 (`epk.json`) and then adds four private tasks,
 each with its sample solution as release 1.0: “Urlaubsantrag - EPK”,
 “Bestellabwicklung - EPK”, “Kfz-Schadensmeldung - EPK” and “Reklamation mit
 Ersatzlieferung - EPK”. Every case resource holds one task and its sample
 solution. The tasks require EPK 1.0, use validating assistance and disabled
 connection preview; without a selected workflow, evaluation uses
-`model-evaluation-graph-matching`. The sample solution models belong to user `1`
-and are not part of a learning path.
+`model-evaluation-graph-matching`. The sample solution models belong to user `1`.
+
+Private tasks are usable through the learning path but not offered by “From task”.
+
+The published learning path “Ereignisgesteuerte Prozessketten - Grundlagen”
+(`learning_path.json`) starts with the required questionnaire “Erfahrung und
+Einschätzung EPK” (`entry_questionnaire.json`) and continues with the four tasks
+in sequence. Its help items H1-H11 keep the texts and stored codes of
+“Wochenabschluss 1” but are shown as a circle scale. It uses the pulse
+questionnaires, seeded pulse gaps and help request settings of the data
+modeling path, with up to ten answers per session and five active minutes before
+the first pulse. It is skipped if a case study was skipped or the path was already
+edited; a missing questionnaire aborts the migration.
 
 Existing content remains unchanged: an existing EPK language is kept, and if a
 task or sample solution already exists under its fixed identity without the
 release of this migration, both are skipped. Preview is read-only, interrupted
 runs can resume and completed runs are skipped.
+
+## Example removal (V24)
+
+Migration `24_remove_examples` follows `23_epk` and permanently deletes the
+seeded paths “Order Management”, “Example: Modeling with questionnaires” and
+“Example: Modeling with random pulse questions” with their stations, plus the
+five “Example” questionnaires with their versions. The baseline still seeds
+them because its validation and adoption rely on them. Visible paths, paths with
+runs, and questionnaires with responses, pulse events or other references are
+kept. Tasks and the built-in help questionnaires remain. Preview is read-only,
+interrupted runs can resume and completed runs are skipped.
+
+## Questionnaire titles (V25)
+
+Migration `25_survey_titles` follows `24_remove_examples` and aligns three
+questionnaire titles with their stations: “Erfahrung und Einschätzung
+Datenmodellierung”, “Wochenabschluss 1” and “Wochenabschluss 2 und 3” (both stations share one
+questionnaire). It overwrites only `title`, in the questionnaire, its existing
+releases and the entry station. IDs, definitions, versions, revisions, timestamps and answers stay
+unchanged and no release is published. Titles changed by an admin are kept.
 
 ## Preview
 

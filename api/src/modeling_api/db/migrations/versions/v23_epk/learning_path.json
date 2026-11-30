@@ -1,0 +1,98 @@
+{
+  "id": "282770f3-f166-4119-a97c-a8df1346fae4",
+  "definition": {
+    "name": "Ereignisgesteuerte Prozessketten - Grundlagen",
+    "description": "Dein Einstieg in ereignisgesteuerte Prozessketten (EPK). Beginne mit dem Fragebogen zu deinen bisherigen Erfahrungen und Einschätzungen und modelliere anschließend nacheinander vier Geschäftsprozesse.",
+    "visibility": "published",
+    "steps": [
+      {
+        "id": "ab5c5cd4-a8e7-4a79-b9f2-65e0f8de3cb2",
+        "title": "Erfahrung und Einschätzung EPK",
+        "type": "survey",
+        "surveyId": "47c82dce-af86-40b1-8a24-8842b07baec1",
+        "required": true,
+        "unlock": {
+          "mode": "sequence",
+          "conditions": []
+        }
+      },
+      {
+        "id": "d34a6452-7861-45d3-aaa0-bc165037f045",
+        "title": "Urlaubsantrag",
+        "type": "task",
+        "taskVersion": {
+          "taskId": "badf0e12-9f95-486d-83c4-ed85351421c1",
+          "versionId": "cb87af63-d66f-4bac-b8f2-7aaa3621fd8a"
+        },
+        "required": true,
+        "unlock": {
+          "mode": "sequence",
+          "conditions": []
+        }
+      },
+      {
+        "id": "a24d0b86-1f51-4639-86c6-c42a13ddec91",
+        "title": "Bestellabwicklung",
+        "type": "task",
+        "taskVersion": {
+          "taskId": "e5b05145-2de8-477d-868d-4d41107aeeca",
+          "versionId": "292229a3-7e42-469c-833d-1b8d134a5f29"
+        },
+        "required": true,
+        "unlock": {
+          "mode": "sequence",
+          "conditions": []
+        }
+      },
+      {
+        "id": "c43992ec-923c-4256-8a5a-9a425a5d59c1",
+        "title": "Kfz-Schadensmeldung",
+        "type": "task",
+        "taskVersion": {
+          "taskId": "76564819-60b3-4303-88b0-94ae847b1fdf",
+          "versionId": "88f48821-6ba8-4223-bb9f-720598a0e682"
+        },
+        "required": true,
+        "unlock": {
+          "mode": "sequence",
+          "conditions": []
+        }
+      },
+      {
+        "id": "8017fe8c-aee4-405d-beec-73e72eef6d0b",
+        "title": "Reklamation mit Ersatzlieferung",
+        "type": "task",
+        "taskVersion": {
+          "taskId": "1bcb3603-cc5a-4384-9263-e668bd97a98f",
+          "versionId": "4763bd41-41d7-4cb0-94ce-dc67108103f3"
+        },
+        "required": true,
+        "unlock": {
+          "mode": "sequence",
+          "conditions": []
+        }
+      }
+    ],
+    "pulseSurveys": {
+      "enabled": true,
+      "surveyIds": [
+        "f176b183-5c24-5796-a0a7-4e22f167b871",
+        "a5d1c481-1020-5573-9b20-0fbbd81b05ab"
+      ],
+      "minGapSeconds": 600,
+      "maxGapSeconds": 1800,
+      "maxPerSession": 10,
+      "minActiveSeconds": 300,
+      "excludeStepIds": []
+    },
+    "helpRequests": {
+      "enabled": true,
+      "topicQuestion": "problem_area",
+      "markingAnswer": "Aufgabenstellung/Modell",
+      "actionQuestion": "next_action",
+      "markingEnabled": true,
+      "markingRequired": false,
+      "questionEdits": {}
+    }
+  }
+}

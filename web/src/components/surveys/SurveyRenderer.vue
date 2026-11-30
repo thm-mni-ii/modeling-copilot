@@ -32,15 +32,17 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, shallowRef, ref, watch } from 'vue'
-import { Model, QuestionRankingModel, QuestionRatingModel, QuestionRadiogroupModel } from 'survey-core'
+import { Model, QuestionMatrixModel, QuestionRankingModel, QuestionRatingModel, QuestionRadiogroupModel } from 'survey-core'
 import { SurveyComponent } from 'survey-vue3-ui'
 import 'survey-core/survey-core.css'
 import 'survey-core/i18n/german'
 import paths, { helpFeedbackOptions, type SurveyPhase, type HelpSurveyPhase, type HelpTourAnswer } from '@/services/learningPaths'
 import surveys, { surveyError, type SurveyDefinition, type SurveyMode, type SurveyResponse } from '@/services/surveys'
 
-const props = withDefaults(defineProps<{ surveyId: string; versionId?: string; mode?: SurveyMode; compact?: boolean; localDefinition?: SurveyDefinition; questionPerPage?: boolean; completeText?: string; newChoice?: { question: string; value: string; label: string; hint: string }; disabledChoices?: Record<string, Record<string, string>>; activity?: { runId: string; stepId: string; phase?: SurveyPhase; helpRequestId?: string; helpPhase?: HelpSurveyPhase } }>(), { mode: 'use', compact: false })
+const props = withDefaults(defineProps<{ surveyId: string; versionId?: string; mode?: SurveyMode; compact?: boolean; localDefinition?: SurveyDefinition; questionPerPage?: boolean; completeText?: string; newChoice?: { question: string; value: string; label: string; hint: string }; disabledChoices?: Record<string, Record<string, string>>; answersOf?: { runId: string; stepId: string; phase?: 'before' | 'after' }; activity?: { runId: string; stepId: string; phase?: SurveyPhase; helpRequestId?: string; helpPhase?: HelpSurveyPhase } }>(), { mode: 'use', compact: false })
 const emit = defineEmits<{ completed: [response?: SurveyResponse]; 'question-change': [name: string | null]; 'tour-answer-change': [answer: HelpTourAnswer] }>()
+// Frequency tables shown as one circle scale per row instead of a table.
+const circleMatrices = ['P_support_wish']
 const model = shallowRef<Model | null>(null)
 const newChoiceTarget = shallowRef<HTMLElement | null>(null)
 const disabledTargets = shallowRef<{ question: string; value: string; reason: string; element: HTMLElement }[]>([])
@@ -168,20 +170,30 @@ async function load() {
     const session = activity ? (activity.helpRequestId && activity.helpPhase
       ? (await paths.openHelpSurvey(activity.runId, activity.stepId, activity.helpRequestId, activity.helpPhase)).data
       : activity.phase?.startsWith('pulse:') ? (await paths.openPulse(activity.runId, activity.phase.slice(6))).data : (await paths.openSurvey(activity.runId, activity.stepId, activity.phase)).data) : null
-    const survey = props.localDefinition && props.mode === 'preview' ? { id: 'local-preview', title: '', definition: props.localDefinition } : session ? session.version : (await surveys.render(props.surveyId, props.mode, props.versionId)).data
+    const answered = props.answersOf ? (await paths.surveyAnswers(props.answersOf.runId, props.answersOf.stepId, props.answersOf.phase)).data : null
+    const survey = props.localDefinition && props.mode === 'preview' ? { id: 'local-preview', title: '', definition: props.localDefinition } : session ? session.version : answered ? answered.version : (await surveys.render(props.surveyId, props.mode, props.versionId)).data
     if (current !== generation) return
     releaseChanged.value = session?.releaseChanged ?? false
     loadedVersionId = survey.id
     const pulse = activity?.phase?.startsWith('pulse:')
     introduction.value = survey.definition.introduction ?? ''
+    // SurveyJS keeps answers of hidden questions, so a follow-up also needs its source's condition.
+    const visibility = (q: SurveyDefinition['elements'][number]): string | undefined => {
+      const condition = q.visibleIf
+      const sourceName = condition?.match(/^\{([a-zA-Z][a-zA-Z0-9_-]{0,79})\} /)?.[1]
+      if (!condition || !sourceName) return condition
+      const own = /^\{[^}]+\} (?:!=|notcontains) /.test(condition) ? `(${condition}) and {${sourceName}} notempty` : condition
+      const source = survey.definition.elements.find(item => item.name === sourceName)
+      const inherited = source && visibility(source)
+      return inherited ? `(${own}) and (${inherited})` : own
+    }
     const displayQuestion = (q: SurveyDefinition['elements'][number]) => {
       const question = { ...q }
       delete question.page
       delete question.exclusiveChoices
       delete question.visibleWhen
       delete question.exampleImages
-      const notEqual = question.visibleIf?.match(/^\{([a-zA-Z][a-zA-Z0-9_-]{0,79})\} (?:!=|notcontains) /)
-      if (notEqual) question.visibleIf = `(${question.visibleIf}) and {${notEqual[1]}} notempty`
+      if (question.visibleIf) question.visibleIf = visibility(q)
       if (q.type === 'ranking' && q.choicesFromQuestion) {
         const multipleChoices = `{${q.choicesFromQuestion}.length} >= 2`
         question.visibleIf = question.visibleIf ? `(${question.visibleIf}) and (${multipleChoices})` : multipleChoices
@@ -237,6 +249,12 @@ async function load() {
         htmlElement.style.setProperty('--survey-scale-min-label', JSON.stringify(definition.minRateDescription))
         htmlElement.style.setProperty('--survey-scale-max-label', JSON.stringify(definition.maxRateDescription))
       }
+      if (question instanceof QuestionMatrixModel && circleMatrices.includes(question.name)) {
+        // The table header is hidden, so each circle carries its own caption.
+        for (const input of htmlElement.querySelectorAll<HTMLInputElement>('.sd-matrix__label input')) {
+          input.closest<HTMLElement>('.sd-matrix__label')!.dataset.caption = input.value
+        }
+      }
       if (question.name === 'support_need') {
         // Same icons as the help buttons; the choice IDs exist only in the help questionnaire.
         for (const option of helpFeedbackOptions) {
@@ -287,12 +305,16 @@ async function load() {
       }
     }
     instance.onUpdateQuestionCssClasses.add((_sender, { question, cssClasses }) => {
+      if (question instanceof QuestionMatrixModel && circleMatrices.includes(question.name)) {
+        cssClasses.mainRoot += ' survey-circle-matrix'
+      }
       if (question instanceof QuestionRatingModel && question.visibleRateValues.length === 5) {
         cssClasses.mainRoot += ' survey-rating-five'
       }
       if (question instanceof QuestionRadiogroupModel && question.choices.length >= 5 &&
         question.choices.slice(0, 5).every((choice, index) => String(choice.value) === String(index + 1) && choice.text === String(index + 1))) {
         cssClasses.mainRoot += ' survey-radio-scale'
+        if (question.choices[5]?.value === 'cannot_judge') cssClasses.mainRoot += ' survey-radio-scale--cannot-judge'
       }
     })
     if (props.questionPerPage || activity?.helpRequestId && activity.helpPhase === 'reflection') {
@@ -353,6 +375,10 @@ async function load() {
         if (event.name === question) emit('tour-answer-change', { question, selected: event.value === expected })
       })
       emit('tour-answer-change', { question, selected: instance.getValue(question) === expected })
+    }
+    if (answered) {
+      instance.data = answered.answers
+      instance.readOnly = true
     }
     instance.onComplete.add((sender) => {
       if (props.localDefinition && props.mode === 'preview') {
@@ -492,6 +518,130 @@ onBeforeUnmount(() => {
   content: var(--survey-scale-max-label, none);
   grid-column: 4 / -1;
   text-align: right;
+}
+/* "Cannot judge" is a sixth circle beside the scale, with its label below. */
+:deep(.survey-radio-scale--cannot-judge .sd-selectbase) {
+  --survey-scale-circle: 48px;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(5rem, 1fr);
+  grid-template-rows: auto 1fr;
+  width: min(100%, 48rem);
+}
+:deep(.survey-radio-scale--cannot-judge .sd-selectbase::after) { grid-column: 4 / 6; }
+:deep(.survey-radio-scale--cannot-judge.survey-radio-scale .sd-item:nth-of-type(-n+5)) {
+  width: min(100%, var(--survey-scale-circle));
+}
+:deep(.survey-radio-scale--cannot-judge.survey-radio-scale .sd-item:nth-of-type(6)) {
+  grid-area: 1 / 6 / 3 / 7;
+  justify-content: center;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+:deep(.survey-radio-scale--cannot-judge .sd-item:nth-of-type(6) .sd-selectbase__label) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+}
+:deep(.survey-radio-scale--cannot-judge .sd-item:nth-of-type(6) .sd-item__decorator) {
+  width: var(--survey-scale-circle);
+  height: var(--survey-scale-circle);
+  margin: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: var(--sjs2-border-effect-surface-default, inset 0 0 0 1px #ddd);
+}
+:deep(.survey-radio-scale--cannot-judge .sd-item:nth-of-type(6) .sd-item__decorator svg) { display: none; }
+:deep(.survey-radio-scale--cannot-judge .sd-item:nth-of-type(6) .sd-selectbase__label:has(input:checked) .sd-item__decorator) {
+  background: var(--sjs2-color-bg-brand-primary, #19b394);
+  box-shadow: none;
+}
+:deep(.survey-radio-scale--cannot-judge .sd-item:nth-of-type(6) .sd-selectbase__label:has(input:focus-visible) .sd-item__decorator) {
+  outline: 2px solid var(--sjs2-color-bg-brand-primary, #19b394);
+  outline-offset: 3px;
+}
+:deep(.survey-radio-scale--cannot-judge .sd-item:nth-of-type(6) .sd-item__control-label) {
+  margin: 0;
+  font-size: 0.875rem;
+  text-align: center;
+}
+@media (max-width: 600px) {
+  :deep(.survey-radio-scale--cannot-judge .sd-selectbase) { --survey-scale-circle: 36px; }
+  :deep(.survey-radio-scale--cannot-judge .sd-selectbase::before),
+  :deep(.survey-radio-scale--cannot-judge .sd-selectbase::after),
+  :deep(.survey-radio-scale--cannot-judge .sd-item:nth-of-type(6) .sd-item__control-label) { font-size: 0.75rem; line-height: 1.3; }
+}
+/* Each matrix row becomes its own circle scale: row text above, caption below each circle. */
+:deep(.survey-circle-matrix .sd-matrix__table),
+:deep(.survey-circle-matrix .sd-matrix__table > tbody) { display: block; width: 100%; }
+:deep(.survey-circle-matrix .sd-matrix__table > thead) { display: none; }
+:deep(.survey-circle-matrix .sd-matrix__table .sd-matrix__row) {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(10rem, 1.5fr);
+  gap: 12px clamp(4px, 2vw, 24px);
+  max-width: 56rem;
+  padding: 20px 0;
+}
+:deep(.survey-circle-matrix .sd-matrix) { padding: 0 var(--sd-question-header-padding-inline, 40px); }
+:deep(.survey-circle-matrix .sd-matrix > fieldset) { min-width: 0; }
+/* SurveyJS cells are 10000px wide, which only a real table layout shrinks. */
+:deep(.survey-circle-matrix .sd-matrix__table .sd-matrix__cell) {
+  display: block;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+:deep(.survey-circle-matrix .sd-matrix__table .sd-table__cell--row-text) {
+  position: static;
+  grid-column: 1 / -1;
+}
+:deep(.survey-circle-matrix .sd-matrix__table .sd-matrix__label) {
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+}
+:deep(.survey-circle-matrix .sd-matrix__table .sd-matrix__label .sd-item__decorator) {
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  border-radius: 50%;
+}
+:deep(.survey-circle-matrix .sd-matrix__table .sd-matrix__label:not(.sd-item--error) .sd-item__decorator) {
+  background: transparent;
+  box-shadow: var(--sjs2-border-effect-surface-default, inset 0 0 0 1px #ddd);
+}
+:deep(.survey-circle-matrix .sd-matrix__label .sd-item__decorator svg),
+:deep(.survey-circle-matrix .sd-matrix__label .sd-matrix__responsive-title) { display: none; }
+:deep(.survey-circle-matrix .sd-matrix__table .sd-matrix__row .sd-matrix__label:has(input:checked) .sd-item__decorator) {
+  background: var(--sjs2-color-bg-brand-primary, #19b394);
+  box-shadow: none;
+}
+:deep(.survey-circle-matrix .sd-matrix__label:has(input:focus-visible) .sd-item__decorator) {
+  outline: 2px solid var(--sjs2-color-bg-brand-primary, #19b394);
+  outline-offset: 3px;
+}
+:deep(.survey-circle-matrix .sd-matrix__label::after) {
+  content: attr(data-caption);
+  max-width: 100%;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  :deep(.survey-circle-matrix .sd-matrix__table .sd-matrix__row) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  :deep(.survey-circle-matrix .sd-matrix__table .sd-matrix__label .sd-item__decorator) { width: 36px; height: 36px; }
+  :deep(.survey-circle-matrix .sd-matrix__label::after) { font-size: 0.6875rem; }
+  :deep(.survey-circle-matrix .sd-matrix__table .sd-matrix__cell:last-of-type) { grid-column: 1 / -1; }
+  :deep(.survey-circle-matrix .sd-matrix__table .sd-matrix__cell:last-of-type .sd-matrix__label) {
+    flex-direction: row;
+    justify-content: flex-start;
+  }
+  :deep(.survey-circle-matrix .sd-matrix__cell:last-of-type .sd-matrix__label::after) { font-size: 0.875rem; text-align: start; }
 }
 .survey-introduction {
   line-height: 1.6;
