@@ -7,6 +7,7 @@
           <div class="text-body-2 text-medium-emphasis text-truncate">{{ taskName }}</div>
         </div>
         <v-spacer />
+        <TourBeacon tour-id="tasks-guided-advanced" />
         <span v-if="blockers.length" class="text-body-2 text-error" role="status">{{ blockers.length === 1 ? blockers[0] : `${blockers.length} steps are incomplete.` }}</span>
         <span v-else-if="canSave || canRelease" class="text-body-2 text-medium-emphasis" role="status">{{ canSave ? 'Unsaved changes' : 'Saved, not released yet' }}</span>
         <v-menu location="bottom end">
@@ -18,15 +19,15 @@
             <v-list-item v-if="index > 0" :title="`From step ${index + 1}`" subtitle="Starts with the drawing of the steps before" @click="startTest(index)" />
           </v-list>
         </v-menu>
-        <v-btn prepend-icon="mdi-content-save-outline" variant="tonal" color="success" :loading="saving" :disabled="!canSave || blockers.length > 0" @click="saveStep('save')">Save checkpoint</v-btn>
+        <v-btn data-tour="guide-save" prepend-icon="mdi-content-save-outline" variant="tonal" color="success" :loading="saving" :disabled="!canSave || blockers.length > 0" @click="saveStep('save')">Save checkpoint</v-btn>
         <v-btn prepend-icon="mdi-tag-outline" variant="tonal" color="medium-gray" :loading="saving" :disabled="!canRelease || blockers.length > 0" @click="saveStep('release')">Release</v-btn>
-        <v-btn prepend-icon="mdi-arrow-left" variant="text" @click="close">Back to task</v-btn>
+        <v-btn data-tour="guide-back" prepend-icon="mdi-arrow-left" variant="text" @click="close">Back to task</v-btn>
       </header>
       <v-divider />
 
       <div class="guide-editor__body">
         <SidebarFrame :width="stepsWidth" side="left" :min-width="STEPS_MIN" :max-width="stepsMax" @update:width="storedStepsWidth = $event">
-          <nav class="guide-steps" aria-label="Steps">
+          <nav class="guide-steps" aria-label="Steps" data-tour="guide-steps">
             <div v-if="step" class="guide-steps__controls">
               <div class="d-flex align-center">
                 <v-btn icon="mdi-chevron-left" size="small" density="comfortable" variant="text" title="Previous step" aria-label="Previous step" :disabled="index === 0" @click="browse(-1)" />
@@ -34,7 +35,7 @@
                 <v-btn icon="mdi-chevron-right" size="small" density="comfortable" variant="text" title="Next step" aria-label="Next step" :disabled="index === draft.steps.length - 1" @click="browse(1)" />
               </div>
               <div class="d-flex align-center justify-center">
-                <v-btn icon="mdi-plus" size="small" density="comfortable" variant="tonal" color="primary-dark" class="mr-1" title="Insert step after this one" aria-label="Insert step after this one" @click="insert()" />
+                <v-btn data-tour="guide-insert" icon="mdi-plus" size="small" density="comfortable" variant="tonal" color="primary-dark" class="mr-1" title="Insert step after this one" aria-label="Insert step after this one" @click="insert()" />
                 <v-btn icon="mdi-arrow-up" size="small" density="comfortable" variant="text" title="Move step up" aria-label="Move step up" :disabled="index === 0" @click="move(-1)" />
                 <v-btn icon="mdi-arrow-down" size="small" density="comfortable" variant="text" title="Move step down" aria-label="Move step down" :disabled="index === draft.steps.length - 1" @click="move(1)" />
                 <v-btn icon="mdi-content-copy" size="small" density="comfortable" variant="text" title="Duplicate step" aria-label="Duplicate step" @click="insert(step)" />
@@ -65,18 +66,18 @@
               </draggable>
               <div v-if="!draft.steps.length" class="pa-3">
                 <p class="text-body-2 text-medium-emphasis mb-3">The pirate leads learners through the task step by step. Each step has a speech bubble and waits for a drawing or a button.</p>
-                <v-btn variant="tonal" color="primary-dark" prepend-icon="mdi-plus" @click="insert()">Add first step</v-btn>
+                <v-btn data-tour="guide-add-first" variant="tonal" color="primary-dark" prepend-icon="mdi-plus" @click="insert()">Add first step</v-btn>
               </div>
             </div>
           </nav>
         </SidebarFrame>
 
-        <section class="guide-canvas" aria-label="Expected drawing">
+        <section class="guide-canvas" aria-label="Expected drawing" data-tour="guide-canvas">
           <div class="guide-canvas__hint">
             <template v-if="step?.trigger === 'auto'">Draw how the model looks <strong>after</strong> this step. New and removed elements also apply to all later steps.</template>
             <template v-else-if="step">This step has a button and expects no drawing. The canvas shows the state before it.</template>
             <v-spacer />
-            <v-switch v-model="previewVisible" label="Pirate preview" density="compact" color="primary" hide-details />
+            <v-switch v-model="previewVisible" data-tour="guide-preview" label="Pirate preview" density="compact" color="primary" hide-details />
           </div>
           <div class="guide-canvas__drawing">
             <DrawingCanvas ref="canvas" :allow-edit="step?.trigger === 'auto'" :languages="canvasLanguages" :language-connections="connections" :connection-groups="connectionGroups" :language-syntax="syntax" :autonomy-mode="step?.validation.mode ?? 'free'" :ignore-incomplete="!step?.validation.reportIncomplete" lock-autonomy-mode @update:model="onCanvasChange">
@@ -88,11 +89,11 @@
         </section>
 
         <SidebarFrame v-if="step" :width="settingsWidth" side="right" :min-width="SETTINGS_MIN" :max-width="settingsMax" @update:width="storedSettingsWidth = $event">
-          <section class="guide-settings" aria-label="Step settings">
+          <section class="guide-settings" aria-label="Step settings" data-tour="guide-settings">
             <v-alert v-for="problem in problems.blocking" :key="problem" type="error" variant="tonal" density="compact">{{ problem }}</v-alert>
             <v-alert v-for="problem in problems.advice" :key="problem" type="warning" variant="tonal" density="compact">{{ problem }}</v-alert>
 
-            <div>
+            <div data-tour="guide-text">
               <v-btn-toggle v-model="textPart" mandatory density="compact" variant="outlined" color="primary-dark" class="guide-settings__toggle" aria-label="Text to edit">
                 <v-btn value="html">Speech bubble</v-btn>
                 <v-btn value="hint" :append-icon="step.hint ? 'mdi-check' : undefined">Hint</v-btn>
@@ -102,9 +103,9 @@
               <p class="text-caption text-medium-emphasis mt-1 mb-0">{{ TEXT_HINTS[textPart] }}</p>
             </div>
 
-            <v-select :model-value="step.tone" :items="TONES" label="Kind of message" class="guide-settings__tone" density="compact" variant="outlined" hide-details @update:model-value="patch({ tone: $event })" />
+            <v-select data-tour="guide-tone" :model-value="step.tone" :items="TONES" label="Kind of message" class="guide-settings__tone" density="compact" variant="outlined" hide-details @update:model-value="patch({ tone: $event })" />
 
-            <div>
+            <div data-tour="guide-continue">
               <h3 class="text-subtitle-2 mb-1">Learners continue when</h3>
               <v-btn-toggle :model-value="step.trigger" mandatory density="compact" variant="outlined" color="primary-dark" class="guide-settings__toggle" aria-label="Learners continue when" @update:model-value="setTrigger">
                 <v-btn value="auto">the drawing matches</v-btn>
@@ -126,7 +127,7 @@
               </template>
             </div>
 
-            <div>
+            <div data-tour="guide-syntax">
               <h3 class="text-subtitle-2 mb-1">Syntax check during this step</h3>
               <AutonomyControls :mode="step.validation.mode" @update:mode="patch({ validation: { ...step.validation, mode: $event } })" />
               <v-switch :model-value="step.validation.reportIncomplete" label="Report missing connections" density="compact" color="primary" hide-details :disabled="step.validation.mode === 'free'" @update:model-value="patch({ validation: { ...step.validation, reportIncomplete: Boolean($event) } })" />
@@ -159,6 +160,7 @@ import SidebarFrame from '@/components/modeling/sidebars/SidebarFrame.vue'
 import PirateGuide from '@/components/learningPaths/PirateGuide.vue'
 import TaskGuideTest from './TaskGuideTest.vue'
 import TaskRichEditor from './TaskRichEditor.vue'
+import TourBeacon from '@/components/tours/TourBeacon.vue'
 import { buildTaskConnectionOptions, buildTaskElementOptions } from './taskEditorExtensions'
 import { provideModelFileContext } from '@/composables/useModelFileContext'
 import type { PirateGuide as PirateGuideState } from '@/composables/usePirateGuide'
@@ -210,6 +212,14 @@ const startTest = (at: number) => {
 const patch = (changes: Partial<TaskGuideStep>) => set({ ...draft.value, steps: draft.value.steps.map((row) => (row.id === selectedId.value ? { ...row, ...changes } : row)) })
 const setText = (html: string) => patch(textPart.value === 'html' ? { html } : { [textPart.value]: plainText(html) ? html : null })
 const setAnyLabel = (cellId: string, anyLabel: boolean) => set(withAnyLabel(draft.value, index.value, cellId, anyLabel))
+
+/** Lets the guided tour fill in an example speech bubble; changes must go through the editor's own draft. */
+defineExpose({
+  writeText: (html: string) => {
+    textPart.value = 'html'
+    setText(html)
+  }
+})
 
 // Both sidebars can be resized as long as the canvas keeps enough room.
 const STEPS_MIN = 200

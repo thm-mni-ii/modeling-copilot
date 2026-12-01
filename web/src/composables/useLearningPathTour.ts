@@ -12,9 +12,6 @@ interface LearningPathTourState {
   helpAnswer?: HelpTourAnswer | null
 }
 
-// Farben der Schatzreise für TourList (siehe --tour-* dort).
-const tourTheme = { '--tour-accent': '#765035', '--tour-accent-text': '#fffaf0', '--tour-bg': '#fffaf0', '--tour-header-bg': '#ffda86', '--tour-text': '#473722', '--tour-border': '#b28a4d' }
-
 /** Meldet die Lernpfad-Tour an und lässt sie dem Zustand der Hilfeanfrage folgen. `props` muss reaktiv sein. */
 export function useLearningPathTour(props: LearningPathTourState, checkExhausted: () => boolean) {
   const tourId = learningPathTour.id
@@ -57,5 +54,5 @@ export function useLearningPathTour(props: LearningPathTourState, checkExhausted
   on(followRequest, { type: 'start', tourId })
   watch(() => [props.helpRequest?.id, props.helpRequest?.stage, props.helpRequest?.nextActionId, props.helpQuestion, props.helpAnswer?.question, props.helpAnswer?.selected], followRequest, { flush: 'post' })
 
-  return { tourId, tourEnabled, tourTheme }
+  return { tourId, tourEnabled }
 }

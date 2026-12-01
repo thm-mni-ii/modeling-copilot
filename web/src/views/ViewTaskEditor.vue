@@ -6,39 +6,47 @@
         <p class="text-medium-emphasis mb-0">Shared, versioned tasks for all administrators.</p>
       </div>
       <v-spacer />
-      <v-btn prepend-icon="mdi-plus" color="primary" @click="openCreate">New task</v-btn>
+      <span data-tour="task-tour-button">
+        <TourList ref="tourPlan" :tour-ids="tourIds" locale="en" title="Task tours" subtitle="Click a tour to start it." label="Open the tour plan" :show-badge="false" show-toggle-bar highlight-incomplete />
+      </span>
+      <div class="tour-anchor">
+        <v-btn data-tour="task-new" prepend-icon="mdi-plus" color="primary" @click="openCreate">New task</v-btn>
+        <TourBeacon tour-id="tasks-static" class="tour-corner" />
+      </div>
     </div>
 
     <div class="task-layout">
-      <SidebarFrame v-model:width="sidebarWidth" side="left" :min-width="272" :max-width="572" class="task-sidebar-frame">
+      <SidebarFrame v-model:width="sidebarWidth" side="left" :min-width="272" :max-width="572" class="task-sidebar-frame" data-tour="task-sidebar">
         <v-card class="task-sidebar" variant="outlined">
-          <v-card-text class="d-flex align-center ga-1 pa-2 flex-grow-0">
+          <v-card-text class="d-flex align-center ga-1 pa-2 flex-grow-0" data-tour="task-search">
             <v-text-field v-model="query" label="Search tasks" density="compact" prepend-inner-icon="mdi-magnify" clearable hide-details @update:model-value="searchTasks" />
             <v-menu location="bottom end">
               <template #activator="{ props: menuProps }">
-                <v-btn v-bind="menuProps" icon="mdi-sort" size="small" variant="text" title="Sort tasks" aria-label="Sort tasks" />
+                <v-btn v-bind="menuProps" data-tour="task-sort" icon="mdi-sort" size="small" variant="text" title="Sort tasks" aria-label="Sort tasks" />
               </template>
               <v-list density="compact">
                 <v-list-item v-for="option in sortOptions" :key="option.value" :title="option.title" :active="taskSort === option.value" color="primary" @click="taskSort = option.value" />
               </v-list>
             </v-menu>
           </v-card-text>
-          <div class="task-scope-grid" role="tablist" aria-label="Task filters">
-            <v-btn :color="taskScope === 'collections' ? 'primary' : undefined" :variant="taskScope === 'collections' ? 'tonal' : 'text'" @click="setTaskScope('collections')">Collections</v-btn>
+          <div class="task-scope-grid" role="tablist" aria-label="Task filters" data-tour="task-tabs">
+            <div class="tour-anchor d-grid">
+              <v-btn :color="taskScope === 'collections' ? 'primary' : undefined" :variant="taskScope === 'collections' ? 'tonal' : 'text'" @click="setTaskScope('collections')">Collections</v-btn>
+            </div>
             <v-btn :color="taskScope === 'all' ? 'primary' : undefined" :variant="taskScope === 'all' ? 'tonal' : 'text'" @click="setTaskScope('all')">All Tasks</v-btn>
             <v-btn :color="taskScope === 'archive' ? 'primary' : undefined" :variant="taskScope === 'archive' ? 'tonal' : 'text'" @click="setTaskScope('archive')">Archive</v-btn>
           </div>
-          <v-chip-group v-model="ownerFilters" multiple column class="px-3" aria-label="Filter tasks by owner">
+          <v-chip-group v-model="ownerFilters" multiple column class="px-3" aria-label="Filter tasks by owner" data-tour="task-filters">
             <v-chip v-for="option in ownerFilterOptions" :key="option.value" :value="option.value" size="small" variant="outlined" filter>
               <TaskOwnerDot :kind="option.value" />{{ option.title }}
             </v-chip>
           </v-chip-group>
           <v-divider />
-          <v-list density="compact" nav class="task-list">
-            <v-list-item v-if="taskScope === 'collections'" title="New collection" prepend-icon="mdi-plus" @click="openCollectionName()" />
+          <v-list density="compact" nav class="task-list" data-tour="task-list">
+            <v-list-item v-if="taskScope === 'collections'" data-tour="task-new-collection" title="New collection" prepend-icon="mdi-plus" @click="openCollectionName()" />
             <template v-for="group in listGroups" :key="group.key">
               <v-list-subheader v-if="group.heading">{{ group.heading }}</v-list-subheader>
-              <v-list-item v-if="group.title" class="task-group" :aria-expanded="isOpen(group.key)" @click="toggleGroup(group.key)">
+              <v-list-item v-if="group.title" class="task-group" :data-tour="group.collection ? 'task-collection' : undefined" :aria-expanded="isOpen(group.key)" @click="toggleGroup(group.key)">
                 <template #prepend>
                   <v-icon size="18" class="mr-1">{{ isOpen(group.key) ? 'mdi-chevron-down' : 'mdi-chevron-right' }}</v-icon>
                   <TaskOwnerDot v-if="group.collection" :kind="ownerKind(group.collection)" />
@@ -81,58 +89,59 @@
         </v-card>
       </SidebarFrame>
 
-      <v-card v-if="currentTask" class="task-editor" variant="outlined">
+      <v-card v-if="currentTask" class="task-editor" variant="outlined" data-tour="task-editor">
         <v-card-title class="d-flex flex-wrap align-center ga-2 flex-shrink-0">
-          <v-text-field v-model="titleModel" label="Task name" density="compact" variant="outlined" hide-details class="task-name-field" @blur="saveMetadata" />
+          <v-text-field v-model="titleModel" data-tour="task-name" label="Task name" density="compact" variant="outlined" hide-details class="task-name-field" @blur="saveMetadata" />
           <v-chip v-if="currentVersion" size="small" :color="currentVersion.kind === 'release' ? 'success' : 'warning'" variant="tonal">
             {{ versionLabel(currentVersion) }}
           </v-chip>
           <v-chip size="small" variant="tonal" prepend-icon="mdi-account-outline">Owner: {{ ownerLabel(currentTask.ownerId) }}</v-chip>
           <v-chip v-if="currentVersion?.kind === 'release'" size="small" variant="tonal" prepend-icon="mdi-account-check-outline">Release by {{ ownerLabel(currentVersion.createdBy) }}</v-chip>
-          <v-btn icon="mdi-source-branch" variant="text" title="Create branch" :disabled="!currentVersion" @click="branchTask" />
-          <v-btn :icon="visibilityIcon(visibilityModel)" :color="visibilityColor(visibilityModel)" variant="tonal" :title="visibilityModel === 'published' ? 'Published — click to make private' : 'Private — click to publish'" @click="toggleVisibility" />
-          <v-btn :icon="currentTask.archivedAt ? 'mdi-archive-arrow-up-outline' : 'mdi-archive-outline'" variant="text" :title="currentTask.archivedAt ? 'Restore task' : 'Archive task'" @click="toggleArchiveTask" />
-          <v-btn icon="mdi-content-save-outline" variant="tonal" color="success" title="Save checkpoint" aria-label="Save checkpoint" :loading="saving" :disabled="!canSaveCheckpoint" @click="saveVersion('checkpoint')" />
-          <v-btn icon="mdi-tag-outline" variant="tonal" color="medium-gray" title="Create release" aria-label="Create release" :loading="saving" :disabled="!canRelease" @click="releaseDialog = true" />
+          <v-btn data-tour="task-branch" icon="mdi-source-branch" variant="text" title="Create branch" :disabled="!currentVersion" @click="branchTask" />
+          <v-btn data-tour="task-visibility" :icon="visibilityIcon(visibilityModel)" :color="visibilityColor(visibilityModel)" variant="tonal" :title="visibilityModel === 'published' ? 'Published — click to make private' : 'Private — click to publish'" @click="toggleVisibility" />
+          <v-btn data-tour="task-archive" :icon="currentTask.archivedAt ? 'mdi-archive-arrow-up-outline' : 'mdi-archive-outline'" variant="text" :title="currentTask.archivedAt ? 'Restore task' : 'Archive task'" @click="toggleArchiveTask" />
+          <v-btn data-tour="task-checkpoint" icon="mdi-content-save-outline" variant="tonal" color="success" title="Save checkpoint" aria-label="Save checkpoint" :loading="saving" :disabled="!canSaveCheckpoint" @click="saveVersion('checkpoint')" />
+          <v-btn data-tour="task-release" icon="mdi-tag-outline" variant="tonal" color="medium-gray" title="Create release" aria-label="Create release" :loading="saving" :disabled="!canRelease" @click="releaseDialog = true" />
         </v-card-title>
         <v-divider />
         <v-card-text class="task-editor-content">
-          <div class="task-settings">
-            <div class="task-setting-field">
+          <div class="task-settings tour-anchor" data-tour="task-settings">
+            <div class="task-setting-field" data-tour="task-setting-languages">
               <span id="task-workspace-languages-label" class="task-setting-field__label">Workspace languages</span>
               <v-select v-model="selectedLanguageKeys" :items="languageOptions" aria-labelledby="task-workspace-languages-label" multiple chips closable-chips density="compact" variant="outlined" hide-details @update:model-value="loadSelectedLanguages" />
             </div>
-            <div class="task-behavior-field">
+            <div class="task-behavior-field" data-tour="task-setting-behaviour">
               <span id="task-modeling-behavior-label" class="task-setting-field__label">Modeling behavior</span>
               <AutonomyControls :mode="autonomyMode" :connection-preview-allowed="connectionPreviewAllowed" @update:mode="autonomyMode = $event" @update:connection-preview-allowed="connectionPreviewAllowed = $event" />
             </div>
-            <div class="task-setting-field">
+            <div class="task-setting-field" data-tour="task-setting-solutions">
               <span id="task-sample-solutions-label" class="task-setting-field__label">Sample solution releases</span>
               <v-select v-model="selectedSolutionKeys" :items="solutionOptions" aria-labelledby="task-sample-solutions-label" multiple chips closable-chips density="compact" variant="outlined" hide-details />
             </div>
-            <div class="task-setting-field">
+            <div class="task-setting-field" data-tour="task-setting-evaluation">
               <span id="task-evaluation-workflows-label" class="task-setting-field__label">Evaluation workflows</span>
               <v-select v-model="selectedEvaluationWorkflow" :items="evaluationWorkflowOptions" aria-labelledby="task-evaluation-workflows-label" density="compact" variant="outlined" clearable hide-details>
                 <template #item="{ props: itemProps, item }"><v-list-item v-bind="itemProps" :subtitle="item.raw.description"><template #append><v-chip v-for="(value, key) in item.raw.labels" :key="String(key)" size="x-small" class="ml-1">{{ key }}={{ value }}</v-chip></template></v-list-item></template>
               </v-select>
               <p class="text-caption text-medium-emphasis mt-2">Tasks with a sample solution use the graph comparison by default. Select a workflow to override it.</p>
             </div>
-            <div class="task-setting-field">
+            <div class="task-setting-field tour-anchor" data-tour="task-guided">
+              <TourBeacon tour-id="tasks-guided" class="tour-corner" />
               <span class="task-setting-field__label">Guided steps</span>
               <v-btn :prepend-icon="guide ? 'mdi-pencil-outline' : 'mdi-plus'" variant="tonal" :disabled="!guideLanguages.length || versionLoading" @click="guideOpen = true">{{ guide ? `Edit ${guide.steps.length} ${guide.steps.length === 1 ? 'step' : 'steps'}` : 'Add guided steps' }}</v-btn>
               <p class="text-caption text-medium-emphasis mt-2">{{ guideLanguages.length ? 'In learning paths, the pirate leads learners through these steps and checks each one. The task text is not shown then.' : 'Select a workspace language first.' }}</p>
             </div>
           </div>
 
-          <TaskRichEditor v-model="contentModel" :element-options="elementOptions" :connection-options="connectionOptions" class="task-rich-editor" />
+          <TaskRichEditor v-model="contentModel" data-tour="task-text" :element-options="elementOptions" :connection-options="connectionOptions" class="task-rich-editor" />
 
-          <div class="d-flex align-center ga-2 mt-3">
+          <div class="d-flex align-center ga-2 mt-3" data-tour="task-version">
             <v-select v-model="selectedVersionId" :items="versionOptions" label="Loaded version" density="compact" variant="outlined" hide-details class="version-select" :disabled="saving || versionLoading" @update:model-value="loadVersion" />
           </div>
         </v-card-text>
       </v-card>
 
-      <v-card v-else class="task-editor d-flex align-center justify-center" variant="outlined">
+      <v-card v-else class="task-editor d-flex align-center justify-center" variant="outlined" data-tour="task-editor">
         <div class="text-center text-medium-emphasis">
           <v-icon size="48">mdi-clipboard-text-outline</v-icon>
           <div class="mt-2">Select a task or create a new one.</div>
@@ -140,8 +149,8 @@
       </v-card>
     </div>
 
-    <v-dialog v-model="createDialog" max-width="520">
-      <v-card>
+    <v-dialog v-model="createDialog" max-width="520" :persistent="tourRunning">
+      <v-card data-tour="task-create-dialog">
         <v-card-title>Create task</v-card-title>
         <v-card-text><v-text-field v-model="newTaskName" label="Task name" autofocus @keyup.enter="createTask" /></v-card-text>
         <v-card-actions><v-spacer /><v-btn @click="createDialog = false">Cancel</v-btn><v-btn color="primary" :disabled="!newTaskName.trim()" :loading="creating" @click="createTask">Create</v-btn></v-card-actions>
@@ -169,7 +178,7 @@
 
     <TaskCollectionQuickAdd :collection="quickAddCollection" :tasks="quickAddTasks" :loading="quickAddLoading" :favorite-ids="favorites.taskIds" :owner-kind="ownerKind" @toggle="quickAddCollection && toggleTask(quickAddCollection, $event)" @close="quickAddId = null" />
 
-    <TaskGuideEditor v-if="guideOpen && currentTask" v-model:guide="guide" :languages="guideLanguages" :task-id="currentTask.id" :content="editorContent" :task-name="currentTask.name" :saving="saving" :can-save="canSaveCheckpoint" :can-release="canRelease" @save="saveVersion('checkpoint')" @release="releaseDialog = true" @close="guideOpen = false" />
+    <TaskGuideEditor v-if="guideOpen && currentTask" ref="guideEditor" v-model:guide="guide" :languages="guideLanguages" :task-id="currentTask.id" :content="editorContent" :task-name="currentTask.name" :saving="saving" :can-save="canSaveCheckpoint" :can-release="canRelease" @save="saveVersion('checkpoint')" @release="releaseDialog = true" @close="guideOpen = false" />
 
     <DialogReleaseVersion v-if="nextReleaseVersion" v-model="releaseDialog" subject="task" :version-number="nextReleaseVersion" :busy="saving" @confirm="saveVersion('release', $event)" />
   </v-container>
@@ -188,6 +197,11 @@ import TaskGuideEditor from '@/components/tasks/TaskGuideEditor.vue'
 import DialogReleaseVersion from '@/components/dialog/DialogReleaseVersion.vue'
 import { buildTaskConnectionOptions, buildTaskElementOptions, createTaskEditorExtensions, type TaskOptionLanguage } from '@/components/tasks/taskEditorExtensions'
 import AutonomyControls from '@/components/modeling/controls/AutonomyControls.vue'
+import TourBeacon from '@/components/tours/TourBeacon.vue'
+import TourList from '@/components/tours/TourList.vue'
+import { useTours } from '@/composables/useTours'
+import { createTaskTourContext } from '@/tours/taskTourContext'
+import { useTaskTours } from '@/composables/useTaskTours'
 import SidebarFrame from '@/components/modeling/sidebars/SidebarFrame.vue'
 import type { AutonomyMode } from '@/model/Autonomy'
 import type { DiagramLanguage } from '@/model/DiagramLanguage'
@@ -683,6 +697,32 @@ const loadCatalogs = async () => {
   solutionOptions.value = releases.flatMap(({ model, versions: entries }) => entries.map((version) => ({ title: `${model.name} · ${version.releaseName ?? `v${version.versionNumber}`}`, value: versionReferenceKey(model.id, version.id) })))
 }
 
+const tourPlan = ref<InstanceType<typeof TourList> | null>(null)
+const pageReady = ref(false)
+const guideEditor = ref<InstanceType<typeof TaskGuideEditor> | null>(null)
+const { tours: pageTours } = useTours()
+const tourRunning = computed(() => pageTours.value.some((tour) => tour.active))
+const { tourIds } = useTaskTours(
+  createTaskTourContext({
+    currentTaskId: () => currentTask.value?.id ?? null,
+    taskReady: () => comparisonsLoaded.value && !versionLoading.value,
+    createDialog,
+    newTaskName,
+    languageOptions,
+    selectedLanguageKeys,
+    loadSelectedLanguages,
+    elementOptions,
+    connectionOptions,
+    content: contentModel,
+    saved: () => comparisonsLoaded.value && !saving.value && latestState.value !== null && editorState.value === latestState.value,
+    guide: () => guide.value,
+    guideOpen,
+    writeGuideText: (html) => guideEditor.value?.writeText(html)
+  }),
+  pageReady,
+  () => tourPlan.value?.show()
+)
+
 onBeforeUnmount(() => {
   if (searchTimer) clearTimeout(searchTimer)
 })
@@ -690,7 +730,10 @@ onBeforeUnmount(() => {
 onMounted(async () => {
   try {
     await userStore.ensureGlobalRole()
-    await Promise.all([loadTasks(), loadCatalogs(), loadCollections()])
+    const catalogs = loadCatalogs()
+    await Promise.all([loadTasks(), loadCollections()])
+    pageReady.value = true
+    await catalogs
   } catch {
     notifyError('The task catalog could not be initialized.')
   }
@@ -750,6 +793,14 @@ onMounted(async () => {
   white-space: normal;
   line-height: 1.1;
   text-transform: none;
+}
+.tour-anchor {
+  position: relative;
+}
+.tour-corner {
+  position: absolute;
+  top: -6px;
+  right: -4px;
 }
 .task-row {
   min-width: 0;
