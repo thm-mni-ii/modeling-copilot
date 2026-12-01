@@ -3,7 +3,7 @@
   "definition": {
     "name": "Ereignisgesteuerte Prozessketten - Grundlagen",
     "description": "Dein Einstieg in ereignisgesteuerte Prozessketten (EPK). Beginne mit dem Fragebogen zu deinen bisherigen Erfahrungen und Einschätzungen und modelliere anschließend nacheinander vier Geschäftsprozesse.",
-    "visibility": "published",
+    "visibility": "hidden",
     "steps": [
       {
         "id": "ab5c5cd4-a8e7-4a79-b9f2-65e0f8de3cb2",
