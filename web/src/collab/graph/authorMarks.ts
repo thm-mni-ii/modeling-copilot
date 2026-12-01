@@ -1,4 +1,4 @@
-import { CellOverlay, ImageBox, InternalEvent, Point, type Cell, type EventObject, type Graph } from '@maxgraph/core'
+import { CellOverlay, Geometry, ImageBox, InternalEvent, Point, type Cell, type CellState, type EventObject, type Graph, type Rectangle } from '@maxgraph/core'
 import type { Session } from '@/collab/kit/collabKitV1'
 import { colorOf, nameOf } from '@/collab/presence/presence'
 import { collabSettings } from '@/collab/settings/collabSettings'
@@ -11,6 +11,25 @@ const sizeOf = () => collabSettings.presence.authorMarkSize
 class AuthorOverlay extends CellOverlay {
   /** No hover tooltip, a click shows the names (useCanvasOverlays, OverlayAwareTooltipHandler in DrawingCanvas). */
   readonly hoverTooltip = false
+
+  // Native: getBounds in CellOverlay.js puts every overlay of an edge in its middle. Beside another one, such as the
+  // syntax warning, the dot moves along the line toward the source.
+  override getBounds(state: CellState): Rectangle {
+    const bounds = super.getBounds(state)
+    if (!state.cell.isEdge() || state.length <= 0) return bounds
+    const others = state.view.graph.getCellOverlays(state.cell).filter((overlay) => overlay !== this)
+    if (!others.length) return bounds
+    // Half of both widths and a small gap, never beyond the source.
+    const widest = Math.max(...others.map((overlay) => overlay.image.width))
+    const distance = Math.min(((this.image.width + widest) / 2 + 4) * state.view.scale, state.length / 2)
+    // Relative along the edge: -1 is the source, 0 the middle.
+    const along = new Geometry((-2 * distance) / state.length)
+    along.relative = true
+    const point = state.view.getPoint(state, along)
+    bounds.x = point.x - bounds.width / 2
+    bounds.y = point.y - bounds.height / 2
+    return bounds
+  }
 }
 
 /** Fill in the color of the creator, ring in that of the last editor, on white for any background. */

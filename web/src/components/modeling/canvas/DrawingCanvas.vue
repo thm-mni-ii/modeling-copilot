@@ -1289,6 +1289,9 @@ const initGraph = () => {
   graph.value.options.collapsedImage = new ImageBox(`${Client.imageBasePath}/collapsed.gif`, 9, 9)
   graph.value.options.expandedImage = new ImageBox(`${Client.imageBasePath}/expanded.gif`, 9, 9)
 
+  // Warnsymbol: maxGraph verlangt auf dem Mac warning.png (AbstractGraph.js), vorhanden ist nur das GIF
+  graph.value.warningImage = new ImageBox(`${Client.imageBasePath}/warning.gif`, 16, 16)
+
   // Folding explizit aktivieren
   graph.value.options.foldingEnabled = true
 
