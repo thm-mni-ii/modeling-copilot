@@ -1,6 +1,6 @@
 <template>
   <div class="check-feedback">
-    <CompletionGateBars v-if="gate" :result="gate" dense />
+    <CompletionGateBars v-if="gate" :result="gate" />
     <p v-else class="check-feedback__text">{{ entry.overview.recognized }} von {{ entry.overview.expected }} erwarteten Objekten erkannt.</p>
     <ul v-if="deviating.length" class="check-feedback__list" aria-label="Erkannt, aber abweichend">
       <li v-for="object in deviating" :key="object.cellId">

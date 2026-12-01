@@ -11,17 +11,17 @@
       </v-alert>
 
       <!-- Hints are a separate, uncounted view (AP-10); accepting one renames the element in the editor (AP-11). -->
-      <HintNotice v-if="feedback.state === 'succeeded' && !noticeViewed" :hints="feedback.hints ?? []" @open="viewHints" />
-      <HintsFeedback v-if="feedback?.state === 'succeeded' && feedback.hints?.length" :evaluation-id="feedback.id" :hints="feedback.hints" :snapshot-xml="feedbackSnapshotXml" :readonly="historical" :focus="hintFocus" class="mt-3" />
-      <!-- Learners see exactly what the completion check shows: percentages and, in learning paths, the thresholds.
+      <HintNotice v-if="feedback.state === 'succeeded' && !reduced && !noticeViewed" :hints="feedback.hints ?? []" @open="viewHints" />
+      <HintsFeedback v-if="feedback?.state === 'succeeded' && !reduced && feedback.hints?.length" :evaluation-id="feedback.id" :hints="feedback.hints" :snapshot-xml="feedbackSnapshotXml" :readonly="historical" :focus="hintFocus" class="mt-3" />
+      <!-- Learners see exactly what the completion check shows: the total and, in learning paths, the threshold.
            With help feedback, only a completion gate is shown here; help type "Prüfung" renders it itself. -->
-      <section v-if="!historical && feedback?.state === 'succeeded' && (!feedback.feedback?.length || (studentGate && !hasCheckFeedback))" class="my-3" aria-label="Dein Ergebnis" aria-live="polite">
+      <section v-if="(!historical || reduced) && feedback?.state === 'succeeded' && (!feedback.feedback?.length || (studentGate && !hasCheckFeedback))" class="my-3" aria-label="Dein Ergebnis" aria-live="polite">
         <div class="d-flex flex-wrap align-center ga-2 mb-3">
           <h3 class="text-body-2 font-weight-medium">Dein Ergebnis</h3>
           <v-spacer />
           <v-chip v-if="studentGate?.gated" :color="studentGate.passed ? 'success' : 'warning'" size="small" variant="tonal" label class="evaluation-result-status">{{ studentGate.passed ? 'Abgabebereit' : 'Noch nicht abgabebereit' }}</v-chip>
         </div>
-        <CompletionGateBars v-if="studentGate" :result="studentGate" dense />
+        <CompletionSummary v-if="studentGate" :result="studentGate" />
         <p v-else class="text-caption text-medium-emphasis">{{ studentResultMessage }}</p>
       </section>
       <section v-if="feedback?.state === 'succeeded' && feedback.feedback?.length" class="my-3" aria-label="Dein Hilfe-Feedback">
@@ -29,7 +29,7 @@
         <FeedbackView :entries="feedback.feedback" :snapshot-xml="feedbackSnapshotXml" />
       </section>
 
-      <section v-if="historical" class="my-3" aria-label="Erkennungsübersicht" aria-live="polite">
+      <section v-if="historical && !reduced" class="my-3" aria-label="Erkennungsübersicht" aria-live="polite">
         <h3 class="text-body-2 font-weight-medium mb-1">Erkennung</h3>
         <p class="text-caption text-medium-emphasis">Anteil der Musterlösungsobjekte mit eindeutig erkanntem Gegenstück. Keine Korrektheitsquote oder Note.</p>
         <p v-if="selectedRecognition?.recognition.buckets" class="text-caption text-medium-emphasis">Eine Zeile je Vergleichsgruppe bzw. nicht gruppiertem Typ der Musterlösung.</p>
@@ -65,7 +65,7 @@ import { useModelFileContext } from '@/composables/useModelFileContext'
 import FeedbackView from '@/components/feedback/FeedbackView.vue'
 import HintsFeedback from '@/components/feedback/HintsFeedback.vue'
 import HintNotice from '@/components/feedback/HintNotice.vue'
-import CompletionGateBars from '@/components/learningPaths/CompletionGateBars.vue'
+import CompletionSummary from '@/components/learningPaths/CompletionSummary.vue'
 import { completionGate, type GateResult } from '@/utils/completionGate'
 import { adaptRecognition, analysisCategories, analysisValueLabel, categoryLabels, type RecognitionCount } from '@/utils/analysisFeedback'
 
@@ -129,6 +129,8 @@ const gateFor = (value: EvaluationFeedback | null | undefined) => {
   catch { return null }
 }
 const studentGate = computed(() => gateFor(feedback.value))
+// Completion checks reveal no hints or breakdown; those come from help requests.
+const reduced = computed(() => !feedback.value?.feedback?.length && Boolean(files?.reducedFeedback?.value || studentGate.value?.gated))
 // Help type "Prüfung" renders these bars itself.
 const hasCheckFeedback = computed(() => Boolean(feedback.value?.feedback?.some(entry => entry.type === 'help.check')))
 // A summary describes the published feedback, independently of technical run success.

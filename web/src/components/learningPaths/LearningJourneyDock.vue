@@ -17,7 +17,7 @@
     <div v-if="featureTourEnabled && feedbackAvailable && helpUsage" class="help-feedback-legend" data-help-feedback-legend aria-label="Verbrauch der automatischen Hilfe">
       <v-tooltip v-for="item in feedbackTypes" :key="item.type" :text="usageLabel(item)">
         <template #activator="{ props: tooltipProps }">
-          <span v-bind="tooltipProps" class="help-feedback-type" :class="{ 'help-feedback-type--exhausted': exhausted(item) }" :aria-label="usageLabel(item)" :data-help-feedback-type="item.type">
+          <span v-bind="tooltipProps" class="help-feedback-type" :class="{ 'help-feedback-type--exhausted': exhausted(item) }" :aria-label="usageLabel(item)">
             <v-icon size="19">{{ item.icon }}</v-icon>
             <small>{{ helpUsage[item.type].used }}/{{ helpUsage[item.type].limit ?? '∞' }}</small>
             <span>{{ item.short }}</span>

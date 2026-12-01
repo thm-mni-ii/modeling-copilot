@@ -113,7 +113,7 @@
       </template>
     </DrawingCanvas>
 
-    <CompletionCheckDialog v-model="completionCheckOpen" :result="completionCheck" :error="completionCheckError" :busy="pathBusy" :help-available="helpEnabled" :label-hints="completionHints" @submit="submitCheckedCompletion" @help="helpFromCompletionCheck" @hints="checkedEvaluationId && openEvaluationHints(checkedEvaluationId)" />
+    <CompletionCheckDialog v-model="completionCheckOpen" :result="completionCheck" :error="completionCheckError" :busy="pathBusy" :help-available="helpEnabled" @submit="submitCheckedCompletion" @help="helpFromCompletionCheck" />
     <v-dialog v-model="recoveryDialog" max-width="1000" persistent
       ><v-card
         ><v-card-title>Unsaved changes found</v-card-title
@@ -151,12 +151,14 @@ import { completionGate, type GateResult } from '@/utils/completionGate'
 import modelService from '@/services/model/model.service'
 import type { ModelVersion } from '@/services/api/types/model'
 import evaluationService from '@/services/evaluation/evaluation.service'
-import type { EvaluationOutcome, EvaluationParameters, LabelHint } from '@/services/api/types/evaluation'
+import type { EvaluationOutcome, EvaluationParameters } from '@/services/api/types/evaluation'
 import SurveyRenderer from '@/components/surveys/SurveyRenderer.vue'
 import ChallengeOverlay from '@/components/learningPaths/ChallengeOverlay.vue'
 import LearningJourneyDock from '@/components/learningPaths/LearningJourneyDock.vue'
 import PulseSurveyPirate from '@/components/learningPaths/PulseSurveyPirate.vue'
 import LearningPathHelp from '@/components/learningPaths/LearningPathHelp.vue'
+import { useTours } from '@/composables/useTours'
+import { learningPathTour } from '@/tours/learningPath'
 import HelpRequestFlow from '@/components/learningPaths/HelpRequestFlow.vue'
 import PirateGuide from '@/components/learningPaths/PirateGuide.vue'
 import { usePirateGuide } from '@/composables/usePirateGuide'
@@ -202,6 +204,7 @@ const recoveryModelChanged = ref(false)
 const hydrating = ref(false)
 const loading = ref(false)
 const pathBusy = ref(false)
+const { tours, start: startTour } = useTours()
 const helpBusy = ref(false)
 const currentHelp = ref<HelpRequest | null>(null)
 const currentHelpQuestion = ref<string | null>(null)
@@ -268,7 +271,6 @@ const completionNotice = ref('')
 // Completion check: the dialog shows the gate result of the evaluation started by "Abschließen".
 const completionCheckOpen = ref(false)
 const completionCheck = ref<GateResult | null>(null)
-const completionHints = ref<LabelHint[]>([])
 const completionCheckError = ref('')
 const checkedEvaluationId = ref<string | null>(null)
 watch(completionCheckOpen, (open) => { if (!open) completionEvaluationId.value = null })
@@ -340,7 +342,6 @@ const returnToPath = async (complete: boolean, evaluationId?: string) => {
       if (path.minimumScorePercent != null && !evaluationId && !path.completedAt) {
         completionNotice.value = ''
         completionCheck.value = null
-        completionHints.value = []
         completionCheckError.value = ''
         completionCheckOpen.value = true
         const evaluation = await startEvaluation('student')
@@ -376,14 +377,7 @@ watch(() => props.modelId, () => {
   hintNavigation.value = null
   helpEvaluationId.value = null
   helpEvaluationCellIds.value = []
-  completionHints.value = []
 })
-const openEvaluationHints = (evaluationId: string, cellId?: string, noticeViewed = true) => {
-  completionCheckOpen.value = false
-  evaluationPerspective.value = 'student'
-  startedEvaluationId.value = evaluationId
-  hintNavigation.value = { evaluationId, cellId, seq: (hintNavigation.value?.seq ?? 0) + 1, noticeViewed }
-}
 const evaluationStarting = ref(false)
 const taskWindowOpen = ref(false)
 const taskWindowTitle = computed(() => workspace.diagramTask?.title ?? sharedTaskContent.value?.title)
@@ -631,7 +625,6 @@ watch([completionResult, pathBusy], async ([evaluation, busy]) => {
     if (!result) throw new Error('No recognition')
     checkedEvaluationId.value = evaluation.id
     completionCheck.value = result
-    completionHints.value = feedback.hints ?? []
   } catch {
     completionCheckError.value = 'Für diese Prüfung liegt kein Ergebnis vor. Versuche es gleich noch einmal.'
   }
@@ -642,9 +635,14 @@ const submitCheckedCompletion = async () => {
   completionCheckOpen.value = false
 }
 const helpHighlight = ref(false)
-// Close the check, let the help sign pulse so learners find it again, then open the help flow from there.
+// Close the check and start the guided help tour. If it is unavailable (e.g. no check quota left),
+// let the help sign pulse so learners find it again, then open the help flow from there.
 const helpFromCompletionCheck = () => {
   completionCheckOpen.value = false
+  if (tours.value.some((tour) => tour.id === learningPathTour.id && tour.available)) {
+    void startTour(learningPathTour.id)
+    return
+  }
   helpHighlight.value = true
   setTimeout(() => {
     helpHighlight.value = false

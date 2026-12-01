@@ -22,11 +22,6 @@ TOURS = {
     for tour in (
         Tour("help-feedback", "Automatic feedback tour", 1, (
             ("intro", "Introduction to the help functions"),
-            ("check", "Check"),
-            ("clarify", "Explanation"),
-            ("next-step", "Next step"),
-            ("example", "Example"),
-            ("solution", "Solution"),
             ("request-help", "Request help"),
             ("describe-problem", "Describe the problem"),
             ("load-questionnaire", "Load the questionnaire"),
