@@ -1,0 +1,699 @@
+{
+  "id": "47c82dce-af86-40b1-8a24-8842b07baec1",
+  "versionId": "5c0f6a3e-9d41-4f27-8b6e-1e7a2c94d0f5",
+  "title": "Erfahrung und Einschätzung EPK",
+  "definition": {
+    "introduction": "Die folgenden Fragen beziehen sich auf deine bisherigen Erfahrungen und Einschätzungen. Es gibt keine richtigen oder falschen Antworten. Deine Angaben beeinflussen weder deine Bewertung noch deinen Zugang zu Lernmaterialien.",
+    "showQuestionNumbers": "off",
+    "pages": [
+      {
+        "name": "experience",
+        "title": "Vorerfahrung"
+      },
+      {
+        "name": "confidence",
+        "title": "Selbsteinschätzung",
+        "description": "Wie sicher bist du, dass du die folgenden Tätigkeiten beim Modellieren mit ereignisgesteuerten Prozessketten (EPK) selbstständig ausführen kannst? Es geht um deine aktuelle Einschätzung. Wenn dir dafür die Erfahrung fehlt, wähle „Kann ich nicht beurteilen“.\nSkala: 1 = überhaupt nicht sicher bis 5 = vollkommen sicher"
+      },
+      {
+        "name": "difficulties",
+        "title": "Grundsätzlicher Umgang mit Schwierigkeiten",
+        "description": "Wie sehr treffen die folgenden Aussagen auf dich zu? Wenn dir dafür die Erfahrung fehlt, wähle „Kann ich nicht beurteilen“.\nSkala: 1 = trifft überhaupt nicht zu bis 5 = trifft vollständig zu"
+      },
+      {
+        "name": "help_requests",
+        "title": "Umgang mit Hilfe durch andere Personen",
+        "description": "Wie sehr treffen die folgenden Aussagen auf dich zu, wenn du Modellierungsaufgaben bearbeitest? Mit „Hilfe“ ist Unterstützung durch andere Personen gemeint, zum Beispiel durch Lehrende oder Mitstudierende. Wenn du eine Situation nicht beurteilen kannst, wähle die entsprechende Option.\nSkala: 1 = trifft überhaupt nicht zu bis 5 = trifft vollständig zu"
+      },
+      {
+        "name": "support",
+        "title": "Gewünschte und bisher genutzte Unterstützung"
+      },
+      {
+        "name": "ai",
+        "title": "Nutzung generativer KI"
+      },
+      {
+        "name": "motivation",
+        "title": "Lernmotivation"
+      }
+    ],
+    "elements": [
+      {
+        "type": "radiogroup",
+        "name": "P_epk_course",
+        "page": "experience",
+        "isRequired": true,
+        "title": "Hast du bereits in einer anderen Veranstaltung ereignisgesteuerte Prozessketten („EPKs“) kennengelernt?",
+        "choices": [
+          "Nein",
+          "Ja",
+          "Unsicher"
+        ]
+      },
+      {
+        "type": "radiogroup",
+        "name": "P_epk_count",
+        "page": "experience",
+        "isRequired": true,
+        "title": "Wie häufig hast du bisher selbst ereignisgesteuerte Prozessketten erstellt?",
+        "choices": [
+          "Noch nie",
+          "1–2 Mal",
+          "3–5 Mal",
+          "6–10 Mal",
+          "Mehr als 10 Mal"
+        ]
+      },
+      {
+        "type": "checkbox",
+        "name": "P_notations",
+        "page": "experience",
+        "isRequired": true,
+        "title": "Mit welchen Modellierungsnotationen hast du bereits gearbeitet?",
+        "description": "Mehrfachauswahl",
+        "choices": [
+          "Ereignisgesteuerte Prozessketten (EPK)",
+          "Business Process Model and Notation (BPMN)",
+          "Entity-Relationship-Modelle (ERM)",
+          "Strukturierte Entity-Relationship-Modelle (SERM)",
+          "UML-Klassendiagramme",
+          "UML-Anwendungsfalldiagramme (Use Cases)",
+          "UML-Aktivitätsdiagramme",
+          "UML-Sequenzdiagramme",
+          "UML-Zustandsdiagramme",
+          "Andere UML-Diagramme",
+          "Programmablaufpläne oder Flussdiagramme",
+          "Struktogramme (Nassi-Shneiderman-Diagramme)",
+          "Datenflussdiagramme",
+          "Petri-Netze",
+          "Andere grafische Modellierungssprachen",
+          "Noch keine"
+        ],
+        "exclusiveChoices": [
+          "Noch keine"
+        ]
+      },
+      {
+        "type": "comment",
+        "name": "P_notations_other",
+        "page": "experience",
+        "isRequired": true,
+        "title": "Welche anderen grafischen Modellierungssprachen hast du verwendet?",
+        "visibleIf": "{P_notations} contains 'Andere grafische Modellierungssprachen'"
+      },
+      {
+        "type": "radiogroup",
+        "name": "P_confidence_model_identify",
+        "page": "confidence",
+        "isRequired": true,
+        "title": "Relevante Informationen in einer Aufgabenstellung erkennen.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "überhaupt nicht sicher",
+        "maxRateDescription": "vollkommen sicher"
+      },
+      {
+        "type": "radiogroup",
+        "name": "P_confidence_model_elements",
+        "page": "confidence",
+        "isRequired": true,
+        "title": "Relevante Informationen aus einer Aufgabenstellung den passenden Modellelementen zuordnen.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "überhaupt nicht sicher",
+        "maxRateDescription": "vollkommen sicher"
+      },
+      {
+        "type": "radiogroup",
+        "name": "P_confidence_model_connections",
+        "page": "confidence",
+        "isRequired": true,
+        "title": "Modellelemente richtig miteinander verbinden.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "überhaupt nicht sicher",
+        "maxRateDescription": "vollkommen sicher"
+      },
+      {
+        "type": "radiogroup",
+        "name": "P_confidence_model_detect",
+        "page": "confidence",
+        "isRequired": true,
+        "title": "Fehler in einem selbst erstellten Modell erkennen.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "überhaupt nicht sicher",
+        "maxRateDescription": "vollkommen sicher"
+      },
+      {
+        "type": "radiogroup",
+        "name": "P_confidence_model_correct",
+        "page": "confidence",
+        "isRequired": true,
+        "title": "Erkannte Fehler in einem selbst erstellten Modell korrigieren.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "überhaupt nicht sicher",
+        "maxRateDescription": "vollkommen sicher"
+      },
+      {
+        "type": "radiogroup",
+        "name": "P_confidence_model_reasons",
+        "page": "confidence",
+        "isRequired": true,
+        "title": "Meine Modellierungsentscheidungen anhand der Aufgabenstellung begründen.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "überhaupt nicht sicher",
+        "maxRateDescription": "vollkommen sicher"
+      },
+      {
+        "type": "radiogroup",
+        "name": "P_confidence_model_create",
+        "page": "confidence",
+        "isRequired": true,
+        "title": "Wie sicher fühlst du dich darin, auf Basis einer Aufgabenstellung eine korrekte ereignisgesteuerte Prozesskette zu erstellen?",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "überhaupt nicht sicher",
+        "maxRateDescription": "vollkommen sicher"
+      },
+      {
+        "type": "radiogroup",
+        "name": "P_need_awareness",
+        "page": "difficulties",
+        "isRequired": true,
+        "title": "Ich merke bei einer Modellierungsaufgabe rechtzeitig, wenn ich Hilfe brauche.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "trifft überhaupt nicht zu",
+        "maxRateDescription": "trifft vollständig zu"
+      },
+      {
+        "type": "radiogroup",
+        "name": "P6",
+        "page": "difficulties",
+        "isRequired": true,
+        "title": "Wenn ich bei einer Lernaufgabe nicht weiterkomme, versuche ich zunächst, die Ursache meines Problems selbst herauszufinden.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "trifft überhaupt nicht zu",
+        "maxRateDescription": "trifft vollständig zu"
+      },
+      {
+        "type": "radiogroup",
+        "name": "P7",
+        "page": "difficulties",
+        "isRequired": true,
+        "title": "Wenn ich trotz eigener Versuche nicht weiterkomme, suche ich gezielt nach einem Hinweis, der mir beim Weiterarbeiten hilft.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "trifft überhaupt nicht zu",
+        "maxRateDescription": "trifft vollständig zu"
+      },
+      {
+        "type": "radiogroup",
+        "name": "H1",
+        "page": "help_requests",
+        "isRequired": true,
+        "title": "Wenn ich um Hilfe bei einer Modellierungsaufgabe bitte, möchte ich lieber Hinweise als die fertige Antwort erhalten.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "trifft überhaupt nicht zu",
+        "maxRateDescription": "trifft vollständig zu"
+      },
+      {
+        "type": "radiogroup",
+        "name": "H2",
+        "page": "help_requests",
+        "isRequired": true,
+        "title": "Wenn ich bei einer Modellierungsaufgabe etwas nicht verstehe, bitte ich um eine Erklärung statt nur um die Antwort.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "trifft überhaupt nicht zu",
+        "maxRateDescription": "trifft vollständig zu"
+      },
+      {
+        "type": "radiogroup",
+        "name": "H3",
+        "page": "help_requests",
+        "isRequired": true,
+        "title": "Wenn ich um Hilfe bei einer Modellierungsaufgabe bitte, möchte ich nur so viel Hilfe bekommen, dass ich die Aufgabe selbst fertig bearbeiten kann.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "trifft überhaupt nicht zu",
+        "maxRateDescription": "trifft vollständig zu"
+      },
+      {
+        "type": "radiogroup",
+        "name": "H5",
+        "page": "help_requests",
+        "isRequired": true,
+        "title": "Wenn ich um Hilfe bei einer Modellierungsaufgabe bitte, ist es mir lieber, wenn die andere Person die Aufgabe für mich erledigt, statt mir das Vorgehen zu erklären.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "trifft überhaupt nicht zu",
+        "maxRateDescription": "trifft vollständig zu"
+      },
+      {
+        "type": "radiogroup",
+        "name": "H6",
+        "page": "help_requests",
+        "isRequired": true,
+        "title": "Wenn ich bei einer Modellierungsaufgabe etwas nicht verstehe, möchte ich lieber direkt die Antwort bekommen als eine Erklärung.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "trifft überhaupt nicht zu",
+        "maxRateDescription": "trifft vollständig zu"
+      },
+      {
+        "type": "radiogroup",
+        "name": "H8",
+        "page": "help_requests",
+        "isRequired": true,
+        "title": "Wenn ich um Hilfe bei einer Modellierungsaufgabe bitte, möchte ich lieber die Antwort erhalten als eine Erklärung, wie ich die Aufgabe selbst lösen kann.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "trifft überhaupt nicht zu",
+        "maxRateDescription": "trifft vollständig zu"
+      },
+      {
+        "type": "radiogroup",
+        "name": "H9",
+        "page": "help_requests",
+        "isRequired": true,
+        "title": "Ich bitte bei Modellierungsaufgaben auch dann nicht um Hilfe, wenn sie für mich allein zu schwierig sind.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "trifft überhaupt nicht zu",
+        "maxRateDescription": "trifft vollständig zu"
+      },
+      {
+        "type": "radiogroup",
+        "name": "H10",
+        "page": "help_requests",
+        "isRequired": true,
+        "title": "Wenn ich Hilfe für eine Modellierungsaufgabe brauche, lasse ich sie lieber aus, als um Hilfe zu bitten.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "trifft überhaupt nicht zu",
+        "maxRateDescription": "trifft vollständig zu"
+      },
+      {
+        "type": "radiogroup",
+        "name": "H11",
+        "page": "help_requests",
+        "isRequired": true,
+        "title": "Wenn ich bei einer Modellierungsaufgabe etwas nicht verstehe, rate ich lieber, als jemanden um Hilfe zu bitten.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "cannot_judge"
+        ],
+        "choiceLabels": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "cannot_judge": "Kann ich nicht beurteilen"
+        },
+        "minRateDescription": "trifft überhaupt nicht zu",
+        "maxRateDescription": "trifft vollständig zu"
+      },
+      {
+        "type": "matrix",
+        "name": "P_support_wish",
+        "page": "support",
+        "isRequired": true,
+        "title": "Wie häufig wünschst du dir die folgende Unterstützung, wenn du bei einer Modellierungsaufgabe nicht weiterkommst?",
+        "isAllRowRequired": true,
+        "rows": [
+          "Eine Prüfung meiner bisherigen Lösung",
+          "Eine Erklärung zu einem Element in meinem Modell",
+          "Ein Hinweis auf den nächsten Schritt",
+          "Ein Beispiel",
+          "Eine konkrete Lösung",
+          "Ich weiß selbst nicht genau, was ich brauche"
+        ],
+        "columns": [
+          "Nie",
+          "Selten",
+          "Manchmal",
+          "Häufig",
+          "Sehr häufig",
+          "Bisher keine Modellierungsaufgaben bearbeitet"
+        ]
+      },
+      {
+        "type": "matrix",
+        "name": "P_support_frequency",
+        "page": "support",
+        "isRequired": true,
+        "title": "Wie häufig hast du bei bisherigen Aufgaben im Studium folgende Unterstützung genutzt?",
+        "isAllRowRequired": true,
+        "rows": [
+          "Lehrmaterialien und bereitgestellte Beispiele",
+          "Kommilitoninnen und Kommilitonen",
+          "Lehrende oder Tutorinnen und Tutoren",
+          "Internetrecherche, Foren oder Tutorials",
+          "Generative KI, zum Beispiel Claude oder ChatGPT"
+        ],
+        "columns": [
+          "Nie",
+          "Selten",
+          "Manchmal",
+          "Häufig",
+          "Sehr häufig",
+          "Bisher keine Aufgaben im Studium bearbeitet"
+        ]
+      },
+      {
+        "type": "radiogroup",
+        "name": "P11",
+        "page": "support",
+        "isRequired": true,
+        "title": "Wenn du bei einer schwierigen Modellierungsaufgabe Unterstützung benötigst, welche Quelle würdest du voraussichtlich zuerst nutzen?",
+        "choices": [
+          "Zunächst ohne zusätzliche Hilfe weiterarbeiten",
+          "Lehrmaterialien oder Beispiele",
+          "Automatisches Feedback der Lernplattform",
+          "Kommilitoninnen oder Kommilitonen",
+          "Lehrende oder Tutorinnen und Tutoren",
+          "Internetrecherche",
+          "Generative KI",
+          "Weiß ich noch nicht"
+        ]
+      },
+      {
+        "type": "radiogroup",
+        "name": "P_ai_frequency",
+        "page": "ai",
+        "isRequired": true,
+        "title": "Wie häufig hast du in den letzten vier Wochen generative KI, zum Beispiel Claude oder ChatGPT, für dein Studium genutzt?",
+        "choices": [
+          "Nie",
+          "1–2 Mal",
+          "3–5 Mal",
+          "6–10 Mal",
+          "Über 10 Mal"
+        ]
+      },
+      {
+        "type": "checkbox",
+        "name": "P_ai_purpose",
+        "page": "ai",
+        "isRequired": true,
+        "title": "Welche Unterstützung hast du dir dabei von generativer KI geholt?",
+        "description": "Mehrfachauswahl",
+        "visibleIf": "{P_ai_frequency} != 'Nie'",
+        "choices": [
+          "Eine Prüfung meiner bisherigen Lösung",
+          "Eine Erklärung zu einem Element in meinem Modell",
+          "Ein Hinweis auf den nächsten Schritt",
+          "Ein Beispiel",
+          "Eine konkrete Lösung",
+          "Eine Erklärung von Lerninhalten",
+          "Hilfe beim Formulieren von Texten",
+          "Hilfe beim Überarbeiten von Texten",
+          "Andere Unterstützung"
+        ]
+      },
+      {
+        "type": "comment",
+        "name": "P_ai_purpose_other",
+        "page": "ai",
+        "isRequired": true,
+        "title": "Welche andere Unterstützung hast du dir von generativer KI geholt?",
+        "visibleIf": "{P_ai_purpose} contains 'Andere Unterstützung'"
+      },
+      {
+        "type": "rating",
+        "name": "P12",
+        "page": "motivation",
+        "isRequired": true,
+        "title": "Wie interessiert bist du daran, deine Fähigkeiten im Modellieren mit ereignisgesteuerten Prozessketten zu verbessern?",
+        "rateMin": 1,
+        "rateMax": 5,
+        "minRateDescription": "überhaupt nicht interessiert",
+        "maxRateDescription": "sehr interessiert"
+      }
+    ]
+  }
+}

@@ -211,6 +211,9 @@ async def _validate_task_references(body: CreateTaskVersion) -> None:
     parser = _TaskReferenceMarkParser()
     try:
         parser.feed(body.data.content_html)
+        for step in body.data.guide.steps if body.data.guide else []:
+            for html in (step.html, step.hint, step.success):
+                parser.feed(html or "")
     except ApiError:
         raise
     except Exception as error:
@@ -327,6 +330,10 @@ async def create_version(task_id: UUID, body: CreateTaskVersion, user: User) -> 
     if task["latestVersionId"] != (str(body.base_version_id) if body.base_version_id else None):
         raise conflict()
     fields = body.model_dump(mode="json", by_alias=True, exclude={"base_version_id"})
+    if "guide" not in body.data.model_fields_set and body.base_version_id:
+        # The task editor does not send the guide; saving the text must not drop it.
+        base = await db.task_version.find_one({"_id": str(body.base_version_id), "taskId": str(task_id)})
+        fields["data"]["guide"] = base["data"].get("guide") if base else None
     content = _version_content(fields)
     comparison_id = task.get("latestReleaseId") if body.kind == "release" else task["latestVersionId"]
     if comparison_id:

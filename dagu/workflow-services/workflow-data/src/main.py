@@ -33,16 +33,17 @@ TEXT_EVIDENCE_DEFAULTS = {"spelling": 0.85, "meaning": 0.85, "meaningFloor": 0.7
 # Hint policy (AP-05): band below a tier threshold, neighbours without text, children for an overlap,
 # and the probe switch for reference text in hints (P9). Starting values, not calibrated.
 HINT_DEFAULTS = {"textBand": 0.05, "minimumNeighbors": 2, "minimumChildren": 2, "showReferenceText": True}
-SERVICE_VERSION = "1.4.0"
-TEMPORARY_ID = re.compile(r"replay-[a-f0-9-]{36}-[0-9]+")
+SERVICE_VERSION = "1.5.0"
+# Administrator replays and guided-step checks; both are disposable.
+TEMPORARY_ID = re.compile(r"replay-[a-f0-9-]{36}-[0-9]+|guide-[a-f0-9-]{36}")
 
 
 def cleanup_temporary(evaluation_id: str | None = None) -> None:
-    """Delete only isolated replay workspaces; expire leftovers after seven days."""
+    """Delete only isolated temporary workspaces; expire leftovers after seven days."""
     root = Path(os.environ.get("WORKFLOW_DATA_ROOT", "/work/evaluations")).resolve()
     if evaluation_id is not None and not TEMPORARY_ID.fullmatch(evaluation_id):
-        raise ValueError("cleanup requires a temporary replay identifier")
-    targets = [root / evaluation_id] if evaluation_id else list(root.glob("replay-*"))
+        raise ValueError("cleanup requires a temporary evaluation identifier")
+    targets = [root / evaluation_id] if evaluation_id else [*root.glob("replay-*"), *root.glob("guide-*")]
     for target in targets:
         if not TEMPORARY_ID.fullmatch(target.name) or target.is_symlink():
             continue

@@ -613,14 +613,7 @@ const load = async () => {
   }
   loadingTasks.value = true
   try {
-    const result: Task[] = []
-    for (let skip = 0; ; ) {
-      const page = (await taskService.list(skip, 100)).data
-      result.push(...page.items)
-      skip += page.items.length
-      if (skip >= page.total || !page.items.length) break
-    }
-    tasks.value = result
+    tasks.value = await taskService.listAll()
     const questionnaires: Survey[] = []
     for (let skip = 0; ; ) {
       const page = (await surveys.list(skip)).data

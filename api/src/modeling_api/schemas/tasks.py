@@ -16,6 +16,7 @@ from modeling_api.schemas.common import (
     VersionInfo,
     VersionKind,
 )
+from modeling_api.schemas.guides import StartGuideCheck, TaskGuide
 from modeling_api.schemas.models import WorkspaceLanguageReference
 
 AutonomyMode = Literal["free", "informative", "validating", "preventive"]
@@ -110,6 +111,10 @@ class TaskData(ApiSchema):
         max_length=32,
         description="Dagu workflow names enabled by an administrator for this task version.",
     )
+    guide: TaskGuide | None = Field(
+        default=None,
+        description="Steps that lead learners through this task in a learning path. Non-administrators receive none.",
+    )
 
 
 class TaskVersionInfo(VersionInfo):
@@ -171,3 +176,10 @@ class CreateTaskVersion(ApiSchema):
         if self.kind == "checkpoint" and self.release_name is not None:
             raise ValueError("releaseName is only allowed for releases.")
         return self
+
+
+class StartDraftGuideCheck(StartGuideCheck):
+    """Check one guided step of a task version that does not have to be saved."""
+
+    workspace_languages: list[WorkspaceLanguageReference] = Field(min_length=1, max_length=32)
+    data: TaskData

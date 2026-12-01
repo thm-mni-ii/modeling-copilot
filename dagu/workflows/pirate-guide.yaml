@@ -1,0 +1,198 @@
+description: Checks one guided modeling step against its partial reference and writes the pirate's answer.
+type: graph
+# Dagu does not pass its process environment to steps; read the host at load time.
+env:
+  - SERVICES_HOST: ${WORKFLOW_SERVICES_HOST}
+artifacts:
+  enabled: true
+# Same warm services as model-evaluation-graph-matching, but flat: one submission, one reference,
+# and pirate-feedback instead of feedback-generation.
+labels:
+  purpose: guide
+  visibility: internal
+  version: v1
+hist_retention_days: 2
+# Every learner step starts a run; the serial services remain the actual limit.
+max_active_runs: 8
+params:
+  schema:
+    type: object
+    required: [evaluation_id, evaluation_input]
+    properties:
+      evaluation_id: {type: string, pattern: '^guide-[a-f0-9-]{36}$'}
+      evaluation_input: {type: string}
+  values:
+    evaluation_id: guide-00000000-0000-0000-0000-000000000000
+    evaluation_input: ''
+steps:
+  - name: prepare_input
+    stdout: {artifact: initialization.json}
+    action: http.request
+    with:
+      method: POST
+      url: http://${env.SERVICES_HOST}:30081/run
+      form:
+        WORKFLOW_EVALUATION_ID: ${params.evaluation_id}
+        EVALUATION_INPUT_GZIP_BASE64: ${params.evaluation_input}
+        TEXT_EVIDENCE: ''
+      silent: true
+      timeout: 60
+
+  - name: parse_submission
+    depends: [prepare_input]
+    stdout: {artifact: parser-submission.json}
+    action: http.request
+    with:
+      method: POST
+      url: http://${env.SERVICES_HOST}:30082/run
+      form:
+        WORKFLOW_EVALUATION_ID: ${params.evaluation_id}
+        MODEL_KEY: submission
+        WORKFLOW_OUTPUT_PATH: graphs/submission.json
+      silent: true
+      timeout: 60
+
+  - name: parse_reference
+    depends: [prepare_input]
+    stdout: {artifact: parser-reference.json}
+    action: http.request
+    with:
+      method: POST
+      url: http://${env.SERVICES_HOST}:30082/run
+      form:
+        WORKFLOW_EVALUATION_ID: ${params.evaluation_id}
+        MODEL_KEY: reference_1
+        WORKFLOW_OUTPUT_PATH: graphs/reference_1.json
+      silent: true
+      timeout: 60
+
+  - name: label_submission
+    depends: [parse_submission]
+    stdout: {artifact: labels-submission.json}
+    action: http.request
+    with:
+      method: POST
+      url: http://${env.SERVICES_HOST}:30083/run
+      form:
+        WORKFLOW_EVALUATION_ID: ${params.evaluation_id}
+        WORKFLOW_INPUT_PATH: graphs/submission.json
+        WORKFLOW_OUTPUT_PATH: labels/submission.json
+      silent: true
+      timeout: 60
+
+  - name: label_reference
+    depends: [parse_reference]
+    stdout: {artifact: labels-reference.json}
+    action: http.request
+    with:
+      method: POST
+      url: http://${env.SERVICES_HOST}:30083/run
+      form:
+        WORKFLOW_EVALUATION_ID: ${params.evaluation_id}
+        WORKFLOW_INPUT_PATH: graphs/reference_1.json
+        WORKFLOW_OUTPUT_PATH: labels/reference_1.json
+      silent: true
+      timeout: 60
+
+  - name: match_synonyms
+    depends: [label_submission, label_reference]
+    stdout: {artifact: candidates-result.json}
+    action: http.request
+    with:
+      method: POST
+      url: http://${env.SERVICES_HOST}:30084/run
+      form:
+        WORKFLOW_EVALUATION_ID: ${params.evaluation_id}
+        REFERENCE_KEY: reference_1
+        WORKFLOW_OUTPUT_PATH: candidates/reference_1.json
+      silent: true
+      timeout: 60
+
+  - name: match_graph
+    depends: [match_synonyms]
+    stdout: {artifact: comparison-result.json}
+    action: http.request
+    with:
+      method: POST
+      url: http://${env.SERVICES_HOST}:30085/run
+      form:
+        WORKFLOW_EVALUATION_ID: ${params.evaluation_id}
+        REFERENCE_KEY: reference_1
+        WORKFLOW_OUTPUT_PATH: comparisons/reference_1.json
+      silent: true
+      timeout: 60
+
+  - name: analyze
+    depends: [match_graph]
+    stdout: {artifact: analysis-result.json}
+    action: http.request
+    with:
+      method: POST
+      url: http://${env.SERVICES_HOST}:30086/run
+      form:
+        WORKFLOW_EVALUATION_ID: ${params.evaluation_id}
+        REFERENCE_KEY: reference_1
+      silent: true
+      timeout: 60
+
+  - name: read_analysis_metadata
+    id: read_analysis_metadata
+    depends: [analyze]
+    action: jq.filter
+    with:
+      input: ${context.paths.artifacts_dir}/analysis-result.json
+      filter: >-
+        if .status != "ok" or (.analysisPath | type) != "string"
+        or (.analysisPath | test("^analysis/reference_1/[a-f0-9]{64}\\.json$") | not)
+        then error("invalid analytical feedback output")
+        else {analysisPath} end
+    stdout:
+      outputs:
+        fields:
+          analysisPath:
+            decode: json
+            select: .analysisPath
+
+  - name: pirate_feedback
+    depends: [read_analysis_metadata]
+    stdout: {artifact: pirate-result.json}
+    action: http.request
+    with:
+      method: POST
+      url: http://${env.SERVICES_HOST}:30088/run
+      form:
+        WORKFLOW_EVALUATION_ID: ${params.evaluation_id}
+        REFERENCE_KEY: reference_1
+        ANALYSIS_INPUT_PATH: ${steps.read_analysis_metadata.outputs.analysisPath}
+        WORKFLOW_OUTPUT_PATH: pirate/reference_1.json
+      silent: true
+      timeout: 60
+
+  # A run output, so the API needs one request instead of searching artifacts.
+  - name: publish_answer
+    depends: [pirate_feedback]
+    action: jq.filter
+    with:
+      input: ${context.paths.artifacts_dir}/pirate-result.json
+      filter: >-
+        if .status != "ok" or .result.schema != "pirate-feedback/v1"
+        then error("invalid pirate feedback")
+        else {answer: (.result | tojson)} end
+    stdout:
+      outputs:
+        fields:
+          answer:
+            decode: json
+            select: .answer
+handler_on:
+  exit:
+    name: cleanup_temporary_workspace
+    action: http.request
+    with:
+      method: POST
+      url: http://${env.SERVICES_HOST}:30081/run
+      form:
+        WORKFLOW_EVALUATION_ID: ${params.evaluation_id}
+        WORKFLOW_INPUT_PATH: cleanup-temporary
+      silent: true
+      timeout: 60

@@ -10,7 +10,7 @@
           <div class="journey-coins" role="status" aria-live="polite" :aria-label="`${coins} Münzen gesammelt`">
             <TreasureMapArt kind="coin" /><strong>{{ coins }}</strong>
           </div>
-          <TourList v-if="tourEnabled" :tour-ids="[tourId]" show-toggle-bar class="feature-tour-trigger" :style="tourTheme" title="Neue Funktionen entdecken" subtitle="Erkunde die automatische Hilfe auf deiner Schatzreise." label="Hilfe-Tour öffnen" />
+          <TourList v-if="tourEnabled" :tour-ids="[tourId]" show-toggle-bar class="feature-tour-trigger" theme="journey" title="Neue Funktionen entdecken" subtitle="Erkunde die automatische Hilfe auf deiner Schatzreise." label="Hilfe-Tour öffnen" />
         </div>
       </div>
     </div>
@@ -63,7 +63,7 @@ const usageLabel = (item: { type: HelpFeedbackType; title: string }) => {
   const pending = usage?.pending ? ` (+${usage.pending} in Prüfung)` : ''
   return `${item.title}: ${usage?.used ?? 0} genutzt${pending}${usage?.limit === null ? ', unbegrenzt' : `, ${Math.max(0, (usage?.limit ?? 0) - (usage?.used ?? 0) - (usage?.pending ?? 0))} von ${usage?.limit ?? 0} übrig`}`
 }
-const { tourId, tourEnabled, tourTheme } = useLearningPathTour(props, () => exhausted({ type: 'help.check' }))
+const { tourId, tourEnabled } = useLearningPathTour(props, () => exhausted({ type: 'help.check' }))
 watch(completionDialog, () => { completionAcknowledged.value = false }, { flush: 'sync' })
 const requestCompletion = () => {
   if (props.completeDisabled || props.busy || props.completed) return

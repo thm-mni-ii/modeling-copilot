@@ -4,6 +4,7 @@ import type { TourDefinition } from './types'
 // Schritt-IDs müssen zum Tour-Register der API passen (services/tours.py).
 export const learningPathTour: TourDefinition = {
   id: 'help-feedback',
+  theme: 'journey',
   title: 'Automatisches Feedback entdecken',
   description: 'Eine geführte Hilfeanfrage mit Modellprüfung.',
   // Die Lernenden bedienen die Seite selbst; die Tour folgt ihrem Zustand und wird nicht per Tastatur oder Overlay gesteuert.
