@@ -197,6 +197,13 @@ services:
       dockerfile: feedback-generation/Dockerfile
     profiles: [workflow-services]
 
+  workflow-pirate-feedback:
+    image: modeling-copilot/pirate-feedback:v2
+    build:
+      context: ./dagu/workflow-services
+      dockerfile: pirate-feedback/Dockerfile
+    profiles: [workflow-services]
+
   workflow-analytical-feedback:
     image: modeling-copilot/analytical-feedback:v14
     build:
@@ -205,7 +212,7 @@ services:
     profiles: [workflow-services]
 
   workflow-data:
-    image: modeling-copilot/workflow-data:v11
+    image: modeling-copilot/workflow-data:v12
     build:
       context: ./dagu/workflow-services
       dockerfile: workflow-data/Dockerfile

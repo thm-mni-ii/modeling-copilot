@@ -110,6 +110,7 @@ jobs:
           - one-to-one-graph-matching
           - analytical-feedback
           - feedback-generation
+          - pirate-feedback
     steps:
       - name: Check out release tag
         uses: actions/checkout@v7.0.1

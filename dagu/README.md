@@ -9,13 +9,15 @@ Response-Body ist die bisherige stdout-Ausgabe und wird wie zuvor zum Dagu-Artef
 
 ## Struktur
 
-- `workflows/`: ausschließlich `model-evaluation-graph-matching.yaml` mit seinen eingebetteten internen Modell- und Paarabläufen.
+- `workflows/`: `model-evaluation-graph-matching.yaml` mit seinen eingebetteten internen Modell- und Paarabläufen sowie
+  `pirate-guide.yaml` (Label `v1`): prüft einen Schritt einer vom Piraten geführten Aufgabe mit denselben Diensten,
+  aber flach (eine Abgabe, eine Teilmusterlösung) und mit `pirate-feedback` statt `feedback-generation`.
 - `workflow-services/`: Container für Workflow-Schritte. `template-service/`
   zeigt den vorgesehenen Vertrag für JSON-Eingabe, JSON-Ausgabe und Exit-Codes.
 - `infra/base.yaml`: gemeinsame Kubernetes-Vorgaben für Dev und Prod inklusive
   Namespace, Service Account und Ressourcenlimits.
 - `infra/workflow-services.yaml`: warme Dienste (Deployments) und ein Service mit
-  festem Port je Dienst (30081–30087) für den lokalen `workflow-sync`; die
+  festem Port je Dienst (30081–30088) für den lokalen `workflow-sync`; die
   Produktionsdefinitionen sind in `../k3s-portainer.yaml` gespiegelt.
 - `infra/dev/`: Namespace-/Service-Account-Setup für Docker Desktop, der
   NodePort-Zugang zu den Diensten sowie die Anpassung der lokalen Kubeconfig für
@@ -266,7 +268,7 @@ sind noch nicht Teil dieses Workflows.
 Lokal nur die tatsächlich benötigten Images bauen:
 
 ```powershell
-docker compose --profile workflow-services build workflow-data workflow-graph-parser workflow-model-label-extraction workflow-synonym-matching workflow-one-to-one-matching workflow-analytical-feedback workflow-feedback-generation
+docker compose --profile workflow-services build workflow-data workflow-graph-parser workflow-model-label-extraction workflow-synonym-matching workflow-one-to-one-matching workflow-analytical-feedback workflow-feedback-generation workflow-pirate-feedback
 docker compose up -d --no-deps --build api
 ```
 
@@ -286,7 +288,7 @@ mit einer binären Pipe aus `cmd.exe` erfolgen (Tags bei Änderungen gemeinsam m
 Compose und Workflow aktualisieren):
 
 ```cmd
-docker image save modeling-copilot/workflow-data:v11 modeling-copilot/graph-parser:v3 modeling-copilot/model-label-extraction:v3 modeling-copilot/synonym-matching:v12 modeling-copilot/one-to-one-graph-matching:v31 modeling-copilot/analytical-feedback:v14 modeling-copilot/feedback-generation:v54 | docker exec -i desktop-control-plane ctr -n k8s.io images import -
+docker image save modeling-copilot/workflow-data:v12 modeling-copilot/graph-parser:v3 modeling-copilot/model-label-extraction:v3 modeling-copilot/synonym-matching:v12 modeling-copilot/one-to-one-graph-matching:v31 modeling-copilot/analytical-feedback:v14 modeling-copilot/feedback-generation:v54 modeling-copilot/pirate-feedback:v2 | docker exec -i desktop-control-plane ctr -n k8s.io images import -
 ```
 
 Danach `kubectl apply -f dagu/infra/workflow-services.yaml`; bei geänderten Tags

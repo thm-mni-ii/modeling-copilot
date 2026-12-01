@@ -24,7 +24,7 @@ import taskService from '@/services/task/task.service'
 import type { Model } from '@/services/api/types/model'
 import type { EvaluationParameters } from '@/services/api/types/evaluation'
 
-const props = defineProps<{ taskId: string; releaseId: string; taskName: string }>()
+const props = defineProps<{ taskId: string; releaseId: string; taskName: string; beforeEvaluate?: () => Promise<boolean> }>()
 const workspace = useModelWorkspaceStore()
 const editor = ref<InstanceType<typeof ViewModeling>>()
 const models = ref<Model[]>([])
@@ -67,6 +67,7 @@ const evaluate = async (parameters: EvaluationParameters = {}) => {
   busy.value = true
   error.value = ''
   try {
+    if (props.beforeEvaluate && !(await props.beforeEvaluate())) return
     const result = await editor.value.evaluate(parameters)
     if (result) parametersOpen.value = false
   } catch (cause) { error.value = message(cause) }

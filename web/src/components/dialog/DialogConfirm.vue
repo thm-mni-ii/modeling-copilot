@@ -10,7 +10,7 @@
   </v-dialog>
 
   <v-dialog v-model="unsavedChangesDialog" width="500px" persistent>
-    <v-card title="Unsaved changes" text="Save the current language version before leaving the editor?">
+    <v-card title="Unsaved changes" :text="unsavedChangesMessage">
       <v-card-actions>
         <v-btn variant="text" @click="resolveUnsavedChangesChoice('cancel')"> Cancel </v-btn>
         <v-spacer />
@@ -29,6 +29,7 @@ const confirmTitle = ref('')
 const confirmMessage = ref<string>()
 const confirmButtonText = ref('Confirm')
 const unsavedChangesDialog = ref(false)
+const unsavedChangesMessage = ref('')
 let resolveConfirm: ((confirmed: boolean) => void) | undefined
 let resolveUnsavedChanges: ((choice: 'save' | 'discard' | 'cancel') => void) | undefined
 
@@ -50,7 +51,9 @@ const resolveConfirmation = (confirmed: boolean) => {
   resolveConfirm = undefined
 }
 
-const openUnsavedChangesDialog = () => {
+const openUnsavedChangesDialog = (message = 'Save the current language version before leaving the editor?') => {
+  resolveUnsavedChanges?.('cancel')
+  unsavedChangesMessage.value = message
   unsavedChangesDialog.value = true
   return new Promise<'save' | 'discard' | 'cancel'>((resolve) => {
     resolveUnsavedChanges = resolve

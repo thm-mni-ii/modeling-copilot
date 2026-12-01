@@ -13,13 +13,20 @@
     <v-progress-linear v-if="loading" indeterminate />
     <template v-if="run">
       <p class="mb-4">{{ run.description }}</p>
-      <TreasurePathBoard :key="run.id" :run="run" :busy="busy" :expanded-id="surveyStep?.id" @open="open" @complete="complete">
+      <TreasurePathBoard :key="run.id" :run="run" :busy="busy" :expanded-id="surveyStep?.id" @open="open" @complete="complete" @answers="(step, survey) => (answers = { step, survey })">
         <template #activity="{ step }">
           <h3 class="text-h6 mb-3">{{ step.title }}</h3>
           <SurveyRenderer :key="`${step.id}:${step.surveyId}`" ref="surveyRenderer" :survey-id="step.surveyId!" :activity="{ runId: run.id, stepId: step.id }" @completed="surveyCompleted" />
           <div class="d-flex flex-wrap ga-2 mt-3"><v-btn :disabled="surveyRenderer?.saving" :loading="busy === step.id" @click="laterSurvey">Später</v-btn><v-btn v-if="step.required === false" :disabled="surveyRenderer?.saving" :loading="busy === step.id" @click="skipSurvey">Überspringen</v-btn></div>
         </template>
       </TreasurePathBoard>
+      <v-dialog :model-value="Boolean(answers)" max-width="1200" scrollable aria-label="Deine Antworten" @update:model-value="!$event && (answers = null)">
+        <v-card v-if="answers">
+          <v-card-title class="text-wrap">Deine Antworten: {{ answers.step.title }}</v-card-title>
+          <v-card-text><SurveyRenderer :survey-id="answers.step.surveyId ?? ''" :answers-of="{ runId: run.id, stepId: answers.step.id, phase: answers.survey === 'step' ? undefined : answers.survey }" /></v-card-text>
+          <v-card-actions><v-spacer /><v-btn @click="answers = null">Schließen</v-btn></v-card-actions>
+        </v-card>
+      </v-dialog>
     </template>
     <template v-else>
       <template v-if="!admin">
@@ -94,7 +101,7 @@ import SurveyRenderer from '@/components/surveys/SurveyRenderer.vue'
 import TreasurePathBoard from '@/components/learningPaths/TreasurePathBoard.vue'
 import ChallengeDetails from '@/components/learningPaths/ChallengeDetails.vue'
 import type { ChallengeConfig } from '@/services/challenges'
-import paths, { pathVisibilityLabel, type PathRun, type PathTemplate, type StepRun } from '@/services/learningPaths'
+import paths, { pathVisibilityLabel, type AnsweredSurvey, type PathRun, type PathTemplate, type StepRun } from '@/services/learningPaths'
 const route = useRoute(),
   router = useRouter()
 const admin = computed(() => route.name === 'LearningPathTemplates')
@@ -113,6 +120,7 @@ const loading = ref(false),
   error = ref('')
 const message = (e: unknown) => (e as { response?: { data?: { message?: string } } }).response?.data?.message ?? 'The learning path could not be loaded.'
 const surveyStep = ref<StepRun | null>(null)
+const answers = ref<{ step: StepRun; survey: AnsweredSurvey } | null>(null)
 const surveyRenderer = ref<InstanceType<typeof SurveyRenderer> | null>(null)
 const laterSurvey = async () => {
   if (!surveyStep.value || busy.value || surveyRenderer.value?.saving) return false
@@ -192,6 +200,7 @@ const load = async () => {
       if (status === 403 || status === 404) {
         run.value = null
         surveyStep.value = null
+        answers.value = null
         challengeStep.value = null
       }
       error.value = status === 404 ? 'This learning path is no longer available.' : message(e)
@@ -255,6 +264,7 @@ watch(
   () => {
     challengeStep.value = null
     surveyStep.value = null
+    answers.value = null
     void load()
   },
   { immediate: true }
