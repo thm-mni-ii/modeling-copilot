@@ -2,7 +2,7 @@ import { computed, reactive } from 'vue'
 import modelService from '@/services/model/model.service'
 import type { TaskEditDocument, TaskEditVersionInfo } from '@/services/api/types/model'
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
-import { sharedTaskHistory } from './sharedTask'
+import { sharedTaskEdit, sharedTaskHistory } from './sharedTask'
 import { loadTaskEditHistory } from '@/utils/taskEditTimeline'
 
 /** Where the dialogs get the task history from: the open model with a task, or the task of a room. */
@@ -14,6 +14,8 @@ export const useTaskHistory = () => {
     active: computed(() => Boolean(workspace.taskVersion || room.value)),
     baseHtml: computed(() => workspace.taskVersion?.data.contentHtml ?? room.value?.contentHtml ?? ''),
     baseDocument: computed(() => workspace.taskVersion?.data.contentDocument ?? room.value?.contentDocument ?? null),
+    /** The task edits as they are now; a room model has none of its own. */
+    current: computed(() => workspace.taskEdit ?? sharedTaskEdit.value),
     /** The task document the local edits start from. */
     start: computed(() => workspace.model?.taskEdit?.document ?? workspace.taskVersion?.data.contentDocument),
     pending: computed(() => workspace.pendingTaskEditPatches),

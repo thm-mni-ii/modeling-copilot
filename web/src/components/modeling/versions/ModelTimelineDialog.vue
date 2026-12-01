@@ -383,7 +383,7 @@ const updatePreview = async () => {
     const taskStep = selectedPosition.value?.taskStep
     let taskSnapshot = taskStep?.patch ? { schemaVersion: 1 as const, revision: workspace.taskEdit?.revision ?? 0, updatedAt: taskStep.createdAt, document: taskStep.patch.document }
       : taskStep ? await task.stateOf(taskStep.id)
-      : timelineIsUnsaved.value ? workspace.taskEdit : timelineVersion.value?.taskEditSnapshot ?? null
+      : timelineIsUnsaved.value ? task.current : timelineVersion.value?.taskEditSnapshot ?? null
     if (request !== timelineRequest) return
     if (!taskSnapshot && task.baseDocument) taskSnapshot = { schemaVersion: 1, revision: 0, updatedAt: workspace.taskVersion?.createdAt ?? new Date().toISOString(), document: task.baseDocument }
     selectedTaskSnapshot.value = taskSnapshot
