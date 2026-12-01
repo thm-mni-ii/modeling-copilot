@@ -1,0 +1,61 @@
+{
+  "collections": [
+    {
+      "id": "6f1c2a7e-3b44-4c0e-9a57-1d2f8b6e0a11",
+      "name": "Datenmodellierung – Lernpfad",
+      "taskIds": [
+        "32c2bb0f-6298-4fe7-8380-b63e4fa0ed91",
+        "a9365611-715b-4903-968f-b390ce2f68cf",
+        "afa9e394-2ce9-5234-af1a-92b99d105cf0",
+        "280fcbf4-be07-5c51-8d60-b95604ab2ccb",
+        "06af8986-1fc8-50cc-bc1b-106851f9dcd9",
+        "cbbe39ec-2f22-5933-9abe-85d5cc82e70d"
+      ]
+    },
+    {
+      "id": "6f1c2a7e-3b44-4c0e-9a57-1d2f8b6e0a12",
+      "name": "Datenmodellierung – weitere Aufgaben",
+      "taskIds": [
+        "a2b2abfd-d8b8-41c9-a77d-fd4343b70f61",
+        "13904c23-8894-41cd-8bfc-f7add87d6061",
+        "85b7501e-aac0-5008-8ae5-77aba873c810"
+      ]
+    },
+    {
+      "id": "6f1c2a7e-3b44-4c0e-9a57-1d2f8b6e0a13",
+      "name": "Datenmodellierung – Fallstudien F1–F10",
+      "taskIds": [
+        "d7529b69-ef19-5f9b-8659-de55f730116d",
+        "aaa91ff7-6a07-5a01-80a8-067e0e5953e8",
+        "c84e6541-083e-5954-b86b-0600b0538c5a",
+        "7ae67cda-174f-5288-b87b-88ad072a1d07",
+        "eb4c0e70-869b-59ee-b6b8-62116989a6a0",
+        "18caf141-f4ed-50dc-9833-3ed97a335e29",
+        "3ff5b771-c368-52e5-93bc-caeed347080b",
+        "a4f25c42-4eaa-5ce1-be6c-2540732ac891",
+        "18d524b9-8da7-5efa-a8a2-bcc5dcf0d8ba",
+        "a8e50a63-f8a2-5d8f-aa60-f8d8aa3dba82"
+      ]
+    },
+    {
+      "id": "6f1c2a7e-3b44-4c0e-9a57-1d2f8b6e0a14",
+      "name": "EPK – Lernpfad",
+      "taskIds": [
+        "0f424f9d-8a04-5dd7-876d-048145a27aa1",
+        "badf0e12-9f95-486d-83c4-ed85351421c1",
+        "e5b05145-2de8-477d-868d-4d41107aeeca",
+        "76564819-60b3-4303-88b0-94ae847b1fdf",
+        "1bcb3603-cc5a-4384-9263-e668bd97a98f"
+      ]
+    },
+    {
+      "id": "6f1c2a7e-3b44-4c0e-9a57-1d2f8b6e0a15",
+      "name": "UML – Order Management",
+      "taskIds": [
+        "eabb0468-22af-47dd-b756-cf08645a2cd5",
+        "05813885-10a8-424e-b418-7029716e7a5e",
+        "97d5fd11-89c0-4653-91a3-8262d9d53664"
+      ]
+    }
+  ]
+}

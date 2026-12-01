@@ -149,4 +149,9 @@ MIGRATIONS = (
         "modeling_api.db.migrations.versions.v26_epk_treasure_hunt.migration",
         ("25_survey_titles",),
     ),
+    Migration(
+        "27_task_collections",
+        "modeling_api.db.migrations.versions.v27_task_collections.migration",
+        ("26_epk_treasure_hunt",),
+    ),
 )

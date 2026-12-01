@@ -10,42 +10,76 @@
     </div>
 
     <div class="task-layout">
-      <v-card class="task-sidebar" variant="outlined">
-        <v-card-text class="pa-2">
-          <v-text-field v-model="query" label="Search tasks" density="compact" prepend-inner-icon="mdi-magnify" clearable hide-details @update:model-value="searchTasks" />
-        </v-card-text>
-        <div class="task-scope-grid" role="tablist" aria-label="Task filters">
-          <v-btn :color="taskScope === 'mine' ? 'primary' : undefined" :variant="taskScope === 'mine' ? 'tonal' : 'text'" @click="setTaskScope('mine')">My Tasks</v-btn>
-          <v-btn :color="taskScope === 'all' ? 'primary' : undefined" :variant="taskScope === 'all' ? 'tonal' : 'text'" @click="setTaskScope('all')">All Tasks</v-btn>
-          <v-btn :color="taskScope === 'archive' ? 'primary' : undefined" :variant="taskScope === 'archive' ? 'tonal' : 'text'" @click="setTaskScope('archive')">Archive</v-btn>
-        </div>
-        <div class="task-legend px-3 py-2">
-          <span><i class="task-owner-dot task-owner-dot--mine" />My task</span>
-          <span><i class="task-owner-dot task-owner-dot--other" />Others</span>
-        </div>
-        <v-divider />
-        <v-list density="compact" nav class="task-list">
-          <v-list-item v-for="task in tasks" :key="task.id" :active="task.id === currentTask?.id" color="primary" rounded="lg" @click="selectTask(task)">
-            <template #prepend>
-              <span class="task-owner-dot" :class="isOwnTask(task) ? 'task-owner-dot--mine' : 'task-owner-dot--other'" />
-              <v-icon size="18">mdi-clipboard-text-outline</v-icon>
+      <SidebarFrame v-model:width="sidebarWidth" side="left" :min-width="272" :max-width="572" class="task-sidebar-frame">
+        <v-card class="task-sidebar" variant="outlined">
+          <v-card-text class="d-flex align-center ga-1 pa-2 flex-grow-0">
+            <v-text-field v-model="query" label="Search tasks" density="compact" prepend-inner-icon="mdi-magnify" clearable hide-details @update:model-value="searchTasks" />
+            <v-menu location="bottom end">
+              <template #activator="{ props: menuProps }">
+                <v-btn v-bind="menuProps" icon="mdi-sort" size="small" variant="text" title="Sort tasks" aria-label="Sort tasks" />
+              </template>
+              <v-list density="compact">
+                <v-list-item v-for="option in sortOptions" :key="option.value" :title="option.title" :active="taskSort === option.value" color="primary" @click="taskSort = option.value" />
+              </v-list>
+            </v-menu>
+          </v-card-text>
+          <div class="task-scope-grid" role="tablist" aria-label="Task filters">
+            <v-btn :color="taskScope === 'collections' ? 'primary' : undefined" :variant="taskScope === 'collections' ? 'tonal' : 'text'" @click="setTaskScope('collections')">Collections</v-btn>
+            <v-btn :color="taskScope === 'all' ? 'primary' : undefined" :variant="taskScope === 'all' ? 'tonal' : 'text'" @click="setTaskScope('all')">All Tasks</v-btn>
+            <v-btn :color="taskScope === 'archive' ? 'primary' : undefined" :variant="taskScope === 'archive' ? 'tonal' : 'text'" @click="setTaskScope('archive')">Archive</v-btn>
+          </div>
+          <v-chip-group v-model="ownerFilters" multiple column class="px-3" aria-label="Filter tasks by owner">
+            <v-chip v-for="option in ownerFilterOptions" :key="option.value" :value="option.value" size="small" variant="outlined" filter>
+              <TaskOwnerDot :kind="option.value" />{{ option.title }}
+            </v-chip>
+          </v-chip-group>
+          <v-divider />
+          <v-list density="compact" nav class="task-list">
+            <v-list-item v-if="taskScope === 'collections'" title="New collection" prepend-icon="mdi-plus" @click="openCollectionName()" />
+            <template v-for="group in listGroups" :key="group.key">
+              <v-list-subheader v-if="group.heading">{{ group.heading }}</v-list-subheader>
+              <v-list-item v-if="group.title" class="task-group" :aria-expanded="isOpen(group.key)" @click="toggleGroup(group.key)">
+                <template #prepend>
+                  <v-icon size="18" class="mr-1">{{ isOpen(group.key) ? 'mdi-chevron-down' : 'mdi-chevron-right' }}</v-icon>
+                  <TaskOwnerDot v-if="group.collection" :kind="ownerKind(group.collection)" />
+                </template>
+                <v-list-item-title class="text-wrap font-weight-medium" :title="group.collection ? `Collection by ${ownerLabel(group.collection.ownerId)}` : undefined">{{ group.title }} ({{ group.tasks.length }})</v-list-item-title>
+                <template v-if="group.collection" #append>
+                  <v-btn :icon="isFavoriteCollection(group.collection.id) ? 'mdi-star' : 'mdi-star-outline'" :color="isFavoriteCollection(group.collection.id) ? 'warning' : undefined" size="x-small" variant="text" title="Favorite collection" aria-label="Favorite collection" :aria-pressed="isFavoriteCollection(group.collection.id)" @click.stop="toggleFavorite('collections', group.collection.id)" @keydown.stop />
+                  <v-menu location="bottom end">
+                    <template #activator="{ props: menuProps }">
+                      <v-btn v-bind="menuProps" icon="mdi-dots-vertical" size="x-small" variant="text" title="Collection actions" aria-label="Collection actions" @click.stop @keydown.stop />
+                    </template>
+                    <v-list density="compact">
+                      <v-list-item title="Duplicate" prepend-icon="mdi-content-copy" @click="openCollectionName({ source: group.collection })" />
+                      <template v-if="ownerKind(group.collection) === 'mine'">
+                        <v-list-item title="Rename" prepend-icon="mdi-pencil-outline" @click="openCollectionName({ collection: group.collection })" />
+                        <v-list-item title="Delete" prepend-icon="mdi-delete-outline" @click="collectionToDelete = group.collection ?? null" />
+                      </template>
+                    </v-list>
+                  </v-menu>
+                </template>
+              </v-list-item>
+              <template v-if="!group.title || isOpen(group.key)">
+                <template v-if="group.collection && ownerKind(group.collection) === 'mine'">
+                  <v-list-item class="ml-3 task-quick-add text-primary" title="Add tasks" prepend-icon="mdi-playlist-plus" rounded="lg" @click="openQuickAdd(group.collection.id)" />
+                  <p v-if="group.tasks.length > 1 && taskSort !== 'default'" class="ml-6 mb-1 text-caption text-medium-emphasis">Switch to “Default order” to reorder.</p>
+                </template>
+                <draggable :model-value="group.tasks" item-key="id" handle=".task-handle" ghost-class="task-row--ghost" :animation="150" :disabled="!canReorder(group)" @update:model-value="reorderGroup(group, $event)">
+                  <template #item="{ element: task, index }">
+                    <div class="d-flex align-center" :class="{ 'ml-3': group.title }">
+                      <span v-if="canReorder(group)" class="task-handle" role="button" tabindex="0" :data-handle="`${group.key}:${task.id}`" title="Drag to reorder, or use the arrow keys" :aria-label="`Reorder ${task.name} with the arrow keys`" @keydown.up.prevent="moveTask(group, index, -1)" @keydown.down.prevent="moveTask(group, index, 1)"><v-icon size="18">mdi-drag-vertical</v-icon></span>
+                      <TaskListItem class="flex-grow-1 task-row" :task="task" :owner-kind="ownerKind(task)" :owner-label="ownerLabel(task.ownerId)" :memberships="membershipsOf(task.id, group.collection?.id)" :membership-label="group.collection ? 'Also in' : 'In collections'" :empty-label="taskScope === 'collections' ? undefined : 'No collection'" :active="task.id === currentTask?.id" :favorite="favorites.taskIds.includes(task.id)" :own-collections="ownCollections" @select="selectTask(task)" @toggle-favorite="toggleFavorite('tasks', task.id)" @toggle-collection="toggleTask($event, task.id)" @new-collection="openCollectionName({ taskId: task.id })" />
+                    </div>
+                  </template>
+                </draggable>
+              </template>
             </template>
-            <v-list-item-title>{{ task.name }}</v-list-item-title>
-            <v-list-item-subtitle>
-              <span>{{ ownerLabel(task.ownerId) }}</span>
-              <span class="mx-1">·</span>
-              <span>{{ task.visibility === 'published' ? 'Published' : 'Private' }}</span>
-              <span v-if="task.latestReleaseCreatedBy" class="d-block">Release by {{ ownerLabel(task.latestReleaseCreatedBy) }}</span>
-            </v-list-item-subtitle>
-            <template #append>
-              <v-icon :color="task.visibility === 'published' ? 'success' : 'warning'" :title="task.visibility === 'published' ? 'Published for task users' : 'Private admin workspace'">
-                {{ task.visibility === 'published' ? 'mdi-earth' : 'mdi-lock-outline' }}
-              </v-icon>
-            </template>
-          </v-list-item>
-          <v-list-item v-if="!loading && tasks.length === 0" disabled title="No tasks available." />
-        </v-list>
-      </v-card>
+            <v-list-item v-if="!loading && taskScope !== 'collections' && visibleTasks.length === 0" disabled :title="tasks.length ? 'No tasks match the filter.' : 'No tasks available.'" />
+            <v-list-item v-else-if="!loading && taskScope === 'collections' && listGroups.length === 0" disabled title="No collections match." />
+          </v-list>
+        </v-card>
+      </SidebarFrame>
 
       <v-card v-if="currentTask" class="task-editor" variant="outlined">
         <v-card-title class="d-flex flex-wrap align-center ga-2 flex-shrink-0">
@@ -110,9 +144,30 @@
       <v-card>
         <v-card-title>Create task</v-card-title>
         <v-card-text><v-text-field v-model="newTaskName" label="Task name" autofocus @keyup.enter="createTask" /></v-card-text>
-        <v-card-actions><v-spacer /><v-btn @click="createDialog = false">Cancel</v-btn><v-btn color="primary" :disabled="!newTaskName.trim()" @click="createTask">Create</v-btn></v-card-actions>
+        <v-card-actions><v-spacer /><v-btn @click="createDialog = false">Cancel</v-btn><v-btn color="primary" :disabled="!newTaskName.trim()" :loading="creating" @click="createTask">Create</v-btn></v-card-actions>
       </v-card>
     </v-dialog>
+
+    <v-dialog :model-value="Boolean(collectionName)" max-width="520" @update:model-value="collectionName = null">
+      <v-card>
+        <v-card-title>{{ collectionName?.collection ? 'Rename collection' : collectionName?.source ? 'Duplicate collection' : 'New collection' }}</v-card-title>
+        <v-card-text>
+          <v-text-field v-model="collectionNameDraft" label="Collection name" maxlength="256" autofocus @keyup.enter="saveCollectionName" />
+          <p class="text-caption text-medium-emphasis mb-0">Collections are visible to all administrators. Only you can change yours.</p>
+        </v-card-text>
+        <v-card-actions><v-spacer /><v-btn @click="collectionName = null">Cancel</v-btn><v-btn color="primary" :disabled="!collectionNameDraft.trim()" :loading="collectionBusy" @click="saveCollectionName">Save</v-btn></v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog :model-value="Boolean(collectionToDelete)" max-width="520" @update:model-value="collectionToDelete = null">
+      <v-card>
+        <v-card-title>Delete collection</v-card-title>
+        <v-card-text>Delete “{{ collectionToDelete?.name }}” for all administrators? The tasks are kept.</v-card-text>
+        <v-card-actions><v-spacer /><v-btn @click="collectionToDelete = null">Cancel</v-btn><v-btn color="error" @click="deleteCollection">Delete</v-btn></v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <TaskCollectionQuickAdd :collection="quickAddCollection" :tasks="quickAddTasks" :loading="quickAddLoading" :favorite-ids="favorites.taskIds" :owner-kind="ownerKind" @toggle="quickAddCollection && toggleTask(quickAddCollection, $event)" @close="quickAddId = null" />
 
     <TaskGuideEditor v-if="guideOpen && currentTask" v-model:guide="guide" :languages="guideLanguages" :task-id="currentTask.id" :content="editorContent" :task-name="currentTask.name" :saving="saving" :can-save="canSaveCheckpoint" :can-release="canRelease" @save="saveVersion('checkpoint')" @release="releaseDialog = true" @close="guideOpen = false" />
 
@@ -121,13 +176,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import TaskOwnerDot from '@/components/tasks/TaskOwnerDot.vue'
 import { generateJSON } from '@tiptap/core'
+import draggable from 'vuedraggable'
 import TaskRichEditor from '@/components/tasks/TaskRichEditor.vue'
+import TaskListItem from '@/components/tasks/TaskListItem.vue'
+import TaskCollectionQuickAdd from '@/components/tasks/TaskCollectionQuickAdd.vue'
+import { useTaskCollections } from '@/composables/useTaskCollections'
 import TaskGuideEditor from '@/components/tasks/TaskGuideEditor.vue'
 import DialogReleaseVersion from '@/components/dialog/DialogReleaseVersion.vue'
 import { buildTaskConnectionOptions, buildTaskElementOptions, createTaskEditorExtensions, type TaskOptionLanguage } from '@/components/tasks/taskEditorExtensions'
 import AutonomyControls from '@/components/modeling/controls/AutonomyControls.vue'
+import SidebarFrame from '@/components/modeling/sidebars/SidebarFrame.vue'
 import type { AutonomyMode } from '@/model/Autonomy'
 import type { DiagramLanguage } from '@/model/DiagramLanguage'
 import languageService from '@/services/language/language.service'
@@ -140,7 +201,7 @@ import type { TaskGuide } from '@/services/api/types/guide'
 import type { PackagedLanguage } from '@/utils/modelPackage'
 import { guideBlockers, guideContent } from '@/utils/taskGuide'
 import type { WorkspaceLanguageReference } from '@/services/api/types/model'
-import type { Task, TaskVersion, TaskVersionInfo, TaskVersionKind, TaskVisibility } from '@/services/api/types/task'
+import type { Task, TaskCollection, TaskVersion, TaskVersionInfo, TaskVersionKind, TaskVisibility } from '@/services/api/types/task'
 import { notifyError } from '@/composables/useNotifications'
 import evaluationService from '@/services/evaluation/evaluation.service'
 import type { EvaluationWorkflow } from '@/services/api/types/evaluation'
@@ -160,7 +221,22 @@ const availableLanguageOptions = ref<{ title: string; value: string }[]>([])
 const loadedLanguages = ref<Record<string, LanguageVersion<DiagramLanguage>>>({})
 const solutionOptions = ref<{ title: string; value: string }[]>([])
 const query = ref('')
-const taskScope = ref<'mine' | 'all' | 'archive'>('mine')
+const sidebarWidth = ref(402)
+const taskScope = ref<'all' | 'collections' | 'archive'>('collections')
+const sortOptions = [
+  { value: 'default', title: 'Default order' },
+  { value: 'name', title: 'Name A–Z' },
+  { value: 'newest', title: 'Newest first' }
+] as const
+const taskSort = ref<(typeof sortOptions)[number]['value']>('default')
+const ownerFilterOptions = [
+  { value: 'mine', title: 'Mine' },
+  { value: 'others', title: 'Others' },
+  { value: 'system', title: 'System' }
+] as const
+type OwnerKind = (typeof ownerFilterOptions)[number]['value']
+// No selected filter shows every task.
+const ownerFilters = ref<OwnerKind[]>([])
 const loading = ref(false)
 const saving = ref(false)
 const titleModel = ref('')
@@ -219,7 +295,145 @@ const guideLanguages = computed<PackagedLanguage[]>(() =>
 )
 const elementOptions = computed(() => buildTaskElementOptions(selectedTaskLanguages.value))
 const connectionOptions = computed(() => buildTaskConnectionOptions(selectedTaskLanguages.value))
-const isOwnTask = (task: Task) => task.ownerId === userStore.userId
+// Seeded baseline tasks and collections have an empty owner ID.
+const ownerKind = ({ ownerId }: { ownerId: string }): OwnerKind => (!ownerId ? 'system' : ownerId === userStore.userId ? 'mine' : 'others')
+const matchesOwnerFilter = (item: { ownerId: string }) => !ownerFilters.value.length || ownerFilters.value.includes(ownerKind(item))
+const visibleTasks = computed(() => tasks.value.filter(matchesOwnerFilter))
+
+const { collections, favorites, load: loadCollections, toggleFavorite, toggleTask, create: createCollection, reorder: reorderCollection, rename: renameCollection, remove: removeCollection } = useTaskCollections()
+const ownCollections = computed(() => collections.value.filter((collection) => ownerKind(collection) === 'mine'))
+const isFavoriteCollection = (id: string) => favorites.value.collectionIds.includes(id)
+// Favorite collections come first, then own, colleagues' and system ones: the first entry is the one shown in a task row.
+const membershipsByTask = computed(() => {
+  const rank: Record<OwnerKind, number> = { mine: 0, others: 1, system: 2 }
+  const entries = collections.value
+    .map((collection) => ({ id: collection.id, name: collection.name, ownerKind: ownerKind(collection), taskIds: collection.taskIds }))
+    .sort((a, b) => Number(isFavoriteCollection(b.id)) - Number(isFavoriteCollection(a.id)) || rank[a.ownerKind] - rank[b.ownerKind])
+  const byTask = new Map<string, typeof entries>()
+  for (const entry of entries) {
+    for (const taskId of entry.taskIds) byTask.set(taskId, [...(byTask.get(taskId) ?? []), entry])
+  }
+  return byTask
+})
+const membershipsOf = (taskId: string, excludedId?: string) => (membershipsByTask.value.get(taskId) ?? []).filter((entry) => entry.id !== excludedId)
+const sortTasks = (items: Task[]) => {
+  if (taskSort.value === 'name') return [...items].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+  if (taskSort.value === 'newest') return [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+  return items
+}
+type TaskGroup = { key: string; title: string; tasks: Task[]; collection?: TaskCollection; heading?: string }
+// Without favorites, All Tasks (like Archive) is one untitled group. In Collections, the owner filter applies to the collections.
+const listGroups = computed<TaskGroup[]>(() => {
+  if (taskScope.value !== 'collections') {
+    const sorted = sortTasks(visibleTasks.value)
+    const starred = taskScope.value === 'all' ? sorted.filter((task) => favorites.value.taskIds.includes(task.id)) : []
+    if (!starred.length) return [{ key: 'tasks', title: '', tasks: sorted }]
+    return [
+      { key: 'favorite-tasks', title: 'Favorite tasks', tasks: starred },
+      { key: 'more-tasks', title: 'More tasks', tasks: sorted.filter((task) => !starred.includes(task)) }
+    ]
+  }
+  const byId = new Map(tasks.value.map((task) => [task.id, task]))
+  const grouped: TaskGroup[] = collections.value
+    .filter(matchesOwnerFilter)
+    .sort((a, b) => Number(isFavoriteCollection(b.id)) - Number(isFavoriteCollection(a.id)))
+    .map((collection) => ({
+      key: collection.id,
+      title: collection.name,
+      collection,
+      tasks: sortTasks(collection.taskIds.flatMap((id) => byId.get(id) ?? []))
+    }))
+  const collected = new Set(collections.value.flatMap((collection) => collection.taskIds))
+  const unsorted = sortTasks(visibleTasks.value.filter((task) => !collected.has(task.id)))
+  const groups: TaskGroup[] = [...grouped, ...(!ownerFilters.value.length || unsorted.length ? [{ key: 'unsorted', title: 'Unsorted', tasks: unsorted }] : [])]
+  // A search only keeps groups with a hit.
+  const shown = query.value ? groups.filter((group) => group.tasks.length) : groups
+  const isStarred = (group: TaskGroup) => Boolean(group.collection && isFavoriteCollection(group.collection.id))
+  if (!shown.some(isStarred)) return shown
+  const firstOther = shown.findIndex((group) => !isStarred(group))
+  return shown.map((group, index) => ({ ...group, heading: index === 0 ? 'Favorite collections' : index === firstOther ? 'More collections' : undefined }))
+})
+const canReorder = (group: TaskGroup) => Boolean(group.collection && ownerKind(group.collection) === 'mine' && taskSort.value === 'default' && !query.value && group.tasks.length > 1)
+const reorderGroup = (group: TaskGroup, ordered: Task[]) => {
+  if (!group.collection || !canReorder(group)) return
+  // Archived tasks are not listed here and keep their positions.
+  const visible = new Set(ordered.map((task) => task.id))
+  let next = 0
+  return reorderCollection(group.collection, group.collection.taskIds.map((id) => (visible.has(id) ? ordered[next++].id : id)))
+}
+const moveTask = async (group: TaskGroup, index: number, offset: -1 | 1) => {
+  const target = index + offset
+  if (target < 0 || target >= group.tasks.length) return
+  const ordered = [...group.tasks]
+  ordered.splice(target, 0, ...ordered.splice(index, 1))
+  const handle = `${group.key}:${group.tasks[index].id}`
+  void reorderGroup(group, ordered)
+  await nextTick()
+  document.querySelector<HTMLElement>(`[data-handle="${handle}"]`)?.focus()
+}
+const openGroups = ref<string[]>(['favorite-tasks', 'more-tasks'])
+// A search opens every remaining group.
+const isOpen = (key: string) => Boolean(query.value) || openGroups.value.includes(key)
+const toggleGroup = (key: string) => {
+  openGroups.value = openGroups.value.includes(key) ? openGroups.value.filter((item) => item !== key) : [...openGroups.value, key]
+}
+
+const collectionName = ref<{ collection?: TaskCollection; source?: TaskCollection; taskId?: string } | null>(null)
+const collectionNameDraft = ref('')
+const collectionBusy = ref(false)
+const collectionToDelete = ref<TaskCollection | null>(null)
+const openCollectionName = (target: { collection?: TaskCollection; source?: TaskCollection; taskId?: string } = {}) => {
+  collectionNameDraft.value = target.collection?.name ?? (target.source ? `${target.source.name} – Copy`.slice(0, 256) : '')
+  collectionName.value = target
+}
+const saveCollectionName = async () => {
+  const target = collectionName.value
+  const name = collectionNameDraft.value.trim()
+  if (!target || !name || collectionBusy.value) return
+  collectionBusy.value = true
+  try {
+    if (target.collection) {
+      if (await renameCollection(target.collection.id, name)) collectionName.value = null
+      return
+    }
+    const createdId = await createCollection(name, target.source?.taskIds ?? (target.taskId ? [target.taskId] : []))
+    if (!createdId) return
+    openGroups.value = [...openGroups.value, createdId]
+    revealOwnItems()
+    collectionName.value = null
+  } finally {
+    collectionBusy.value = false
+  }
+}
+const quickAddId = ref<string | null>(null)
+const quickAddTasks = ref<Task[]>([])
+const quickAddLoading = ref(false)
+const quickAddCollection = computed(() => collections.value.find((collection) => collection.id === quickAddId.value) ?? null)
+const openQuickAdd = async (collectionId: string) => {
+  quickAddId.value = collectionId
+  quickAddLoading.value = true
+  try {
+    // Independent of the sidebar search.
+    quickAddTasks.value = await fetchTasks({ archived: false })
+  } catch {
+    notifyError('Tasks could not be loaded.')
+  } finally {
+    quickAddLoading.value = false
+  }
+}
+const deleteCollection = async () => {
+  const target = collectionToDelete.value
+  collectionToDelete.value = null
+  if (target) await removeCollection(target.id)
+}
+// A new task or collection must not be hidden by the active filter.
+const revealOwnItems = () => {
+  if (ownerFilters.value.length && !ownerFilters.value.includes('mine')) ownerFilters.value = [...ownerFilters.value, 'mine']
+}
+const revealNewTask = () => {
+  revealOwnItems()
+  if (!openGroups.value.includes('unsorted')) openGroups.value = [...openGroups.value, 'unsorted']
+}
 const ownerLabel = (ownerId: string | null | undefined) => ownerId || 'System catalog'
 const visibilityIcon = (visibility: TaskVisibility) => (visibility === 'published' ? 'mdi-earth' : 'mdi-lock-outline')
 const visibilityColor = (visibility: TaskVisibility) => (visibility === 'published' ? 'success' : 'warning')
@@ -257,25 +471,36 @@ const canSaveVersion = computed(() => Boolean(currentTask.value) && comparisonsL
 const canSaveCheckpoint = computed(() => canSaveVersion.value && editorState.value !== latestState.value)
 const canRelease = computed(() => canSaveVersion.value && Boolean(nextReleaseVersion.value) && editorState.value !== releaseState.value)
 
+const fetchTasks = async (options: { q?: string; archived: boolean }) => {
+  const items: Task[] = []
+  let total = 0
+  do {
+    const page = (await taskService.list(items.length, 100, options)).data
+    items.push(...page.items)
+    total = page.items.length ? page.total : 0
+  } while (items.length < total)
+  return items
+}
+let latestLoad = 0
 const loadTasks = async () => {
+  const load = ++latestLoad
   loading.value = true
   try {
-    tasks.value = (
-      await taskService.list(0, 100, {
-        q: query.value || undefined,
-        archived: taskScope.value === 'archive',
-        mine: taskScope.value === 'mine'
-      })
-    ).data.items
+    // The owner filter runs in the browser, so every page is needed.
+    const items = await fetchTasks({ q: query.value || undefined, archived: taskScope.value === 'archive' })
+    if (load !== latestLoad) return
+    tasks.value = items
   } catch {
     notifyError('Tasks could not be loaded.')
   } finally {
-    loading.value = false
+    if (load === latestLoad) loading.value = false
   }
 }
-const setTaskScope = (scope: 'mine' | 'all' | 'archive') => {
+const setTaskScope = (scope: 'all' | 'collections' | 'archive') => {
   if (taskScope.value === scope) return
   taskScope.value = scope
+  // Picks up changes that colleagues made in the meantime.
+  if (scope === 'collections') void loadCollections()
   void loadTasks()
 }
 let searchTimer: ReturnType<typeof setTimeout> | undefined
@@ -354,15 +579,20 @@ const openCreate = () => {
   newTaskName.value = ''
   createDialog.value = true
 }
+const creating = ref(false)
 const createTask = async () => {
-  if (!newTaskName.value.trim()) return
+  if (!newTaskName.value.trim() || creating.value) return
+  creating.value = true
   try {
     const task = (await taskService.create({ name: newTaskName.value.trim() })).data
-    createDialog.value = false
+    revealNewTask()
     await loadTasks()
     await selectTask(task)
+    createDialog.value = false
   } catch {
     notifyError('The task could not be created.')
+  } finally {
+    creating.value = false
   }
 }
 const saveMetadata = async () => {
@@ -425,6 +655,7 @@ const branchTask = async () => {
   if (!currentTask.value || !currentVersion.value) return
   try {
     const branch = (await taskService.create({ name: `${currentTask.value.name} – Branch`, parent: { taskId: currentTask.value.id, versionId: currentVersion.value.id } })).data
+    revealNewTask()
     await loadTasks()
     await selectTask(branch)
   } catch {
@@ -459,7 +690,7 @@ onBeforeUnmount(() => {
 onMounted(async () => {
   try {
     await userStore.ensureGlobalRole()
-    await Promise.all([loadTasks(), loadCatalogs()])
+    await Promise.all([loadTasks(), loadCatalogs(), loadCollections()])
   } catch {
     notifyError('The task catalog could not be initialized.')
   }
@@ -476,11 +707,23 @@ onMounted(async () => {
   display: flex;
   flex: 1;
   min-height: 0;
-  gap: 12px;
+}
+/* The frame's right padding is the gap between both panes; the resize handle sits centered in it. */
+.task-sidebar-frame.sidebar-frame {
+  padding-right: 12px;
+  border-right: 0;
+  background: transparent;
+}
+.task-sidebar-frame :deep(.sidebar-frame__body) {
+  background: transparent;
+}
+.task-sidebar-frame :deep(.sidebar-frame__resize) {
+  width: 12px;
+  border-radius: 4px;
 }
 .task-sidebar {
-  width: 300px;
-  min-width: 260px;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -496,7 +739,7 @@ onMounted(async () => {
 }
 .task-scope-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(86px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
   gap: 4px;
   padding: 6px 8px;
 }
@@ -508,31 +751,22 @@ onMounted(async () => {
   line-height: 1.1;
   text-transform: none;
 }
-.task-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  color: rgba(var(--v-theme-on-surface), 0.68);
-  font-size: 11px;
+.task-row {
+  min-width: 0;
+  margin-bottom: 4px;
 }
-.task-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+.task-handle {
+  flex-shrink: 0;
+  cursor: grab;
 }
-.task-owner-dot {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-right: 7px;
-  border-radius: 50%;
-  flex: 0 0 9px;
+.task-row--ghost {
+  opacity: 0.4;
 }
-.task-owner-dot--mine {
-  background: rgb(var(--v-theme-primary));
+.task-quick-add :deep(.v-list-item__prepend > .v-list-item__spacer) {
+  width: 8px;
 }
-.task-owner-dot--other {
-  background: rgb(var(--v-theme-secondary));
+.task-group :deep(.v-list-item__prepend > .v-list-item__spacer) {
+  width: 4px;
 }
 .task-editor {
   flex: 1;

@@ -388,6 +388,15 @@ listed, the new one follows the first station; a missing path or EPK release is
 skipped. Runs, models and the other stations stay unchanged: learners who already
 opened a later station keep it, everyone else completes the introduction first.
 
+## System task collections (V27)
+
+Migration `27_task_collections` follows `26_epk_treasure_hunt`. It inserts five
+read-only system collections for the shared task catalog, ordered like the
+learning paths and task series: the data-modeling path, further data-modeling
+tasks, the case studies F1–F10, the EPK path and the UML order-management tasks.
+Missing tasks are left out and a collection without tasks is skipped. Tasks,
+user collections and favorites stay unchanged.
+
 ## Preview
 
 Migration `18_game_development` renames the shared graphical modeling

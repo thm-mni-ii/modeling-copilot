@@ -69,3 +69,22 @@ export interface StartDraftGuideCheck extends TaskVersionContent {
   xml: string
   previousIssues: string[]
 }
+
+export interface TaskCollection {
+  id: string
+  name: string
+  /** Empty for read-only system collections. */
+  ownerId: string
+  taskIds: string[]
+  createdAt: string
+}
+
+export interface TaskFavorites {
+  taskIds: string[]
+  collectionIds: string[]
+}
+
+export interface TaskCollectionOverview {
+  collections: TaskCollection[]
+  favorites: TaskFavorites
+}
