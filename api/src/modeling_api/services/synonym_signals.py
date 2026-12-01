@@ -424,6 +424,17 @@ async def solution_view(task_id: UUID, version_id: UUID, model_id: UUID, model_v
             "matchingWorkload": matching_workload(results, str(model_version_id), entries, len(elements))}
 
 
+async def decision_view(task_id: UUID, version_id: UUID, model_id: UUID, model_version_id: UUID, user: User,
+                        *, exclude_staff: bool = True) -> Document:
+    """Saved decisions without recomputing suggestions or outcomes; never contacts Dagu."""
+    elements = await solution_elements(await get_sample_solution(task_id, version_id, model_id, model_version_id, user))
+    document: Any = await db.synonym_glossaries.find_one(scope_of(task_id, model_id, model_version_id), {"revision": 1, "entries": 1})
+    entries = (document or {}).get("entries", [])
+    results = [item.get("glossaryOutcomes") for item in await _sources(task_id, version_id, exclude_staff=exclude_staff)]
+    return {"revision": (document or {}).get("revision", 0), "entries": [_public_entry(item) for item in entries],
+            "matchingWorkload": matching_workload(results, str(model_version_id), entries, len(elements))}
+
+
 def matching_workload(results: list[Document | None], reference_version_id: str, entries: list[Document], element_count: int) -> Document:
     sources = Counter(item["referenceElementId"] for item in entries if item["status"] == "accepted" and item.get("matchingSource"))
     counts = [reference["workload"] for result in results for reference in (result or {}).get("references", [])
