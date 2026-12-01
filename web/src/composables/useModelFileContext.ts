@@ -9,6 +9,8 @@ export interface ModelFileContext {
   learningPath: Ref<boolean>
   // Completion requirement of the learning-path task, so evaluations show the same result as the completion check.
   completionGate: Ref<CompletionGate | null>
+  /** Set by the history of a task with a completion gate, where the gate itself is withheld. */
+  reducedFeedback?: Ref<boolean>
   languages: Ref<PackagedLanguage[]>
   workspaceLanguages: Ref<LanguageVersionReference[]>
   importModel: (model: ModelPackage, languages: LanguageVersionReference[]) => Promise<void>
