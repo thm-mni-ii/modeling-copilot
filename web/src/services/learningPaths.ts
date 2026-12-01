@@ -112,6 +112,27 @@ export interface PathRun {
   skipped?: number
   finished?: boolean
 }
+export type GuideTone = 'normal' | 'note' | 'tip' | 'important' | 'attention'
+export interface GuideStep {
+  id: string
+  html: string
+  tone: GuideTone
+  hint: string | null
+  success: string | null
+  validation: { mode: 'free' | 'informative' | 'validating' | 'preventive'; reportIncomplete: boolean }
+  trigger: 'auto' | 'button'
+  button: string
+  /** Elements and connections needed at least, by type. */
+  required: Record<string, number>
+  done: boolean
+  hintShown: boolean
+}
+export interface GuideMessage { tone: 'attention' | 'note'; text: string; issueKey: string }
+export interface GuideCheck {
+  id: string
+  state: 'running' | 'succeeded' | 'failed'
+  result: { verdict: 'done' | 'progress' | 'attention' | 'unclear'; met: number; expected: number; message: GuideMessage | null; cellIds: string[]; offerHint: boolean } | null
+}
 export interface PathModelContext extends CompletionGate {
   id: string
   runId: string
@@ -120,6 +141,7 @@ export interface PathModelContext extends CompletionGate {
   coins: number
   title: string
   taskVersion: TaskVersionReference
+  guide: { steps: GuideStep[]; completed: boolean } | null
   startedAt: string
   completedAt: string | null
   removed: boolean
@@ -231,6 +253,9 @@ export default {
   skipSurvey: (runId: string, stepId: string, revision: number, sessionId: string) => http.post(`/v1/learning-path-runs/${runId}/steps/${stepId}/survey/skip`, { revision, sessionId }),
   modelContext: (modelId: string) => http.get<PathModelContext | null>(`/v1/learning-path-runs/by-model/${modelId}/context`),
   resumeStep: (runId: string, stepId: string) => http.post<PathModelContext>(`/v1/learning-path-runs/${runId}/steps/${stepId}/resume`),
+  guideStep: (runId: string, stepId: string, guideStepId: string, action: 'acknowledge' | 'hint') => http.post<PathModelContext>(`/v1/learning-path-runs/${runId}/steps/${stepId}/guide/steps/${guideStepId}`, { action }),
+  startGuideCheck: (runId: string, stepId: string, guideStepId: string, xml: string, previousIssues: string[]) => http.post<GuideCheck>(`/v1/learning-path-runs/${runId}/steps/${stepId}/guide/checks`, { guideStepId, xml, previousIssues }),
+  guideCheck: (runId: string, stepId: string, checkId: string) => http.get<GuideCheck>(`/v1/learning-path-runs/${runId}/steps/${stepId}/guide/checks/${checkId}`),
   stopChallenge: (runId: string, stepId: string) => http.post<PathModelContext>(`/v1/learning-path-runs/${runId}/steps/${stepId}/challenge/stop`),
   templates: (skip = 0) => http.get<ApiPage<PathTemplate>>('/v1/learning-path-templates', { params: { skip, limit: 100 } }),
   template: (id: string) => http.get<PathTemplate>(`/v1/learning-path-templates/${id}`),

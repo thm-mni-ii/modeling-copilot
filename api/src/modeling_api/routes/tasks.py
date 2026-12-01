@@ -8,17 +8,19 @@ from fastapi import APIRouter, Query, Response
 from modeling_api.core.errors import ApiError
 from modeling_api.routes.deps import CurrentUser, Limit, Skip, created_response
 from modeling_api.schemas.common import Page
+from modeling_api.schemas.guides import GuideCheckState
 from modeling_api.schemas.models import ModelVersion
 from modeling_api.schemas.tasks import (
     CreateTask,
     CreateTaskVersion,
+    StartDraftGuideCheck,
     Task,
     TaskVersion,
     TaskVersionInfo,
     TaskVisibility,
     UpdateTask,
 )
-from modeling_api.services import tasks as service
+from modeling_api.services import guides, tasks as service
 
 router = APIRouter(prefix="/tasks", tags=["Tasks"])
 
@@ -144,7 +146,23 @@ async def get_version(task_id: UUID, version_id: UUID, user: CurrentUser) -> Tas
     if not user.is_admin:
         # Sample-solution references are evaluation inputs; learners must not be able to address them.
         version["data"]["sampleSolutions"] = []
+        version["data"]["guide"] = None
     return TaskVersion.model_validate(version)
+
+
+@router.post(
+    "/{task_id}/guide-checks",
+    status_code=202,
+    summary="Check a guided step in a test run",
+    description="Checks a drawing against the submitted, possibly unsaved task content. Administrator access is required.",
+)
+async def start_guide_check(task_id: UUID, body: StartDraftGuideCheck, user: CurrentUser) -> GuideCheckState:
+    return await guides.start_draft_check(task_id, body, user)
+
+
+@router.get("/{task_id}/guide-checks/{check_id}", summary="Get a check of a test run")
+async def get_guide_check(task_id: UUID, check_id: str, user: CurrentUser) -> GuideCheckState:
+    return await guides.get_draft_check(task_id, check_id, user)
 
 
 @router.get(

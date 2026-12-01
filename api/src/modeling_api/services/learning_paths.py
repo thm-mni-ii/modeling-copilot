@@ -568,6 +568,11 @@ async def complete_step(run_id, step_id, user, body=None):
             state, survey_reference(step, "before", state), sessions, "before"
         ):
             raise conflict("Complete the questionnaire before working on the task.")
+        from modeling_api.services import guides  # imported late: guides import this module
+
+        guide, _release = await guides.task_guide(model["taskVersion"])
+        if guide and not guides.is_complete(guide, state):
+            raise ApiError(409, "GUIDE_INCOMPLETE", "Finish all guided steps before completing this task.")
         submission = {"workSubmittedAt": state.get("workSubmittedAt") or utcnow()}
         if step["task"].get("minimumScorePercent") is not None:
             evaluation_id = (body.evaluation_id if body else None) or state.get("completionEvaluationId")
@@ -630,6 +635,10 @@ async def get_model_context(model_id, user):
         "scoreScope": step.get("task", {}).get("scoreScope", "overall") if step else "overall",
         "categoryMinimums": step.get("task", {}).get("categoryMinimums", []) if step else [],
     }
+    from modeling_api.services import guides
+
+    guide, _release = await guides.task_guide(model["taskVersion"])
+    context["guide"] = guides.context(guide, state) if guide else None
     for phase in ("before", "after"):
         assigned = survey_reference(step, phase, state) if step else None
         context[f"{phase}Survey"] = (

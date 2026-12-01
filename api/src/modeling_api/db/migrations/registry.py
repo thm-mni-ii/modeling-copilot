@@ -144,4 +144,9 @@ MIGRATIONS = (
         "modeling_api.db.migrations.versions.v25_survey_titles.migration",
         ("24_remove_examples",),
     ),
+    Migration(
+        "26_epk_treasure_hunt",
+        "modeling_api.db.migrations.versions.v26_epk_treasure_hunt.migration",
+        ("25_survey_titles",),
+    ),
 )

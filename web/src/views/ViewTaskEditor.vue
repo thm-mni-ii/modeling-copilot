@@ -83,6 +83,11 @@
               </v-select>
               <p class="text-caption text-medium-emphasis mt-2">Tasks with a sample solution use the graph comparison by default. Select a workflow to override it.</p>
             </div>
+            <div class="task-setting-field">
+              <span class="task-setting-field__label">Guided steps</span>
+              <v-btn :prepend-icon="guide ? 'mdi-pencil-outline' : 'mdi-plus'" variant="tonal" :disabled="!guideLanguages.length || versionLoading" @click="guideOpen = true">{{ guide ? `Edit ${guide.steps.length} ${guide.steps.length === 1 ? 'step' : 'steps'}` : 'Add guided steps' }}</v-btn>
+              <p class="text-caption text-medium-emphasis mt-2">{{ guideLanguages.length ? 'In learning paths, the pirate leads learners through these steps and checks each one. The task text is not shown then.' : 'Select a workspace language first.' }}</p>
+            </div>
           </div>
 
           <TaskRichEditor v-model="contentModel" :element-options="elementOptions" :connection-options="connectionOptions" class="task-rich-editor" />
@@ -109,14 +114,17 @@
       </v-card>
     </v-dialog>
 
+    <TaskGuideEditor v-if="guideOpen && currentTask" v-model:guide="guide" :languages="guideLanguages" :task-id="currentTask.id" :content="editorContent" :task-name="currentTask.name" :saving="saving" :can-save="canSaveCheckpoint" :can-release="canRelease" @save="saveVersion('checkpoint')" @release="releaseDialog = true" @close="guideOpen = false" />
+
     <DialogReleaseVersion v-if="nextReleaseVersion" v-model="releaseDialog" subject="task" :version-number="nextReleaseVersion" :busy="saving" @confirm="saveVersion('release', $event)" />
   </v-container>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { generateJSON } from '@tiptap/core'
 import TaskRichEditor from '@/components/tasks/TaskRichEditor.vue'
+import TaskGuideEditor from '@/components/tasks/TaskGuideEditor.vue'
 import DialogReleaseVersion from '@/components/dialog/DialogReleaseVersion.vue'
 import { buildTaskConnectionOptions, buildTaskElementOptions, createTaskEditorExtensions, type TaskOptionLanguage } from '@/components/tasks/taskEditorExtensions'
 import AutonomyControls from '@/components/modeling/controls/AutonomyControls.vue'
@@ -128,6 +136,9 @@ import taskService from '@/services/task/task.service'
 import { useUserStore } from '@/stores/userStore'
 import type { LanguageOverview, LanguageVersion } from '@/services/api/types/language'
 import type { ModelVersionReference } from '@/services/api/types/common'
+import type { TaskGuide } from '@/services/api/types/guide'
+import type { PackagedLanguage } from '@/utils/modelPackage'
+import { guideBlockers, guideContent } from '@/utils/taskGuide'
 import type { WorkspaceLanguageReference } from '@/services/api/types/model'
 import type { Task, TaskVersion, TaskVersionInfo, TaskVersionKind, TaskVisibility } from '@/services/api/types/task'
 import { notifyError } from '@/composables/useNotifications'
@@ -159,6 +170,8 @@ const connectionPreviewAllowed = ref(false)
 const selectedLanguageKeys = ref<string[]>([])
 const selectedSolutionKeys = ref<string[]>([])
 const selectedEvaluationWorkflow = ref<string | null>(null)
+const guide = shallowRef<TaskGuide | null>(null)
+const guideOpen = ref(false)
 const evaluationWorkflows = ref<EvaluationWorkflow[]>([])
 const selectedVersionId = ref<string | null>(null)
 const createDialog = ref(false)
@@ -196,6 +209,14 @@ const selectedTaskLanguages = computed<TaskOptionLanguage[]>(() =>
     ]
   })
 )
+const guideLanguages = computed<PackagedLanguage[]>(() =>
+  selectedLanguageKeys.value.flatMap((key) => {
+    const version = loadedLanguages.value[key]
+    if (!version) return []
+    const { entityId: languageId, versionId } = parseReferenceKey(key)
+    return [{ languageId, versionId, name: languages.value.find((item) => item.id === languageId)?.name ?? languageId, data: version.data, includedLanguageVersions: version.includedLanguageVersions }]
+  })
+)
 const elementOptions = computed(() => buildTaskElementOptions(selectedTaskLanguages.value))
 const connectionOptions = computed(() => buildTaskConnectionOptions(selectedTaskLanguages.value))
 const isOwnTask = (task: Task) => task.ownerId === userStore.userId
@@ -222,11 +243,12 @@ const versionContent = (version: Pick<TaskVersion, 'data' | 'workspaceLanguages'
   version.data.connectionPreviewAllowed ?? false,
   version.workspaceLanguages.map((reference) => [reference.languageId, reference.versionId, reference.source]),
   version.data.sampleSolutions.map((reference) => [reference.modelId, reference.versionId]),
-  version.data.evaluationWorkflows ?? []
+  version.data.evaluationWorkflows ?? [],
+  guideContent(version.data.guide)
 ])
 const editorContent = computed(() => ({
   workspaceLanguages: workspaceLanguages(),
-  data: { contentHtml: contentModel.value, autonomyMode: autonomyMode.value, connectionPreviewAllowed: connectionPreviewAllowed.value, sampleSolutions: sampleSolutions(), evaluationWorkflows: selectedEvaluationWorkflow.value ? [selectedEvaluationWorkflow.value] : [] }
+  data: { contentHtml: contentModel.value, autonomyMode: autonomyMode.value, connectionPreviewAllowed: connectionPreviewAllowed.value, sampleSolutions: sampleSolutions(), evaluationWorkflows: selectedEvaluationWorkflow.value ? [selectedEvaluationWorkflow.value] : [], guide: guide.value }
 }))
 const editorState = computed(() => versionContent(editorContent.value))
 const latestState = computed(() => latestVersion.value ? versionContent(latestVersion.value) : null)
@@ -296,6 +318,7 @@ const resetEditor = () => {
   selectedLanguageKeys.value = []
   selectedSolutionKeys.value = []
   selectedEvaluationWorkflow.value = null
+  guide.value = null
 }
 const loadVersion = async (versionId: string | null) => {
   if (!currentTask.value || !versionId || saving.value) return
@@ -312,6 +335,7 @@ const loadVersion = async (versionId: string | null) => {
     selectedLanguageKeys.value = version.workspaceLanguages.map((item) => versionReferenceKey(item.languageId, item.versionId))
     selectedSolutionKeys.value = version.data.sampleSolutions.map((item) => versionReferenceKey(item.modelId, item.versionId))
     selectedEvaluationWorkflow.value = version.data.evaluationWorkflows?.[0] ?? null
+    guide.value = version.data.guide ?? null
     await loadSelectedLanguages()
   } finally {
     versionLoading.value = false
@@ -366,6 +390,12 @@ const toggleVisibility = () => {
 }
 const saveVersion = async (kind: TaskVersionKind, releaseName?: string) => {
   if (!currentTask.value || (kind === 'release' ? !canRelease.value : !canSaveCheckpoint.value)) return
+  const [blocker] = guideBlockers(guide.value)
+  if (blocker) {
+    releaseDialog.value = false
+    notifyError(blocker)
+    return
+  }
   saving.value = true
   try {
     const saved = (

@@ -1,0 +1,1871 @@
+{
+  "task": {
+    "id": "0f424f9d-8a04-5dd7-876d-048145a27aa1",
+    "name": "Schatzsuche - EPK",
+    "parent": null,
+    "ownerId": "",
+    "visibility": "private",
+    "archivedAt": null,
+    "latestVersionId": "08ef5d32-fb74-58a2-9538-b45c55d12c81",
+    "latestReleaseId": "08ef5d32-fb74-58a2-9538-b45c55d12c81",
+    "version": {
+      "id": "08ef5d32-fb74-58a2-9538-b45c55d12c81",
+      "taskId": "0f424f9d-8a04-5dd7-876d-048145a27aa1",
+      "versionNumber": "1.0",
+      "createdBy": "",
+      "kind": "release",
+      "releaseName": "Release 1.0",
+      "description": null,
+      "workspaceLanguages": [
+        {
+          "languageId": "2a611b6a-bd2a-4b08-a503-154920b428d9",
+          "versionId": "e90bc975-7d92-46b5-b81f-6e4b03e27fec",
+          "source": "required"
+        }
+      ],
+      "data": {
+        "contentHtml": "<p><strong>Schatzsuche</strong></p><p>Die Reise beginnt: <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Karte ist gefunden</span></mark>. Zuerst muss die Crew die <mark data-color=\"#C8E6C9\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-function\" class=\"task-element-mark\" draggable=\"true\">Route planen</span></mark>. Danach gibt es genau zwei Möglichkeiten. Entweder <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Wind ist da</span></mark>, dann kann sie <mark data-color=\"#C8E6C9\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-function\" class=\"task-element-mark\" draggable=\"true\">Segeln</span></mark>. Oder <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Windstille herrscht</span></mark>, dann muss sie <mark data-color=\"#C8E6C9\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-function\" class=\"task-element-mark\" draggable=\"true\">Rudern</span></mark>. So oder so gilt später: <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Insel ist erreicht</span></mark>. Dort muss sie sowohl <mark data-color=\"#C8E6C9\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-function\" class=\"task-element-mark\" draggable=\"true\">Proviant ausladen</span></mark> als auch <mark data-color=\"#C8E6C9\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-function\" class=\"task-element-mark\" draggable=\"true\">Crew rufen</span></mark>. Ist beides erledigt, gilt: <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Crew ist bereit</span></mark>. Nun kann sie den <mark data-color=\"#C8E6C9\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-function\" class=\"task-element-mark\" draggable=\"true\">Schatz suchen</span></mark>. Dabei gilt mindestens eines von beiden: <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Gold ist gefunden</span></mark> oder <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Edelsteine sind gefunden</span></mark>. Anschließend muss die Crew die <mark data-color=\"#C8E6C9\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-function\" class=\"task-element-mark\" draggable=\"true\">Truhe packen</span></mark>. Am Ende gilt: <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Schatz ist an Bord</span></mark>. Es folgt die <mark data-color=\"#BBDEFB\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-process-interface\" class=\"task-element-mark\" draggable=\"true\">Heimreise</span></mark>.</p>",
+        "contentDocument": {
+          "type": "doc",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Schatzsuche",
+                  "marks": [
+                    {
+                      "type": "bold"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Die Reise beginnt: "
+                },
+                {
+                  "type": "text",
+                  "text": "Karte ist gefunden",
+                  "marks": [
+                    {
+                      "type": "highlight",
+                      "attrs": {
+                        "color": "#F8BBD0"
+                      }
+                    },
+                    {
+                      "type": "taskElement",
+                      "attrs": {
+                        "languageId": "2a611b6a-bd2a-4b08-a503-154920b428d9",
+                        "elementType": "epk-event"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": ". Zuerst muss die Crew die "
+                },
+                {
+                  "type": "text",
+                  "text": "Route planen",
+                  "marks": [
+                    {
+                      "type": "highlight",
+                      "attrs": {
+                        "color": "#C8E6C9"
+                      }
+                    },
+                    {
+                      "type": "taskElement",
+                      "attrs": {
+                        "languageId": "2a611b6a-bd2a-4b08-a503-154920b428d9",
+                        "elementType": "epk-function"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": ". Danach gibt es genau zwei Möglichkeiten. Entweder "
+                },
+                {
+                  "type": "text",
+                  "text": "Wind ist da",
+                  "marks": [
+                    {
+                      "type": "highlight",
+                      "attrs": {
+                        "color": "#F8BBD0"
+                      }
+                    },
+                    {
+                      "type": "taskElement",
+                      "attrs": {
+                        "languageId": "2a611b6a-bd2a-4b08-a503-154920b428d9",
+                        "elementType": "epk-event"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": ", dann kann sie "
+                },
+                {
+                  "type": "text",
+                  "text": "Segeln",
+                  "marks": [
+                    {
+                      "type": "highlight",
+                      "attrs": {
+                        "color": "#C8E6C9"
+                      }
+                    },
+                    {
+                      "type": "taskElement",
+                      "attrs": {
+                        "languageId": "2a611b6a-bd2a-4b08-a503-154920b428d9",
+                        "elementType": "epk-function"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": ". Oder "
+                },
+                {
+                  "type": "text",
+                  "text": "Windstille herrscht",
+                  "marks": [
+                    {
+                      "type": "highlight",
+                      "attrs": {
+                        "color": "#F8BBD0"
+                      }
+                    },
+                    {
+                      "type": "taskElement",
+                      "attrs": {
+                        "languageId": "2a611b6a-bd2a-4b08-a503-154920b428d9",
+                        "elementType": "epk-event"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": ", dann muss sie "
+                },
+                {
+                  "type": "text",
+                  "text": "Rudern",
+                  "marks": [
+                    {
+                      "type": "highlight",
+                      "attrs": {
+                        "color": "#C8E6C9"
+                      }
+                    },
+                    {
+                      "type": "taskElement",
+                      "attrs": {
+                        "languageId": "2a611b6a-bd2a-4b08-a503-154920b428d9",
+                        "elementType": "epk-function"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": ". So oder so gilt später: "
+                },
+                {
+                  "type": "text",
+                  "text": "Insel ist erreicht",
+                  "marks": [
+                    {
+                      "type": "highlight",
+                      "attrs": {
+                        "color": "#F8BBD0"
+                      }
+                    },
+                    {
+                      "type": "taskElement",
+                      "attrs": {
+                        "languageId": "2a611b6a-bd2a-4b08-a503-154920b428d9",
+                        "elementType": "epk-event"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": ". Dort muss sie sowohl "
+                },
+                {
+                  "type": "text",
+                  "text": "Proviant ausladen",
+                  "marks": [
+                    {
+                      "type": "highlight",
+                      "attrs": {
+                        "color": "#C8E6C9"
+                      }
+                    },
+                    {
+                      "type": "taskElement",
+                      "attrs": {
+                        "languageId": "2a611b6a-bd2a-4b08-a503-154920b428d9",
+                        "elementType": "epk-function"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": " als auch "
+                },
+                {
+                  "type": "text",
+                  "text": "Crew rufen",
+                  "marks": [
+                    {
+                      "type": "highlight",
+                      "attrs": {
+                        "color": "#C8E6C9"
+                      }
+                    },
+                    {
+                      "type": "taskElement",
+                      "attrs": {
+                        "languageId": "2a611b6a-bd2a-4b08-a503-154920b428d9",
+                        "elementType": "epk-function"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": ". Ist beides erledigt, gilt: "
+                },
+                {
+                  "type": "text",
+                  "text": "Crew ist bereit",
+                  "marks": [
+                    {
+                      "type": "highlight",
+                      "attrs": {
+                        "color": "#F8BBD0"
+                      }
+                    },
+                    {
+                      "type": "taskElement",
+                      "attrs": {
+                        "languageId": "2a611b6a-bd2a-4b08-a503-154920b428d9",
+                        "elementType": "epk-event"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": ". Nun kann sie den "
+                },
+                {
+                  "type": "text",
+                  "text": "Schatz suchen",
+                  "marks": [
+                    {
+                      "type": "highlight",
+                      "attrs": {
+                        "color": "#C8E6C9"
+                      }
+                    },
+                    {
+                      "type": "taskElement",
+                      "attrs": {
+                        "languageId": "2a611b6a-bd2a-4b08-a503-154920b428d9",
+                        "elementType": "epk-function"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": ". Dabei gilt mindestens eines von beiden: "
+                },
+                {
+                  "type": "text",
+                  "text": "Gold ist gefunden",
+                  "marks": [
+                    {
+                      "type": "highlight",
+                      "attrs": {
+                        "color": "#F8BBD0"
+                      }
+                    },
+                    {
+                      "type": "taskElement",
+                      "attrs": {
+                        "languageId": "2a611b6a-bd2a-4b08-a503-154920b428d9",
+                        "elementType": "epk-event"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": " oder "
+                },
+                {
+                  "type": "text",
+                  "text": "Edelsteine sind gefunden",
+                  "marks": [
+                    {
+                      "type": "highlight",
+                      "attrs": {
+                        "color": "#F8BBD0"
+                      }
+                    },
+                    {
+                      "type": "taskElement",
+                      "attrs": {
+                        "languageId": "2a611b6a-bd2a-4b08-a503-154920b428d9",
+                        "elementType": "epk-event"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": ". Anschließend muss die Crew die "
+                },
+                {
+                  "type": "text",
+                  "text": "Truhe packen",
+                  "marks": [
+                    {
+                      "type": "highlight",
+                      "attrs": {
+                        "color": "#C8E6C9"
+                      }
+                    },
+                    {
+                      "type": "taskElement",
+                      "attrs": {
+                        "languageId": "2a611b6a-bd2a-4b08-a503-154920b428d9",
+                        "elementType": "epk-function"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": ". Am Ende gilt: "
+                },
+                {
+                  "type": "text",
+                  "text": "Schatz ist an Bord",
+                  "marks": [
+                    {
+                      "type": "highlight",
+                      "attrs": {
+                        "color": "#F8BBD0"
+                      }
+                    },
+                    {
+                      "type": "taskElement",
+                      "attrs": {
+                        "languageId": "2a611b6a-bd2a-4b08-a503-154920b428d9",
+                        "elementType": "epk-event"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": ". Es folgt die "
+                },
+                {
+                  "type": "text",
+                  "text": "Heimreise",
+                  "marks": [
+                    {
+                      "type": "highlight",
+                      "attrs": {
+                        "color": "#BBDEFB"
+                      }
+                    },
+                    {
+                      "type": "taskElement",
+                      "attrs": {
+                        "languageId": "2a611b6a-bd2a-4b08-a503-154920b428d9",
+                        "elementType": "epk-process-interface"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": "."
+                }
+              ]
+            }
+          ]
+        },
+        "autonomyMode": "validating",
+        "connectionPreviewAllowed": false,
+        "sampleSolutions": [],
+        "evaluationWorkflows": [],
+        "guide": {
+          "referenceXml": "<GraphDataModel><root><Cell id=\"0\"><Object as=\"style\"/></Cell><Cell id=\"1\" parent=\"0\"><Object as=\"style\"/></Cell><Cell id=\"2\" parent=\"0\"><Object as=\"style\"/></Cell><Cell id=\"karte\" value=\"Karte ist gefunden\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"1\" docking=\"anchors\" diagramElementType=\"epk-event\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"300\" _y=\"0\" _width=\"140\" _height=\"80\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"epk-event\" strokeColor=\"#000000\" fillColor=\"#FF7676\" strokeWidth=\"2\" fontSize=\"12\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"wrap\" spacingLeft=\"6\" spacingRight=\"6\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-event\" label=\"Ereignis\" as=\"diagramAttributes\"/></Cell><Cell id=\"route\" value=\"Route planen\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"1\" docking=\"anchors\" diagramElementType=\"epk-function\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"300\" _y=\"120\" _width=\"140\" _height=\"80\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"rectangle\" strokeColor=\"#000000\" fillColor=\"#B7E1A1\" strokeWidth=\"2\" fontSize=\"12\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"wrap\" spacingLeft=\"6\" spacingRight=\"6\" rounded=\"1\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-function\" label=\"Funktion\" as=\"diagramAttributes\"/></Cell><Cell id=\"xor1\" value=\"×\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"0\" docking=\"anchors\" diagramElementType=\"epk-xor\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"350\" _y=\"240\" _width=\"40\" _height=\"40\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"ellipse\" strokeColor=\"#000000\" fillColor=\"#ffffff\" strokeWidth=\"2\" fontSize=\"16\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"nowrap\" spacingLeft=\"0\" spacingRight=\"0\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-xor\" label=\"×\" as=\"diagramAttributes\"/></Cell><Cell id=\"wind\" value=\"Wind ist da\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"1\" docking=\"anchors\" diagramElementType=\"epk-event\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"180\" _y=\"320\" _width=\"140\" _height=\"80\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"epk-event\" strokeColor=\"#000000\" fillColor=\"#FF7676\" strokeWidth=\"2\" fontSize=\"12\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"wrap\" spacingLeft=\"6\" spacingRight=\"6\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-event\" label=\"Ereignis\" as=\"diagramAttributes\"/></Cell><Cell id=\"flaute\" value=\"Windstille herrscht\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"1\" docking=\"anchors\" diagramElementType=\"epk-event\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"420\" _y=\"320\" _width=\"140\" _height=\"80\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"epk-event\" strokeColor=\"#000000\" fillColor=\"#FF7676\" strokeWidth=\"2\" fontSize=\"12\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"wrap\" spacingLeft=\"6\" spacingRight=\"6\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-event\" label=\"Ereignis\" as=\"diagramAttributes\"/></Cell><Cell id=\"segeln\" value=\"Segeln\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"1\" docking=\"anchors\" diagramElementType=\"epk-function\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"180\" _y=\"440\" _width=\"140\" _height=\"80\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"rectangle\" strokeColor=\"#000000\" fillColor=\"#B7E1A1\" strokeWidth=\"2\" fontSize=\"12\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"wrap\" spacingLeft=\"6\" spacingRight=\"6\" rounded=\"1\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-function\" label=\"Funktion\" as=\"diagramAttributes\"/></Cell><Cell id=\"rudern\" value=\"Rudern\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"1\" docking=\"anchors\" diagramElementType=\"epk-function\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"420\" _y=\"440\" _width=\"140\" _height=\"80\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"rectangle\" strokeColor=\"#000000\" fillColor=\"#B7E1A1\" strokeWidth=\"2\" fontSize=\"12\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"wrap\" spacingLeft=\"6\" spacingRight=\"6\" rounded=\"1\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-function\" label=\"Funktion\" as=\"diagramAttributes\"/></Cell><Cell id=\"xor2\" value=\"×\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"0\" docking=\"anchors\" diagramElementType=\"epk-xor\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"350\" _y=\"560\" _width=\"40\" _height=\"40\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"ellipse\" strokeColor=\"#000000\" fillColor=\"#ffffff\" strokeWidth=\"2\" fontSize=\"16\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"nowrap\" spacingLeft=\"0\" spacingRight=\"0\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-xor\" label=\"×\" as=\"diagramAttributes\"/></Cell><Cell id=\"insel\" value=\"Insel ist erreicht\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"1\" docking=\"anchors\" diagramElementType=\"epk-event\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"300\" _y=\"640\" _width=\"140\" _height=\"80\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"epk-event\" strokeColor=\"#000000\" fillColor=\"#FF7676\" strokeWidth=\"2\" fontSize=\"12\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"wrap\" spacingLeft=\"6\" spacingRight=\"6\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-event\" label=\"Ereignis\" as=\"diagramAttributes\"/></Cell><Cell id=\"xorfalsch\" value=\"×\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"0\" docking=\"anchors\" diagramElementType=\"epk-xor\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"550\" _y=\"760\" _width=\"40\" _height=\"40\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"ellipse\" strokeColor=\"#000000\" fillColor=\"#ffffff\" strokeWidth=\"2\" fontSize=\"16\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"nowrap\" spacingLeft=\"0\" spacingRight=\"0\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-xor\" label=\"×\" as=\"diagramAttributes\"/></Cell><Cell id=\"and1\" value=\"∧\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"0\" docking=\"anchors\" diagramElementType=\"epk-and\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"350\" _y=\"760\" _width=\"40\" _height=\"40\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"ellipse\" strokeColor=\"#000000\" fillColor=\"#ffffff\" strokeWidth=\"2\" fontSize=\"16\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"nowrap\" spacingLeft=\"0\" spacingRight=\"0\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-and\" label=\"∧\" as=\"diagramAttributes\"/></Cell><Cell id=\"proviant\" value=\"Proviant ausladen\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"1\" docking=\"anchors\" diagramElementType=\"epk-function\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"180\" _y=\"840\" _width=\"140\" _height=\"80\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"rectangle\" strokeColor=\"#000000\" fillColor=\"#B7E1A1\" strokeWidth=\"2\" fontSize=\"12\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"wrap\" spacingLeft=\"6\" spacingRight=\"6\" rounded=\"1\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-function\" label=\"Funktion\" as=\"diagramAttributes\"/></Cell><Cell id=\"crew\" value=\"Crew rufen\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"1\" docking=\"anchors\" diagramElementType=\"epk-function\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"420\" _y=\"840\" _width=\"140\" _height=\"80\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"rectangle\" strokeColor=\"#000000\" fillColor=\"#B7E1A1\" strokeWidth=\"2\" fontSize=\"12\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"wrap\" spacingLeft=\"6\" spacingRight=\"6\" rounded=\"1\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-function\" label=\"Funktion\" as=\"diagramAttributes\"/></Cell><Cell id=\"and2\" value=\"∧\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"0\" docking=\"anchors\" diagramElementType=\"epk-and\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"350\" _y=\"960\" _width=\"40\" _height=\"40\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"ellipse\" strokeColor=\"#000000\" fillColor=\"#ffffff\" strokeWidth=\"2\" fontSize=\"16\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"nowrap\" spacingLeft=\"0\" spacingRight=\"0\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-and\" label=\"∧\" as=\"diagramAttributes\"/></Cell><Cell id=\"bereit\" value=\"Crew ist bereit\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"1\" docking=\"anchors\" diagramElementType=\"epk-event\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"300\" _y=\"1040\" _width=\"140\" _height=\"80\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"epk-event\" strokeColor=\"#000000\" fillColor=\"#FF7676\" strokeWidth=\"2\" fontSize=\"12\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"wrap\" spacingLeft=\"6\" spacingRight=\"6\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-event\" label=\"Ereignis\" as=\"diagramAttributes\"/></Cell><Cell id=\"suchen\" value=\"Schatz suchen\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"1\" docking=\"anchors\" diagramElementType=\"epk-function\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"300\" _y=\"1160\" _width=\"140\" _height=\"80\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"rectangle\" strokeColor=\"#000000\" fillColor=\"#B7E1A1\" strokeWidth=\"2\" fontSize=\"12\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"wrap\" spacingLeft=\"6\" spacingRight=\"6\" rounded=\"1\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-function\" label=\"Funktion\" as=\"diagramAttributes\"/></Cell><Cell id=\"or1\" value=\"∨\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"0\" docking=\"anchors\" diagramElementType=\"epk-or\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"350\" _y=\"1280\" _width=\"40\" _height=\"40\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"ellipse\" strokeColor=\"#000000\" fillColor=\"#ffffff\" strokeWidth=\"2\" fontSize=\"16\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"nowrap\" spacingLeft=\"0\" spacingRight=\"0\" spacingTop=\"4\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-or\" label=\"∨\" as=\"diagramAttributes\"/></Cell><Cell id=\"gold\" value=\"Gold ist gefunden\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"1\" docking=\"anchors\" diagramElementType=\"epk-event\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"180\" _y=\"1360\" _width=\"140\" _height=\"80\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"epk-event\" strokeColor=\"#000000\" fillColor=\"#FF7676\" strokeWidth=\"2\" fontSize=\"12\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"wrap\" spacingLeft=\"6\" spacingRight=\"6\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-event\" label=\"Ereignis\" as=\"diagramAttributes\"/></Cell><Cell id=\"edel\" value=\"Edelsteine sind gefunden\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"1\" docking=\"anchors\" diagramElementType=\"epk-event\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"420\" _y=\"1360\" _width=\"140\" _height=\"80\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"epk-event\" strokeColor=\"#000000\" fillColor=\"#FF7676\" strokeWidth=\"2\" fontSize=\"12\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"wrap\" spacingLeft=\"6\" spacingRight=\"6\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-event\" label=\"Ereignis\" as=\"diagramAttributes\"/></Cell><Cell id=\"or2\" value=\"∨\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"0\" docking=\"anchors\" diagramElementType=\"epk-or\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"350\" _y=\"1480\" _width=\"40\" _height=\"40\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"ellipse\" strokeColor=\"#000000\" fillColor=\"#ffffff\" strokeWidth=\"2\" fontSize=\"16\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"nowrap\" spacingLeft=\"0\" spacingRight=\"0\" spacingTop=\"4\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-or\" label=\"∨\" as=\"diagramAttributes\"/></Cell><Cell id=\"truhe\" value=\"Truhe packen\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"1\" docking=\"anchors\" diagramElementType=\"epk-function\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"300\" _y=\"1560\" _width=\"140\" _height=\"80\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"rectangle\" strokeColor=\"#000000\" fillColor=\"#B7E1A1\" strokeWidth=\"2\" fontSize=\"12\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"wrap\" spacingLeft=\"6\" spacingRight=\"6\" rounded=\"1\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-function\" label=\"Funktion\" as=\"diagramAttributes\"/></Cell><Cell id=\"bord\" value=\"Schatz ist an Bord\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"1\" docking=\"anchors\" diagramElementType=\"epk-event\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"300\" _y=\"1680\" _width=\"140\" _height=\"80\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"epk-event\" strokeColor=\"#000000\" fillColor=\"#FF7676\" strokeWidth=\"2\" fontSize=\"12\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"wrap\" spacingLeft=\"6\" spacingRight=\"6\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-event\" label=\"Ereignis\" as=\"diagramAttributes\"/></Cell><Cell id=\"heim\" value=\"Heimreise\" vertex=\"1\" parent=\"1\" allowLabelEdit=\"1\" docking=\"anchors\" diagramElementType=\"epk-process-interface\" connectionPointsJson=\"[{&quot;x&quot;:0.5,&quot;y&quot;:0,&quot;id&quot;:&quot;point-0.5-0&quot;},{&quot;x&quot;:1,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-1-0.5&quot;},{&quot;x&quot;:0.5,&quot;y&quot;:1,&quot;id&quot;:&quot;point-0.5-1&quot;},{&quot;x&quot;:0,&quot;y&quot;:0.5,&quot;id&quot;:&quot;point-0-0.5&quot;}]\"><Geometry _x=\"290\" _y=\"1800\" _width=\"160\" _height=\"80\" as=\"geometry\"><Array as=\"constraints\"><ConnectionConstraint name=\"point-0.5-0\"><Point _x=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-1-0.5\"><Point _x=\"1\" _y=\"0.5\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0.5-1\"><Point _x=\"0.5\" _y=\"1\" as=\"point\"/></ConnectionConstraint><ConnectionConstraint name=\"point-0-0.5\"><Point _y=\"0.5\" as=\"point\"/></ConnectionConstraint></Array></Geometry><Object shape=\"rectangle\" strokeColor=\"#000000\" fillColor=\"#E0E0E0\" strokeWidth=\"2\" fontSize=\"12\" fontColor=\"#000000\" fontFamily=\"Arial\" align=\"center\" verticalAlign=\"middle\" whiteSpace=\"wrap\" spacingLeft=\"6\" spacingRight=\"6\" spacingTop=\"6\" movable=\"1\" resizable=\"1\" as=\"style\"/><Object type=\"epk-process-interface\" label=\"Prozessschnittstelle\" as=\"diagramAttributes\"/></Cell><Cell id=\"karte-route\" value=\"\" edge=\"1\" parent=\"1\" source=\"karte\" target=\"route\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"wind-flaute\" value=\"\" edge=\"1\" parent=\"1\" source=\"wind\" target=\"flaute\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"route-xor1\" value=\"\" edge=\"1\" parent=\"1\" source=\"route\" target=\"xor1\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"xor1-wind\" value=\"\" edge=\"1\" parent=\"1\" source=\"xor1\" target=\"wind\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"xor1-flaute\" value=\"\" edge=\"1\" parent=\"1\" source=\"xor1\" target=\"flaute\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"wind-segeln\" value=\"\" edge=\"1\" parent=\"1\" source=\"wind\" target=\"segeln\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"flaute-rudern\" value=\"\" edge=\"1\" parent=\"1\" source=\"flaute\" target=\"rudern\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"segeln-xor2\" value=\"\" edge=\"1\" parent=\"1\" source=\"segeln\" target=\"xor2\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"rudern-xor2\" value=\"\" edge=\"1\" parent=\"1\" source=\"rudern\" target=\"xor2\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"xor2-insel\" value=\"\" edge=\"1\" parent=\"1\" source=\"xor2\" target=\"insel\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"insel-xorfalsch\" value=\"\" edge=\"1\" parent=\"1\" source=\"insel\" target=\"xorfalsch\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"xorfalsch-proviant\" value=\"\" edge=\"1\" parent=\"1\" source=\"xorfalsch\" target=\"proviant\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"xorfalsch-crew\" value=\"\" edge=\"1\" parent=\"1\" source=\"xorfalsch\" target=\"crew\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"insel-and1\" value=\"\" edge=\"1\" parent=\"1\" source=\"insel\" target=\"and1\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"and1-proviant\" value=\"\" edge=\"1\" parent=\"1\" source=\"and1\" target=\"proviant\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"and1-crew\" value=\"\" edge=\"1\" parent=\"1\" source=\"and1\" target=\"crew\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"proviant-and2\" value=\"\" edge=\"1\" parent=\"1\" source=\"proviant\" target=\"and2\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"crew-and2\" value=\"\" edge=\"1\" parent=\"1\" source=\"crew\" target=\"and2\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"and2-bereit\" value=\"\" edge=\"1\" parent=\"1\" source=\"and2\" target=\"bereit\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"bereit-suchen\" value=\"\" edge=\"1\" parent=\"1\" source=\"bereit\" target=\"suchen\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"suchen-or1\" value=\"\" edge=\"1\" parent=\"1\" source=\"suchen\" target=\"or1\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"or1-gold\" value=\"\" edge=\"1\" parent=\"1\" source=\"or1\" target=\"gold\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"or1-edel\" value=\"\" edge=\"1\" parent=\"1\" source=\"or1\" target=\"edel\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"gold-or2\" value=\"\" edge=\"1\" parent=\"1\" source=\"gold\" target=\"or2\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"edel-or2\" value=\"\" edge=\"1\" parent=\"1\" source=\"edel\" target=\"or2\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"or2-truhe\" value=\"\" edge=\"1\" parent=\"1\" source=\"or2\" target=\"truhe\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"truhe-bord\" value=\"\" edge=\"1\" parent=\"1\" source=\"truhe\" target=\"bord\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell><Cell id=\"bord-heim\" value=\"\" edge=\"1\" parent=\"1\" source=\"bord\" target=\"heim\" connectionId=\"epk-flow\" connectionUndirected=\"0\"><Geometry relative=\"1\" as=\"geometry\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" exitX=\"0.5\" exitY=\"1\" exitDx=\"0\" exitDy=\"0\" exitPerimeter=\"0\" exitPointId=\"point-0.5-1\" entryX=\"0.5\" entryY=\"0\" entryDx=\"0\" entryDy=\"0\" entryPerimeter=\"0\" entryPointId=\"point-0.5-0\" as=\"style\"/><Object shape=\"connector\" strokeColor=\"#000000\" strokeWidth=\"1\" strokeOpacity=\"100\" startArrow=\"none\" endArrow=\"classic\" startFill=\"1\" endFill=\"1\" align=\"center\" verticalAlign=\"middle\" fontColor=\"#000000\" fontSize=\"10\" dashed=\"0\" noEdgeStyle=\"1\" as=\"connectionStyle\"/></Cell></root></GraphDataModel>",
+          "steps": [
+            {
+              "id": "ahoi",
+              "html": "<p><strong>Ahoi!</strong> Ich habe eine Schatzkarte gefunden und brauche deine Hilfe.</p><p>Wir planen die Schatzsuche als <strong>ereignisgesteuerte Prozesskette (EPK)</strong>. Dabei lernst du nach und nach alle Elemente kennen. Ich sage dir, was zu tun ist, und schaue dir beim Modellieren zu.</p>",
+              "tone": "normal",
+              "hint": null,
+              "success": null,
+              "validation": {
+                "mode": "validating",
+                "reportIncomplete": false
+              },
+              "trigger": "button",
+              "button": "Los geht’s",
+              "cells": [],
+              "allowExtras": true
+            },
+            {
+              "id": "event",
+              "html": "<p>Ein Prozess beginnt mit einem <strong>Ereignis</strong>. Es beschreibt, <strong>was eingetreten ist</strong>.</p><p>Zieh ein <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Event</span></mark> auf die Zeichenfläche. Du kannst es direkt hier aus der Sprechblase ziehen.</p>",
+              "tone": "normal",
+              "hint": "<p>Halte die Maustaste auf dem unterstrichenen Wort „Event“ gedrückt, zieh es auf die Zeichenfläche und lass los. Links in der Palette findest du es auch.</p>",
+              "success": null,
+              "validation": {
+                "mode": "free",
+                "reportIncomplete": false
+              },
+              "trigger": "auto",
+              "button": "Weiter",
+              "cells": [
+                {
+                  "cellId": "karte",
+                  "anyLabel": true
+                }
+              ],
+              "allowExtras": true
+            },
+            {
+              "id": "event-name",
+              "html": "<p>Gib dem Ereignis einen Namen: Mach einen <strong>Doppelklick</strong> darauf und tippe <strong>Karte ist gefunden</strong>.</p>",
+              "tone": "normal",
+              "hint": "<p>Doppelklick auf das Element, den Text eintippen und danach neben das Element klicken.</p>",
+              "success": "<p>Genau so. Ereignisse klingen immer wie ein Zustand: Etwas <strong>ist</strong> passiert.</p>",
+              "validation": {
+                "mode": "free",
+                "reportIncomplete": false
+              },
+              "trigger": "auto",
+              "button": "Weiter",
+              "cells": [
+                {
+                  "cellId": "karte",
+                  "anyLabel": false
+                }
+              ],
+              "allowExtras": true
+            },
+            {
+              "id": "function",
+              "html": "<p>Auf ein Ereignis folgt eine <strong>Funktion</strong>. Sie beschreibt, <strong>was getan wird</strong>.</p><p>Zieh eine <mark data-color=\"#C8E6C9\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-function\" class=\"task-element-mark\" draggable=\"true\">Function</span></mark> unter dein Ereignis und nenne sie <strong>Route planen</strong>.</p>",
+              "tone": "normal",
+              "hint": "<p>Zieh das Wort „Function“ auf die Zeichenfläche. Der Name kommt wieder per Doppelklick hinein.</p>",
+              "success": null,
+              "validation": {
+                "mode": "free",
+                "reportIncomplete": false
+              },
+              "trigger": "auto",
+              "button": "Weiter",
+              "cells": [
+                {
+                  "cellId": "karte",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route",
+                  "anyLabel": false
+                }
+              ],
+              "allowExtras": true
+            },
+            {
+              "id": "flow",
+              "html": "<p>Jetzt verbinden wir beide mit einem <strong>Kontrollfluss</strong>. Der Pfeil zeigt, was als Nächstes kommt.</p><p>Zeichne einen Pfeil von <strong>Karte ist gefunden</strong> zu <strong>Route planen</strong>.</p>",
+              "tone": "normal",
+              "hint": "<p>Fahre mit der Maus an den Rand von „Karte ist gefunden“, bis die Anschlusspunkte erscheinen. Zieh von dort bis zu „Route planen“.</p>",
+              "success": null,
+              "validation": {
+                "mode": "free",
+                "reportIncomplete": false
+              },
+              "trigger": "auto",
+              "button": "Weiter",
+              "cells": [
+                {
+                  "cellId": "karte",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "karte-route",
+                  "anyLabel": false
+                }
+              ],
+              "allowExtras": true
+            },
+            {
+              "id": "open-function",
+              "html": "<p>Ich habe die <strong>Syntaxprüfung</strong> eingeschaltet. Siehst du die Markierung an „Route planen“?</p><p>Eine Funktion braucht <strong>genau einen eingehenden und einen ausgehenden Pfeil</strong>. Der ausgehende fehlt noch. Das ist kein Denkfehler, dein Modell ist hier nur noch nicht fertig.</p>",
+              "tone": "note",
+              "hint": null,
+              "success": null,
+              "validation": {
+                "mode": "validating",
+                "reportIncomplete": true
+              },
+              "trigger": "button",
+              "button": "Verstanden",
+              "cells": [],
+              "allowExtras": true
+            },
+            {
+              "id": "two-events",
+              "html": "<p>Zieh zwei weitere Ereignisse unter „Route planen“: <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Wind ist da</span></mark> und <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Windstille herrscht</span></mark>. Die Namen bringen sie schon mit.</p><p>Und jetzt machen wir <strong>absichtlich etwas falsch</strong>: Zeichne einen Pfeil von <strong>Wind ist da</strong> zu <strong>Windstille herrscht</strong>.</p>",
+              "tone": "normal",
+              "hint": "<p>Zieh beide Ereignisse nebeneinander auf die Zeichenfläche und verbinde sie so wie eben.</p>",
+              "success": null,
+              "validation": {
+                "mode": "free",
+                "reportIncomplete": false
+              },
+              "trigger": "auto",
+              "button": "Weiter",
+              "cells": [
+                {
+                  "cellId": "karte",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "karte-route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind-flaute",
+                  "anyLabel": false
+                }
+              ],
+              "allowExtras": true
+            },
+            {
+              "id": "event-event",
+              "html": "<p>Gerade hat niemand etwas gesagt, denn die Syntaxprüfung war aus. Jetzt ist sie <strong>an</strong>: Der Pfeil wird beanstandet.</p><p>Auf ein Ereignis darf <strong>nie direkt ein weiteres Ereignis</strong> folgen. Dazwischen gehört immer eine Funktion, denn erst sie führt vom einen Zustand zum nächsten.</p>",
+              "tone": "attention",
+              "hint": null,
+              "success": null,
+              "validation": {
+                "mode": "validating",
+                "reportIncomplete": false
+              },
+              "trigger": "button",
+              "button": "Verstanden",
+              "cells": [],
+              "allowExtras": true
+            },
+            {
+              "id": "event-event-fix",
+              "html": "<p>Lösch den falschen Pfeil wieder. Die beiden Ereignisse bleiben stehen, wir brauchen sie gleich noch.</p>",
+              "tone": "tip",
+              "hint": "<p>Klick den Pfeil zwischen den beiden Ereignissen an und drück die Entf-Taste.</p>",
+              "success": null,
+              "validation": {
+                "mode": "validating",
+                "reportIncomplete": false
+              },
+              "trigger": "auto",
+              "button": "Weiter",
+              "cells": [
+                {
+                  "cellId": "karte",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "karte-route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute",
+                  "anyLabel": false
+                }
+              ],
+              "allowExtras": false
+            },
+            {
+              "id": "second-function",
+              "html": "<p>Nun zu den Funktionen. Zieh <mark data-color=\"#C8E6C9\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-function\" class=\"task-element-mark\" draggable=\"true\">Segeln</span></mark> unter <strong>Wind ist da</strong>. Verbinde noch nichts.</p>",
+              "tone": "normal",
+              "hint": "<p>Zieh das Wort „Segeln“ auf die Zeichenfläche. Falls du schon einen neuen Pfeil gezeichnet hast, lösch ihn wieder.</p>",
+              "success": null,
+              "validation": {
+                "mode": "preventive",
+                "reportIncomplete": false
+              },
+              "trigger": "auto",
+              "button": "Weiter",
+              "cells": [
+                {
+                  "cellId": "karte",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "karte-route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "segeln",
+                  "anyLabel": false
+                }
+              ],
+              "allowExtras": false
+            },
+            {
+              "id": "function-function",
+              "html": "<p>Versuch einmal, einen Pfeil von <strong>Route planen</strong> direkt zu <strong>Segeln</strong> zu zeichnen.</p>",
+              "tone": "normal",
+              "hint": null,
+              "success": null,
+              "validation": {
+                "mode": "preventive",
+                "reportIncomplete": false
+              },
+              "trigger": "button",
+              "button": "Das klappt nicht!",
+              "cells": [],
+              "allowExtras": true
+            },
+            {
+              "id": "xor",
+              "html": "<p>Richtig, der Pfeil lässt sich gar nicht erst zeichnen: Auf eine Funktion darf <strong>nie direkt eine weitere Funktion</strong> folgen. Dazwischen liegt immer ein Ereignis.</p><p>Nach „Route planen“ geht es auf <strong>genau einem</strong> von zwei Wegen weiter. Dafür gibt es das <strong>exklusive Oder</strong>: Zieh ein <mark data-color=\"#BBDEFB\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-xor\" class=\"task-element-mark\" draggable=\"true\">XOR</span></mark> unter „Route planen“. Verbinde <strong>Route planen</strong> mit dem XOR und das XOR mit <strong>Wind ist da</strong> und <strong>Windstille herrscht</strong>.</p>",
+              "tone": "normal",
+              "hint": "<p>Du brauchst drei Pfeile: einen von „Route planen“ zum XOR und zwei vom XOR zu den beiden Ereignissen.</p>",
+              "success": "<p>Hier teilt sich der Weg. Beim <strong>XOR</strong> wird immer genau einer davon genommen.</p>",
+              "validation": {
+                "mode": "validating",
+                "reportIncomplete": false
+              },
+              "trigger": "auto",
+              "button": "Weiter",
+              "cells": [
+                {
+                  "cellId": "karte",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "karte-route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "segeln",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route-xor1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1-wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1-flaute",
+                  "anyLabel": false
+                }
+              ],
+              "allowExtras": true
+            },
+            {
+              "id": "xor-branches",
+              "html": "<p>Was tun wir in den beiden Fällen? Verbinde <strong>Wind ist da</strong> mit <strong>Segeln</strong>. Zieh <mark data-color=\"#C8E6C9\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-function\" class=\"task-element-mark\" draggable=\"true\">Rudern</span></mark> unter <strong>Windstille herrscht</strong> und verbinde auch diese beiden.</p>",
+              "tone": "normal",
+              "hint": "<p>Jedes der beiden Ereignisse bekommt einen Pfeil nach unten zu seiner Funktion.</p>",
+              "success": null,
+              "validation": {
+                "mode": "validating",
+                "reportIncomplete": false
+              },
+              "trigger": "auto",
+              "button": "Weiter",
+              "cells": [
+                {
+                  "cellId": "karte",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "karte-route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "segeln",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route-xor1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1-wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1-flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind-segeln",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "rudern",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute-rudern",
+                  "anyLabel": false
+                }
+              ],
+              "allowExtras": true
+            },
+            {
+              "id": "xor-join",
+              "html": "<p>Beide Wege führen zur Insel. Was sich mit einem XOR teilt, kommt auch mit einem XOR wieder <strong>zusammen</strong>.</p><p>Zieh ein zweites <mark data-color=\"#BBDEFB\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-xor\" class=\"task-element-mark\" draggable=\"true\">XOR</span></mark> darunter, dazu das Ereignis <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Insel ist erreicht</span></mark>. Verbinde <strong>Segeln</strong> und <strong>Rudern</strong> mit dem XOR und das XOR mit <strong>Insel ist erreicht</strong>.</p>",
+              "tone": "normal",
+              "hint": "<p>Du brauchst drei Pfeile: von „Segeln“ und „Rudern“ in das XOR hinein und vom XOR zu „Insel ist erreicht“.</p>",
+              "success": "<p>Land in Sicht! Der Weg hat sich geteilt und wieder vereint.</p>",
+              "validation": {
+                "mode": "validating",
+                "reportIncomplete": false
+              },
+              "trigger": "auto",
+              "button": "Weiter",
+              "cells": [
+                {
+                  "cellId": "karte",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "karte-route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "segeln",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route-xor1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1-wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1-flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind-segeln",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "rudern",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute-rudern",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "insel",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "segeln-xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "rudern-xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor2-insel",
+                  "anyLabel": false
+                }
+              ],
+              "allowExtras": true
+            },
+            {
+              "id": "wrong-decision",
+              "html": "<p>Auf der Insel gibt es zwei Aufgaben: <mark data-color=\"#C8E6C9\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-function\" class=\"task-element-mark\" draggable=\"true\">Proviant ausladen</span></mark> und <mark data-color=\"#C8E6C9\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-function\" class=\"task-element-mark\" draggable=\"true\">Crew rufen</span></mark>. Zieh beide auf die Zeichenfläche.</p><p>Wir probieren wieder etwas aus: Zieh ein <mark data-color=\"#BBDEFB\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-xor\" class=\"task-element-mark\" draggable=\"true\">XOR</span></mark> unter <strong>Insel ist erreicht</strong>. Verbinde das Ereignis mit dem XOR und das XOR mit beiden Funktionen.</p>",
+              "tone": "normal",
+              "hint": "<p>Du brauchst drei Pfeile: von „Insel ist erreicht“ zum XOR und vom XOR zu „Proviant ausladen“ und „Crew rufen“.</p>",
+              "success": null,
+              "validation": {
+                "mode": "free",
+                "reportIncomplete": false
+              },
+              "trigger": "auto",
+              "button": "Weiter",
+              "cells": [
+                {
+                  "cellId": "karte",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "karte-route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "segeln",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route-xor1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1-wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1-flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind-segeln",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "rudern",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute-rudern",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "insel",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "segeln-xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "rudern-xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor2-insel",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xorfalsch",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "proviant",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "crew",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "insel-xorfalsch",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xorfalsch-proviant",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xorfalsch-crew",
+                  "anyLabel": false
+                }
+              ],
+              "allowExtras": true
+            },
+            {
+              "id": "event-decision",
+              "html": "<p>Mit eingeschalteter Prüfung wird das XOR beanstandet. Es würde hier <strong>entscheiden</strong>, welche Funktion ausgeführt wird. Ein Ereignis kann aber <strong>nichts entscheiden</strong>, es ist nur ein Zustand.</p><p>Deshalb dürfen <strong>XOR</strong> und <strong>OR</strong> den Weg <strong>nie direkt nach einem Ereignis</strong> teilen. Entschieden wird immer in einer Funktion davor.</p>",
+              "tone": "attention",
+              "hint": null,
+              "success": null,
+              "validation": {
+                "mode": "validating",
+                "reportIncomplete": false
+              },
+              "trigger": "button",
+              "button": "Verstanden",
+              "cells": [],
+              "allowExtras": true
+            },
+            {
+              "id": "and",
+              "html": "<p>Auf der Insel soll ohnehin <strong>beides</strong> geschehen. Dafür gibt es das <strong>AND</strong>: Alle Wege werden genommen, es wird also nichts entschieden.</p><p>Lösch das falsche XOR und ersetze es durch ein <mark data-color=\"#BBDEFB\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-and\" class=\"task-element-mark\" draggable=\"true\">AND</span></mark>. Verbinde <strong>Insel ist erreicht</strong> mit dem AND und das AND mit beiden Funktionen.</p>",
+              "tone": "normal",
+              "hint": "<p>Klick das XOR unter „Insel ist erreicht“ an und drück Entf. Danach brauchst du wieder drei Pfeile, diesmal am AND.</p>",
+              "success": "<p>So passt es: Das <strong>AND</strong> darf nach einem Ereignis stehen, weil alle Wege gegangen werden.</p>",
+              "validation": {
+                "mode": "validating",
+                "reportIncomplete": false
+              },
+              "trigger": "auto",
+              "button": "Weiter",
+              "cells": [
+                {
+                  "cellId": "karte",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "karte-route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "segeln",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route-xor1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1-wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1-flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind-segeln",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "rudern",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute-rudern",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "insel",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "segeln-xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "rudern-xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor2-insel",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "proviant",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "crew",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "insel-and1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and1-proviant",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and1-crew",
+                  "anyLabel": false
+                }
+              ],
+              "allowExtras": false
+            },
+            {
+              "id": "and-join",
+              "html": "<p>Erst wenn beides erledigt ist, geht es weiter. Führe die Wege mit einem <mark data-color=\"#BBDEFB\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-and\" class=\"task-element-mark\" draggable=\"true\">AND</span></mark> zusammen und lass darauf das Ereignis <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Crew ist bereit</span></mark> folgen.</p>",
+              "tone": "normal",
+              "hint": "<p>Zwei Pfeile führen von den Funktionen in das AND, einer vom AND zu „Crew ist bereit“.</p>",
+              "success": null,
+              "validation": {
+                "mode": "validating",
+                "reportIncomplete": false
+              },
+              "trigger": "auto",
+              "button": "Weiter",
+              "cells": [
+                {
+                  "cellId": "karte",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "karte-route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "segeln",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route-xor1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1-wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1-flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind-segeln",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "rudern",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute-rudern",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "insel",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "segeln-xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "rudern-xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor2-insel",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "proviant",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "crew",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "insel-and1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and1-proviant",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and1-crew",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "bereit",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "proviant-and2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "crew-and2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and2-bereit",
+                  "anyLabel": false
+                }
+              ],
+              "allowExtras": true
+            },
+            {
+              "id": "or",
+              "html": "<p>Jetzt wird es spannend. Hänge an <strong>Crew ist bereit</strong> die Funktion <mark data-color=\"#C8E6C9\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-function\" class=\"task-element-mark\" draggable=\"true\">Schatz suchen</span></mark> an.</p><p>Wir finden Gold, Edelsteine oder <strong>beides</strong>. Das ist ein <strong>inklusives Oder</strong>: Zieh ein <mark data-color=\"#BBDEFB\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-or\" class=\"task-element-mark\" draggable=\"true\">OR</span></mark> darunter und verbinde es mit <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Gold ist gefunden</span></mark> und <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Edelsteine sind gefunden</span></mark>.</p>",
+              "tone": "normal",
+              "hint": "<p>Die Reihenfolge ist: „Crew ist bereit“, „Schatz suchen“, OR und darunter nebeneinander die beiden Ereignisse. Das sind vier Pfeile.</p>",
+              "success": "<p>Beim <strong>OR</strong> wird <strong>mindestens einer</strong> der Wege genommen. Das unterscheidet es vom XOR.</p>",
+              "validation": {
+                "mode": "validating",
+                "reportIncomplete": false
+              },
+              "trigger": "auto",
+              "button": "Weiter",
+              "cells": [
+                {
+                  "cellId": "karte",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "karte-route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "segeln",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route-xor1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1-wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1-flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind-segeln",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "rudern",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute-rudern",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "insel",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "segeln-xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "rudern-xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor2-insel",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "proviant",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "crew",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "insel-and1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and1-proviant",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and1-crew",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "bereit",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "proviant-and2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "crew-and2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and2-bereit",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "suchen",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "or1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "gold",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "edel",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "bereit-suchen",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "suchen-or1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "or1-gold",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "or1-edel",
+                  "anyLabel": false
+                }
+              ],
+              "allowExtras": true
+            },
+            {
+              "id": "or-join",
+              "html": "<p>Führe beide Wege mit einem <mark data-color=\"#BBDEFB\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-or\" class=\"task-element-mark\" draggable=\"true\">OR</span></mark> zusammen. Danach folgen die Funktion <mark data-color=\"#C8E6C9\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-function\" class=\"task-element-mark\" draggable=\"true\">Truhe packen</span></mark> und das Ereignis <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Schatz ist an Bord</span></mark>.</p>",
+              "tone": "normal",
+              "hint": "<p>Du brauchst vier Pfeile: von beiden Ereignissen in das OR, vom OR zu „Truhe packen“ und von dort zu „Schatz ist an Bord“.</p>",
+              "success": null,
+              "validation": {
+                "mode": "validating",
+                "reportIncomplete": false
+              },
+              "trigger": "auto",
+              "button": "Weiter",
+              "cells": [
+                {
+                  "cellId": "karte",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "karte-route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "segeln",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route-xor1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1-wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1-flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind-segeln",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "rudern",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute-rudern",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "insel",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "segeln-xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "rudern-xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor2-insel",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "proviant",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "crew",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "insel-and1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and1-proviant",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and1-crew",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "bereit",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "proviant-and2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "crew-and2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and2-bereit",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "suchen",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "or1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "gold",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "edel",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "bereit-suchen",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "suchen-or1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "or1-gold",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "or1-edel",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "or2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "truhe",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "bord",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "gold-or2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "edel-or2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "or2-truhe",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "truhe-bord",
+                  "anyLabel": false
+                }
+              ],
+              "allowExtras": true
+            },
+            {
+              "id": "process-interface",
+              "html": "<p>Ein Element fehlt noch. Die Heimreise ist ein eigener Prozess mit eigenem Modell. Auf ihn verweist eine <strong>Prozessschnittstelle</strong>.</p><p>Zieh ein <mark data-color=\"#BBDEFB\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-process-interface\" class=\"task-element-mark\" draggable=\"true\">Process Interface</span></mark> ans Ende, nenne es <strong>Heimreise</strong> und verbinde <strong>Schatz ist an Bord</strong> damit.</p>",
+              "tone": "normal",
+              "hint": "<p>Zieh das Process Interface auf die Zeichenfläche, benenne es per Doppelklick und zeichne den letzten Pfeil.</p>",
+              "success": "<p>Das war der letzte Baustein. Die Syntaxprüfung meldet jetzt auch alles Unfertige und hat nichts mehr zu beanstanden.</p>",
+              "validation": {
+                "mode": "validating",
+                "reportIncomplete": true
+              },
+              "trigger": "auto",
+              "button": "Weiter",
+              "cells": [
+                {
+                  "cellId": "karte",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "karte-route",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "segeln",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "route-xor1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1-wind",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor1-flaute",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "wind-segeln",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "rudern",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "flaute-rudern",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "insel",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "segeln-xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "rudern-xor2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "xor2-insel",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "proviant",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "crew",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "insel-and1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and1-proviant",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and1-crew",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "bereit",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "proviant-and2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "crew-and2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "and2-bereit",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "suchen",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "or1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "gold",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "edel",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "bereit-suchen",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "suchen-or1",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "or1-gold",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "or1-edel",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "or2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "truhe",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "bord",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "gold-or2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "edel-or2",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "or2-truhe",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "truhe-bord",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "heim",
+                  "anyLabel": false
+                },
+                {
+                  "cellId": "bord-heim",
+                  "anyLabel": false
+                }
+              ],
+              "allowExtras": true
+            },
+            {
+              "id": "farewell",
+              "html": "<p><strong>Der Schatz gehört dir!</strong> Du kennst jetzt alle Elemente der EPK:</p><p>Ein <strong>Event</strong> beschreibt einen Zustand, eine <strong>Function</strong> eine Tätigkeit. Beide wechseln sich ab. <strong>XOR</strong> nimmt genau einen Weg, <strong>OR</strong> mindestens einen und <strong>AND</strong> alle. Das <strong>Process Interface</strong> verweist auf einen anderen Prozess.</p>",
+              "tone": "important",
+              "hint": null,
+              "success": null,
+              "validation": {
+                "mode": "validating",
+                "reportIncomplete": true
+              },
+              "trigger": "button",
+              "button": "Schatz heben",
+              "cells": [],
+              "allowExtras": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  "station": {
+    "id": "19b7a77c-773d-5f3b-ac0e-94eb79f9ce6e",
+    "title": "Schatzsuche: Die Elemente der EPK",
+    "type": "task",
+    "taskVersion": {
+      "taskId": "0f424f9d-8a04-5dd7-876d-048145a27aa1",
+      "versionId": "08ef5d32-fb74-58a2-9538-b45c55d12c81"
+    },
+    "unlock": {
+      "mode": "sequence",
+      "conditions": []
+    }
+  }
+}

@@ -22,9 +22,10 @@ from modeling_api.schemas.learning_paths import (
     ExportPathProgress,
 )
 from modeling_api.schemas.common import Page
+from modeling_api.schemas.guides import GuideCheckState, GuideStepAction, GuideStepId, StartGuideCheck
 from modeling_api.schemas.survey_sessions import SurveySessionInput, SurveySessionView
 from modeling_api.schemas.challenges import StartStep
-from modeling_api.services import learning_paths as service, pulse_surveys, help_requests
+from modeling_api.services import learning_paths as service, guides, pulse_surveys, help_requests
 from modeling_api.db.help_questionnaires import HELP_SURVEY_IDS
 from modeling_api.services import learning_path_progress
 
@@ -205,6 +206,21 @@ async def resume_step(run_id: UUID, step_id: UUID, user: CurrentUser):
 )
 async def complete_step(run_id: UUID, step_id: UUID, user: CurrentUser, body: CompleteStep | None = None):
     return await service.complete_step(run_id, step_id, user, body)
+
+
+@router.post("/learning-path-runs/{run_id}/steps/{step_id}/guide/steps/{guide_step_id}", response_model=PathModelContext)
+async def guide_step_action(run_id: UUID, step_id: UUID, guide_step_id: GuideStepId, body: GuideStepAction, user: CurrentUser):
+    return await guides.act(run_id, step_id, guide_step_id, body.action, user)
+
+
+@router.post("/learning-path-runs/{run_id}/steps/{step_id}/guide/checks", status_code=202, response_model=GuideCheckState)
+async def start_guide_check(run_id: UUID, step_id: UUID, body: StartGuideCheck, user: CurrentUser):
+    return await guides.start_check(run_id, step_id, body, user)
+
+
+@router.get("/learning-path-runs/{run_id}/steps/{step_id}/guide/checks/{check_id}", response_model=GuideCheckState)
+async def guide_check(run_id: UUID, step_id: UUID, check_id: str, user: CurrentUser):
+    return await guides.get_check(run_id, step_id, check_id, user)
 
 
 @router.post(

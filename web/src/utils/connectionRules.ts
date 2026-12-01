@@ -17,6 +17,8 @@ export interface ConnectionRuleContext extends ConnectionEndpointContext {
   scopeElementTypes?: string[]
   /** Comparison Groups der Sprache, für Gruppen-Limits */
   comparisonGroups?: ComparisonGroup[]
+  /** Missing connections are no problem yet, e.g. while a guide builds the model step by step */
+  ignoreIncomplete?: boolean
 }
 
 export const connectionTypeOf = (edge: Cell): string => (edge as any).connectionId ?? ''
@@ -310,13 +312,14 @@ export const elementConnectionErrors = (context: ConnectionRuleContext, cell: Ce
 
 export const elementConnectionIssues = (context: ConnectionRuleContext, cell: Cell): ValidationIssue[] => {
   if (!elementTypeOf(cell) || !cell.isVertex() || !cell.isConnectable() || (cell as any).cellRole === 'feedback') return []
-  const errors = limitIssues(context, cell, undefined, true)
+  const minimum = !context.ignoreIncomplete
+  const errors = limitIssues(context, cell, undefined, minimum)
   for (const relation of effectiveRelations(context.config).filter((r) => r.state === 'allowed')) {
     for (const [scope, type, bounds] of [['source', relation.sourceType, relation.refinement.cardinality], ['target', relation.targetType, relation.refinement.targetCardinality]] as const) {
       if (!bounds || type !== elementTypeOf(cell)) continue
       // The ignored edge is detached; it cannot remove a real connection from the count.
       const count = countRelation(context, relation, cell, scope, {} as Cell)
-      if (outside(count, bounds, true)) errors.push(relationIssue(context, relation, cell, scope, bounds, count))
+      if (outside(count, bounds, minimum)) errors.push(relationIssue(context, relation, cell, scope, bounds, count))
     }
     // Pair minima apply to existing pairs, not to every possible pair of instances.
     if (relation.refinement.pairCardinality && elementTypeOf(cell) === relation.sourceType) {
@@ -326,7 +329,7 @@ export const elementConnectionIssues = (context: ConnectionRuleContext, cell: Ce
       }))
       for (const neighbor of neighbors) {
         const count = countRelation(context, relation, cell, 'pair', {} as Cell, neighbor)
-        if (outside(count, relation.refinement.pairCardinality, true)) errors.push(relationIssue(context, relation, cell, 'pair', relation.refinement.pairCardinality, count, neighbor))
+        if (outside(count, relation.refinement.pairCardinality, minimum)) errors.push(relationIssue(context, relation, cell, 'pair', relation.refinement.pairCardinality, count, neighbor))
       }
     }
   }

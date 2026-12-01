@@ -53,3 +53,4 @@ spec:
     - {name: graph-matching, port: 30085, targetPort: graph-matching, nodePort: 30085}
     - {name: analytical, port: 30086, targetPort: analytical, nodePort: 30086}
     - {name: feedback, port: 30087, targetPort: feedback, nodePort: 30087}
+    - {name: pirate, port: 30088, targetPort: pirate, nodePort: 30088}

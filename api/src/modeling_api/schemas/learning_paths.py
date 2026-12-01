@@ -13,6 +13,7 @@ from modeling_api.schemas.common import (
     TaskVersionReference,
 )
 from modeling_api.schemas.challenges import ChallengeConfig, ChallengeAttempt
+from modeling_api.schemas.guides import GuideContext
 
 
 class UnlockCondition(ApiSchema):
@@ -413,6 +414,7 @@ class PathModelContext(ApiSchema):
     coins: int = Field(default=0, ge=0)
     title: Name
     task_version: TaskVersionReference
+    guide: GuideContext | None = None
     started_at: datetime
     completed_at: datetime | None = None
     challenge: ChallengeAttempt | None = None

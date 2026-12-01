@@ -109,6 +109,13 @@
             <!-- Graph Settings Component -->
             <GraphSettings @update:grid-size="updateGridSize" @update:tolerance="updateTolerance" @update:snap-to-grid="updateSnapToGrid" @update:use-grid-for-panning="updateUseGridForPanning" />
 
+            <div v-if="$slots['canvas-bottom']" class="canvas-bottom">
+              <slot name="canvas-bottom" />
+            </div>
+          </div>
+
+          <div v-if="$slots['canvas-footer']" class="canvas-footer">
+            <slot name="canvas-footer" />
           </div>
 
           <CanvasWindowHost ref="canvasWindowHost" :graph-container="graphContainer ?? null" :windows="props.canvasWindows" @window-removed="onWindowRemoved">
@@ -530,6 +537,7 @@ const props = withDefaults(
     autonomyMode?: AutonomyMode
     connectionPreviewAllowed?: boolean
     lockAutonomyMode?: boolean
+    ignoreIncomplete?: boolean
     taskActive?: boolean
     taskEdit?: TaskEditDocument | null
     taskEditSyncState?: TaskEditSyncState
@@ -564,6 +572,7 @@ const props = withDefaults(
     autonomyMode: 'free',
     connectionPreviewAllowed: false,
     lockAutonomyMode: false,
+    ignoreIncomplete: false,
     taskActive: false,
     taskEdit: null,
     taskEditSyncState: 'synced',
@@ -664,8 +673,16 @@ const helpMouseListener: MouseListenerSet = {
   },
   mouseMove() {}, mouseUp() {}
 }
+const applyCellPermissions = (target: Graph) => {
+  target.setCellsEditable(props.allowEdit)
+  target.setCellsMovable(props.allowEdit)
+  target.setCellsResizable(props.allowEdit)
+  target.setCellsDeletable(props.allowEdit)
+  target.setCellsCloneable(props.allowEdit)
+}
 watch([() => props.helpSelectionMode, () => props.allowEdit], () => {
   graph.value?.setEnabled(props.allowEdit && !props.helpSelectionMode)
+  if (graph.value) applyCellPermissions(graph.value)
   if (props.helpSelectionMode) graph.value?.clearSelection()
   refreshHelpHighlights()
 })
@@ -755,7 +772,7 @@ const rebuildValidationRules = (rules?: DiagramSyntax[]) => {
     }
   }
   acyclic = languages.flatMap((language) => buildAcyclicFromSyntax(language.syntax, { elementTypes: language.elements.map((element) => element.type), connectionTypes: language.connections.map((connection) => connection.type) }))
-  const validationRules = buildValidationRulesForLanguages(languages)
+  const validationRules = buildValidationRulesForLanguages(languages, props.ignoreIncomplete)
   diagramValidator.addRules(validationRules)
   applyValidationRulesToGraph()
 }
@@ -1137,6 +1154,8 @@ watch(
   }
 )
 
+watch(() => props.ignoreIncomplete, () => rebuildValidationRules(props.languageSyntax))
+
 watch(activeLayerView, () => {
   applyLayerVisibility()
 })
@@ -1204,12 +1223,8 @@ const initGraph = () => {
   graph.value.addMouseListener(helpMouseListener)
   graph.value.setConnectable(true)
   graph.value.setConnectableEdges(true)
-  graph.value.setCellsEditable(props.allowEdit)
   graph.value.setEnterStopsCellEditing(true)
-  graph.value.setCellsMovable(props.allowEdit)
-  graph.value.setCellsResizable(props.allowEdit)
-  graph.value.setCellsDeletable(props.allowEdit)
-  graph.value.setCellsCloneable(props.allowEdit)
+  applyCellPermissions(graph.value)
   graph.value.setAllowNegativeCoordinates(false)
   graph.value.setHtmlLabels(true)
   protectHtmlLabels(graph.value)
@@ -1667,6 +1682,22 @@ defineExpose({
   right: 5px;
   z-index: 10;
   max-width: calc(100% - 20px);
+}
+
+/* Grows upward beside the zoom and settings buttons; only its content takes pointer events. */
+.canvas-bottom {
+  position: absolute;
+  inset: 8px 72px 8px 168px;
+  z-index: 11;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.canvas-footer {
+  flex-shrink: 0;
+  min-width: 0;
 }
 
 .canvas-diagram-warnings {

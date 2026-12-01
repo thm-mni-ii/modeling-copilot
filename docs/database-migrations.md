@@ -378,6 +378,16 @@ questionnaire). It overwrites only `title`, in the questionnaire, its existing
 releases and the entry station. IDs, definitions, versions, revisions, timestamps and answers stay
 unchanged and no release is published. Titles changed by an admin are kept.
 
+## Guided EPK introduction (V26)
+
+Migration `26_epk_treasure_hunt` follows `25_survey_titles`. It publishes the
+private task “Schatzsuche - EPK” with the pirate's guided steps and inserts the
+station “Schatzsuche: Die Elemente der EPK” before “Urlaubsantrag” in the EPK
+learning path, raising the path's revision by one. If that station is no longer
+listed, the new one follows the first station; a missing path or EPK release is
+skipped. Runs, models and the other stations stay unchanged: learners who already
+opened a later station keep it, everyone else completes the introduction first.
+
 ## Preview
 
 Migration `18_game_development` renames the shared graphical modeling

@@ -3,7 +3,7 @@
 set -eu
 cd /workspace
 node=desktop-control-plane
-services="workflow-data workflow-graph-parser workflow-model-label-extraction workflow-synonym-matching workflow-one-to-one-matching workflow-analytical-feedback workflow-feedback-generation"
+services="workflow-data workflow-graph-parser workflow-model-label-extraction workflow-synonym-matching workflow-one-to-one-matching workflow-analytical-feedback workflow-feedback-generation workflow-pirate-feedback"
 kube() {
   docker exec "$node" kubectl --kubeconfig /etc/kubernetes/admin.conf "$@"
 }
@@ -16,8 +16,8 @@ for service in $services; do
   folder=${folder%:*}
   key=$(printf '%s' "$image" | tr '/:' '__')
   fingerprint=$(find "dagu/workflow-services/$folder" -type f ! -path '*/__pycache__/*' ! -name '*.pyc' -print | sort | xargs sha256sum; sha256sum dagu/workflow-services/*.py; cat "dagu/workflow-services/$folder/Dockerfile")
-  # Feedback also copies the shared analytical contract into its image.
-  if [ "$folder" = feedback-generation ]; then
+  # Both feedback services also copy the shared analytical contract into their images.
+  if [ "$folder" = feedback-generation ] || [ "$folder" = pirate-feedback ]; then
     fingerprint="$fingerprint $(sha256sum dagu/workflow-services/analytical-feedback/src/analysis_contract.py)"
   fi
   fingerprint=$(printf '%s' "$fingerprint" | sha256sum | cut -d ' ' -f 1)
@@ -49,7 +49,7 @@ docker exec -i "$node" kubectl --kubeconfig /etc/kubernetes/admin.conf apply -f 
 for image in $changed; do
   kube -n workflow-runtime rollout restart "deployment/${image%:*}"
 done
-for deployment in workflow-data graph-parser model-label-extraction synonym-matching one-to-one-graph-matching analytical-feedback feedback-generation; do
+for deployment in workflow-data graph-parser model-label-extraction synonym-matching one-to-one-graph-matching analytical-feedback feedback-generation pirate-feedback; do
   kube -n workflow-runtime rollout status "deployment/$deployment" --timeout=180s
 done
 for image in $images; do
