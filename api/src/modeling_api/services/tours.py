@@ -16,7 +16,7 @@ class Tour:
     steps: tuple[tuple[str, str], ...]  # ordered (step id, English title)
 
 
-# Step order and ids must match the steps in web/src/tours/learningPath.ts.
+# Step order and ids must match the steps in web/src/tours/learningPath.ts and tasks.ts.
 TOURS = {
     tour.id: tour
     for tour in (
@@ -37,6 +37,51 @@ TOURS = {
             ("choose-action", "Choose automatic check"),
             ("start-check", "Start the check"),
             ("choose-source", "Choose the help source"),
+        )),
+        Tour("tasks-overview", "Tasks: overview", 1, (
+            ("welcome", "Welcome"),
+            ("sidebar", "Task list"),
+            ("views", "Views"),
+            ("owners", "Owner colors"),
+            ("editor", "Task editor"),
+            ("new-task", "New task"),
+            ("learn-more", "Hint dots and tour plan"),
+        )),
+        Tour("tasks-static", "Tasks: first static task", 1, (
+            ("new", "Click New task"),
+            ("name", "Name and create"),
+            ("language", "Choose a language"),
+            ("solution", "Sample solution"),
+            ("write", "Write the text"),
+            ("format", "Format the text"),
+            ("link", "Link text to the model"),
+            ("save", "Save a checkpoint"),
+            ("release", "Release and publish"),
+        )),
+        Tour("tasks-guided", "Tasks: first guided task", 1, (
+            ("new", "Click New task"),
+            ("name", "Name and create"),
+            ("language", "Choose a language"),
+            ("open", "Open guided steps"),
+            ("add-step", "Add the first step"),
+            ("look-around", "Look around"),
+            ("bubble", "Write the speech bubble"),
+            ("draw", "Draw the expected model"),
+            ("second-step", "Add a second step"),
+            ("second-draw", "Extend the model"),
+            ("save", "Save a checkpoint"),
+            ("back", "Back to the task"),
+        )),
+        Tour("tasks-guided-advanced", "Tasks: guided steps in depth", 1, (
+            ("manage", "Manage steps"),
+            ("texts", "Bubble, hint and praise"),
+            ("tone", "Kind of message"),
+            ("continue", "When learners continue"),
+            ("expected", "Expected drawing"),
+            ("syntax", "Syntax check"),
+            ("canvas", "Canvas and later steps"),
+            ("preview", "Pirate preview"),
+            ("keep", "Save and release"),
         )),
     )
 }

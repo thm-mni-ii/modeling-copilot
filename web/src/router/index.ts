@@ -109,7 +109,7 @@ const router = createRouter({
       component: () => import('../views/ViewSurveys.vue')
     },
     {
-      path: '/tasks',
+      path: '/tasks/:section(collections|favorites|archive)?/:entryId?',
       name: 'Tasks',
       component: () => import('../views/ViewTaskEditor.vue')
     },

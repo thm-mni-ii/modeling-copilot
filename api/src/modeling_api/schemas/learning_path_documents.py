@@ -7,6 +7,7 @@ from pydantic import Field
 
 from modeling_api.schemas.common import ApiSchema, Name
 from modeling_api.schemas.challenges import ChallengeConfig
+from modeling_api.schemas.guides import GuideStepId, GuideStepState
 from modeling_api.schemas.learning_paths import UnlockRule, PulseSurveyConfig, HelpRequestConfig, CategoryMinimum, ScoreScope, TaskHelpFeedbackConfig
 
 
@@ -77,6 +78,7 @@ class LearningPathStepState(ApiSchema):
     after_survey: str | None = None
     active_seconds: int = Field(default=0, ge=0)
     pulse_last_poll_at: datetime | None = None
+    guide: dict[GuideStepId, GuideStepState] | None = None
 
 
 class LearningPathRunFields(ApiSchema):

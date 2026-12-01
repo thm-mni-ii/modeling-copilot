@@ -2,11 +2,23 @@ import type { AxiosResponse } from 'axios'
 import httpClient from '@/services/api/httpClient'
 import type { ApiId, ApiPage } from '@/services/api/types/common'
 import type { ModelVersion } from '@/services/api/types/model'
-import type { CreateTask, CreateTaskVersion, Task, TaskVersion, TaskVersionInfo, TaskVisibility, UpdateTask } from '@/services/api/types/task'
+import type { GuideCheck } from '@/services/learningPaths'
+import type { CreateTask, CreateTaskVersion, StartDraftGuideCheck, Task, TaskVersion, TaskVersionInfo, TaskVisibility, UpdateTask } from '@/services/api/types/task'
 
 class TaskService {
   list(skip = 0, limit = 20, options: { q?: string; archived?: boolean; mine?: boolean; visibility?: TaskVisibility } = {}): Promise<AxiosResponse<ApiPage<Task>>> {
     return httpClient.get('/v1/tasks', { params: { skip, limit, ...options } })
+  }
+
+  async listAll(options: { archived?: boolean; visibility?: TaskVisibility } = {}): Promise<Task[]> {
+    const items: Task[] = []
+    let total = 0
+    do {
+      const page = (await this.list(items.length, 100, options)).data
+      items.push(...page.items)
+      total = page.items.length ? page.total : 0
+    } while (items.length < total)
+    return items
   }
 
   get(taskId: ApiId): Promise<AxiosResponse<Task>> {
@@ -31,6 +43,14 @@ class TaskService {
 
   createVersion(taskId: ApiId, version: CreateTaskVersion): Promise<AxiosResponse<TaskVersion>> {
     return httpClient.post(`/v1/tasks/${taskId}/versions`, version)
+  }
+
+  startGuideCheck(taskId: ApiId, check: StartDraftGuideCheck): Promise<AxiosResponse<GuideCheck>> {
+    return httpClient.post(`/v1/tasks/${taskId}/guide-checks`, check)
+  }
+
+  guideCheck(taskId: ApiId, checkId: string): Promise<AxiosResponse<GuideCheck>> {
+    return httpClient.get(`/v1/tasks/${taskId}/guide-checks/${checkId}`)
   }
 
   getSampleSolution(taskId: ApiId, versionId: ApiId, modelId: ApiId, modelVersionId: ApiId): Promise<AxiosResponse<ModelVersion>> {

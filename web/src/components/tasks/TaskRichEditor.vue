@@ -1,5 +1,5 @@
 <template>
-  <div class="task-rich-editor">
+  <div class="task-rich-editor" :class="{ 'task-rich-editor--compact': props.compact }">
     <!-- Toolbar -->
     <div v-if="editor && !props.readonly" class="editor-toolbar">
       <!-- Undo / Redo -->
@@ -15,7 +15,7 @@
       <v-divider vertical class="mx-1" />
 
       <!-- Text styles and headings -->
-      <v-btn-group size="x-small" density="compact" variant="outlined" class="mr-1">
+      <v-btn-group v-if="!props.compact" size="x-small" density="compact" variant="outlined" class="mr-1">
         <v-btn :color="editor.isActive('heading', { level: 1 }) ? 'primary' : undefined" title="Heading 1" @click="editor.chain().focus().toggleHeading({ level: 1 }).run()">
           <v-icon>mdi-format-header-1</v-icon>
         </v-btn>
@@ -30,7 +30,7 @@
         </v-btn>
       </v-btn-group>
 
-      <v-divider vertical class="mx-1" />
+      <v-divider v-if="!props.compact" vertical class="mx-1" />
 
       <!-- Inline formatting -->
       <v-btn-group size="x-small" density="compact" variant="outlined" class="mr-1">
@@ -54,10 +54,10 @@
 
       <TaskColorPicker class="mr-1" title="Highlight color" icon="mdi-marker" :colors="TASK_HIGHLIGHT_COLORS" :indicator-color="activeHighlightColor ?? '#e0e0e0'" allow-reset reset-title="Remove highlight" @select="applyHighlight" @reset="editor.chain().focus().unsetHighlight().run()" />
 
-      <v-divider vertical class="mx-1" />
+      <v-divider v-if="!props.compact" vertical class="mx-1" />
 
       <!-- Alignment -->
-      <v-btn-group size="x-small" density="compact" variant="outlined" class="mr-1">
+      <v-btn-group v-if="!props.compact" size="x-small" density="compact" variant="outlined" class="mr-1">
         <v-btn :color="editor.isActive({ textAlign: 'left' }) ? 'primary' : undefined" title="Align left" @click="editor.chain().focus().setTextAlign('left').run()">
           <v-icon>mdi-format-align-left</v-icon>
         </v-btn>
@@ -84,10 +84,10 @@
         </v-btn>
       </v-btn-group>
 
-      <v-divider vertical class="mx-1" />
+      <v-divider v-if="!props.compact" vertical class="mx-1" />
 
       <!-- Code, quote, and separator -->
-      <v-btn-group size="x-small" density="compact" variant="outlined">
+      <v-btn-group v-if="!props.compact" size="x-small" density="compact" variant="outlined">
         <v-btn :color="editor.isActive('code') ? 'primary' : undefined" title="Code (Inline)" @click="editor.chain().focus().toggleCode().run()">
           <v-icon>mdi-code-tags</v-icon>
         </v-btn>
@@ -156,12 +156,15 @@ const props = withDefaults(
     modelValue: string
     placeholder?: string
     readonly?: boolean
+    /** For short texts in narrow panels. */
+    compact?: boolean
     elementOptions?: TaskElementOption[]
     connectionOptions?: TaskConnectionOption[]
   }>(),
   {
     placeholder: 'Enter task text here…',
     readonly: false,
+    compact: false,
     elementOptions: () => [],
     connectionOptions: () => []
   }
@@ -320,6 +323,7 @@ const applyTextColor = (color: string) => {
 const applyHighlight = (color: string) => {
   editor.value?.chain().focus().setHighlight({ color }).run()
 }
+defineExpose({ focus: () => editor.value?.commands.focus() })
 </script>
 
 <style scoped>
@@ -360,6 +364,10 @@ const applyHighlight = (color: string) => {
   font-size: 14px;
   line-height: 1.6;
   color: #212121;
+}
+
+.task-rich-editor--compact .editor-body :deep(.ProseMirror) {
+  min-height: 112px;
 }
 
 .editor-body :deep(.ProseMirror p.is-editor-empty:first-child::before) {

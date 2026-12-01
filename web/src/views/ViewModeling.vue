@@ -35,7 +35,8 @@
       :connection-groups="connectionGroups"
       :connection-preferences="workspace.preferences"
       :language-syntax="syntax"
-      :autonomy-mode="workspace.taskVersion?.data.autonomyMode ?? sharedTaskSettings?.autonomyMode ?? 'free'"
+      :autonomy-mode="guideActive && guide.step.value ? guide.step.value.validation.mode : workspace.taskVersion?.data.autonomyMode ?? sharedTaskSettings?.autonomyMode ?? 'free'"
+      :ignore-incomplete="guideActive && !guide.step.value?.validation.reportIncomplete"
       :lock-autonomy-mode="Boolean(workspace.taskVersion || sharedTaskSettings)"
       :connection-preview-allowed="workspace.taskVersion?.data.connectionPreviewAllowed ?? sharedTaskSettings?.connectionPreviewAllowed ?? false"
       :canvas-windows="taskWindows"
@@ -52,7 +53,7 @@
       @focus-task-edit="focusTaskEdit"
     >
       <template v-if="stepRun" #sidebar-top>
-        <LearningJourneyDock v-show="!currentHelp" v-model:completion-dialog="completionDialog" :coins="stepRun.coins ?? 0" :completed="Boolean(stepRun.completedAt)" :complete-disabled="loading || Boolean(activeSurvey) || stepRun.removed" :busy="pathBusy || helpBusy" :evaluation-required="stepRun.minimumScorePercent != null" :feature-tour-enabled="helpEnabled" :feedback-available="Boolean(workspace.taskVersion?.evaluationAvailable)" :help-request="currentHelp" :help-question="currentHelpQuestion" :help-answer="currentHelpAnswer" :help-usage="stepRun.helpUsage" @leave="returnToPath(false)" @complete="returnToPath(true)">
+        <LearningJourneyDock v-show="!currentHelp" v-model:completion-dialog="completionDialog" :coins="stepRun.coins ?? 0" :completed="Boolean(stepRun.completedAt)" :complete-disabled="loading || Boolean(activeSurvey) || stepRun.removed || stepRun.guide?.completed === false" :busy="pathBusy || helpBusy" :evaluation-required="stepRun.minimumScorePercent != null" :feature-tour-enabled="helpEnabled" :feedback-available="Boolean(workspace.taskVersion?.evaluationAvailable)" :help-request="currentHelp" :help-question="currentHelpQuestion" :help-answer="currentHelpAnswer" :help-usage="stepRun.helpUsage" @leave="returnToPath(false)" @complete="returnToPath(true)">
           <template #pulse
             ><PulseSurveyPirate
               v-if="stepRun && pulseEnabled"
@@ -78,7 +79,7 @@
         <LearningPathHelp :busy="helpBusy" :highlight="helpHighlight" :disabled="helpActive || pathBusy || workspace.syncState === 'saving' || recoveryDialog" @request="requestHelp" />
       </template>
       <template #canvas-top>
-        <div v-if="workspace.diagramTask" class="task-area">
+        <div v-if="workspace.diagramTask && !guideActive" class="task-area">
           <TaskTopBar
             :task="workspace.diagramTask"
             :window-open="taskWindowOpen"
@@ -100,7 +101,10 @@
           />
         </div>
         <!-- Modell eines Raums: die mitgeteilte Aufgabe, sofern der Host eine geteilt hat. -->
-        <SharedTask v-else-if="linkedWorkpieceId" :key="linkedWorkpieceId" :workpiece-id="linkedWorkpieceId" :element-options="taskElementOptions" :connection-options="taskConnectionOptions" :window-open="taskWindowOpen" class="task-area" @pop-out="taskWindowOpen = true" @select-connection="selectTaskConnection" @select-task-edits="selectTaskEdits" @start-evaluation="startEvaluation('service')" />
+        <SharedTask v-else-if="linkedWorkpieceId && !guideActive" :key="linkedWorkpieceId" :workpiece-id="linkedWorkpieceId" :element-options="taskElementOptions" :connection-options="taskConnectionOptions" :window-open="taskWindowOpen" class="task-area" @pop-out="taskWindowOpen = true" @select-connection="selectTaskConnection" @select-task-edits="selectTaskEdits" @start-evaluation="startEvaluation('service')" />
+      </template>
+      <template v-if="guideActive" #[guideSlot]>
+        <PirateGuide v-model:placement="guidePlacement" :guide="guide" :completing="pathBusy" @finished="returnToPath(true)" />
       </template>
       <template #window-content="{ definition }">
         <TaskEditEditor v-if="definition.role === 'task' && workspace.diagramTask" :key="workspace.taskReference?.versionId" :base-html="workspace.taskVersion?.data.contentHtml ?? ''" :base-document="workspace.taskVersion?.data.contentDocument" :model-value="workspace.taskEdit?.document ?? null" mode="edit" :element-options="taskElementOptions" :connection-options="taskConnectionOptions" class="canvas-task-window-content" @select-connection="selectTaskConnection" @select-edits="selectTaskEdits" @update:model-value="workspace.updateTaskEditDocument" />
@@ -128,6 +132,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { useLocalStorage } from '@vueuse/core'
 import type { GraphDataModel } from '@maxgraph/core'
 import DrawingCanvas from '@/components/modeling/canvas/DrawingCanvas.vue'
 import ModelSnapshotPreview from '@/components/modeling/versions/ModelSnapshotPreview.vue'
@@ -153,6 +158,8 @@ import LearningJourneyDock from '@/components/learningPaths/LearningJourneyDock.
 import PulseSurveyPirate from '@/components/learningPaths/PulseSurveyPirate.vue'
 import LearningPathHelp from '@/components/learningPaths/LearningPathHelp.vue'
 import HelpRequestFlow from '@/components/learningPaths/HelpRequestFlow.vue'
+import PirateGuide from '@/components/learningPaths/PirateGuide.vue'
+import { usePirateGuide } from '@/composables/usePirateGuide'
 import { usePulseSurvey } from '@/composables/usePulseSurvey'
 import { useModelActivity } from '@/composables/useModelActivity'
 import { provideModelFileContext } from '@/composables/useModelFileContext'
@@ -273,8 +280,13 @@ const activeSurvey = computed(() => {
   if (path.beforeSurvey && !path.beforeSurvey.completed) return path.beforeSurvey
   return path.completionRequested && path.afterSurvey && !path.afterSurvey.completed ? path.afterSurvey : null
 })
-const pulseEnabled = computed(() => Boolean(!currentHelp.value && stepRun.value && !stepRun.value.removed && !stepRun.value.completedAt && !stepRun.value.completionRequested && !activeSurvey.value && !loading.value && !pathLoadFailed.value && !recoveryDialog.value))
-const helpEnabled = computed(() => Boolean(stepRun.value?.helpRequests?.enabled && !stepRun.value.removed && !stepRun.value.completedAt && !stepRun.value.completionRequested && !activeSurvey.value && !loading.value && !pathLoadFailed.value))
+const guideActive = computed(() => Boolean(stepRun.value?.guide && !stepRun.value.removed && !stepRun.value.completedAt && !stepRun.value.completionRequested && !activeSurvey.value && !loading.value && !pathLoadFailed.value && !recoveryDialog.value))
+const guide = usePirateGuide(stepRun, guideActive, computed(() => String(workspace.data.xml ?? '')))
+// Both placements stay selectable until the usability test decides between them.
+const guidePlacement = useLocalStorage<'float' | 'footer'>('pirate-guide-placement', 'float')
+const guideSlot = computed(() => guidePlacement.value === 'footer' ? 'canvas-footer' : 'canvas-bottom')
+const pulseEnabled = computed(() => Boolean(!guideActive.value && !currentHelp.value && stepRun.value && !stepRun.value.removed && !stepRun.value.completedAt && !stepRun.value.completionRequested && !activeSurvey.value && !loading.value && !pathLoadFailed.value && !recoveryDialog.value))
+const helpEnabled = computed(() => Boolean(!guideActive.value && stepRun.value?.helpRequests?.enabled && !stepRun.value.removed && !stepRun.value.completedAt && !stepRun.value.completionRequested && !activeSurvey.value && !loading.value && !pathLoadFailed.value))
 const pulse = usePulseSurvey(
   computed(() => stepRun.value?.runId),
   computed(() => stepRun.value?.stepId),
@@ -650,7 +662,7 @@ const refreshPathContext = async () => {
 watch(
   [loading, stepRun, activeSurvey, helpActive, helpBusy, pathBusy, recoveryDialog, pathLoadFailed],
   () => {
-    if (!pendingCompletion.value || loading.value || !stepRun.value || stepRun.value.removed || stepRun.value.completedAt || activeSurvey.value || helpActive.value || helpBusy.value || pathBusy.value || recoveryDialog.value || pathLoadFailed.value) return
+    if (!pendingCompletion.value || loading.value || !stepRun.value || stepRun.value.guide?.completed === false || stepRun.value.removed || stepRun.value.completedAt || activeSurvey.value || helpActive.value || helpBusy.value || pathBusy.value || recoveryDialog.value || pathLoadFailed.value) return
     pendingCompletion.value = false
     if (stepRun.value.minimumScorePercent != null) void returnToPath(true)
     else completionDialog.value = true

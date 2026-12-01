@@ -24,6 +24,7 @@ from modeling_api.routes import (
     models,
     server_time,
     share,
+    task_collections,
     tasks,
     submissions,
     synonym_glossary,
@@ -82,6 +83,7 @@ api = APIRouter(
 )
 api.include_router(languages.router)
 api.include_router(tasks.router)
+api.include_router(task_collections.router)
 api.include_router(learning_paths.router)
 api.include_router(analytics.router)
 api.include_router(tours.router)
