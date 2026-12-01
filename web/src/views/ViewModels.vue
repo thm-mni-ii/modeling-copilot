@@ -5,7 +5,7 @@
         <h1 class="text-h4">My Models</h1>
         <p class="text-medium-emphasis mb-0">Models, checkpoints, and releases.</p>
       </div>
-      <v-spacer /><v-btn variant="tonal" prepend-icon="mdi-clipboard-text-outline" @click="openTaskSelection">From task</v-btn><v-btn color="primary" prepend-icon="mdi-plus" :loading="creating" @click="createModel">New Model</v-btn>
+      <v-spacer /><v-btn variant="tonal" prepend-icon="mdi-clipboard-text-outline" @click="taskDialog = true">From task</v-btn><v-btn color="primary" prepend-icon="mdi-plus" :loading="creating" @click="createModel">New Model</v-btn>
     </div>
     <v-tabs v-model="viewTab" class="mb-3"><v-tab value="free">My Models</v-tab><v-tab value="tasks">Tasks</v-tab><v-tab value="groups">Group Models</v-tab><v-tab value="archive">Archive</v-tab></v-tabs>
     <GroupModels v-if="viewTab === 'groups'" />
@@ -40,17 +40,7 @@
         ><v-card-text><ModelSnapshotPreview :data="previewData" :height="600" /><v-expansion-panels v-if="previewTaskEdit && previewTaskHtml" class="mt-3" variant="accordion"><v-expansion-panel title="Edits in this model state"><v-expansion-panel-text><TaskEditEditor :base-html="previewTaskHtml" :model-value="previewTaskEdit.document" mode="read" class="preview-task-edits" /></v-expansion-panel-text></v-expansion-panel></v-expansion-panels></v-card-text><v-card-actions><v-spacer /><v-btn @click="previewDialog = false">Close</v-btn></v-card-actions></v-card
       ></v-dialog
     >
-    <v-dialog v-model="taskDialog" max-width="620">
-      <v-card>
-        <v-card-title>Create model from task</v-card-title>
-        <v-card-text>
-          <v-select v-model="selectedTaskId" :items="taskOptions" label="Task" :loading="loadingTasks" variant="outlined" @update:model-value="loadTaskVersions" />
-          <v-select v-model="selectedTaskVersionId" :items="taskVersionOptions" label="Task release" :disabled="!selectedTaskId" variant="outlined" />
-          <v-text-field v-model="taskModelName" label="Model name" variant="outlined" />
-        </v-card-text>
-        <v-card-actions><v-spacer /><v-btn @click="taskDialog = false">Cancel</v-btn><v-btn color="primary" :loading="creating" :disabled="!selectedTaskId || !selectedTaskVersionId || !taskModelName.trim()" @click="createTaskModel">Create model</v-btn></v-card-actions>
-      </v-card>
-    </v-dialog>
+    <CreateModelFromTaskDialog v-model="taskDialog" />
   </v-container>
 </template>
 
@@ -60,15 +50,14 @@ import { useRouter } from 'vue-router'
 import ModelSnapshotPreview from '@/components/modeling/versions/ModelSnapshotPreview.vue'
 import ModelSnapshotList from '@/components/modeling/versions/ModelSnapshotList.vue'
 import TaskEditEditor from '@/components/tasks/TaskEditEditor.vue'
+import CreateModelFromTaskDialog from '@/components/tasks/CreateModelFromTaskDialog.vue'
 import GroupModels from '@/collab/groups/GroupModels.vue'
 import modelService from '@/services/model/model.service'
 import taskService from '@/services/task/task.service'
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
 import type { JsonObject } from '@/services/api/types/common'
 import type { Model, ModelSortField, ModelVersionInfo, SortOrder, TaskEditDocument } from '@/services/api/types/model'
-import type { Task, TaskVersionInfo } from '@/services/api/types/task'
 import { notifyError } from '@/composables/useNotifications'
-import { releaseVersionLabel } from '@/utils/versions'
 
 interface ModelTableOptions {
   page: number
@@ -101,13 +90,7 @@ const previewIndex = ref(0)
 const previewTaskEdit = ref<TaskEditDocument | null>(null)
 const previewTaskHtml = ref('')
 const taskDialog = ref(false)
-const loadingTasks = ref(false)
-const availableTasks = ref<Task[]>([])
 const taskNames = ref<Record<string, string>>({})
-const selectedTaskId = ref<string | null>(null)
-const selectedTaskVersionId = ref<string | null>(null)
-const selectableTaskVersions = ref<TaskVersionInfo[]>([])
-const taskModelName = ref('')
 const headers = [
   { title: 'Model', key: 'name', sortable: true },
   { title: 'Last updated', key: 'updatedAt', sortable: true },
@@ -118,9 +101,7 @@ const formattedDate = (value: string) => new Intl.DateTimeFormat('en-GB', { date
 const asModel = (item: Model | { raw: Model }) => ('raw' in item ? item.raw : item)
 const previewTitle = computed(() => previewModel.value?.name ?? '')
 const releaseVersions = (modelId: string) => (versions.value[modelId] ?? []).filter((entry) => entry.kind === 'release')
-const taskOptions = computed(() => availableTasks.value.filter((task) => task.visibility === 'published' && task.latestReleaseId).map((task) => ({ title: task.name, value: task.id })))
-const taskVersionOptions = computed(() => selectableTaskVersions.value.map((version) => ({ title: releaseVersionLabel(version), value: version.id })))
-const taskName = (model: Model) => (model.taskVersion ? taskNames.value[model.taskVersion.taskId] ?? availableTasks.value.find((task) => task.id === model.taskVersion?.taskId)?.name ?? 'Task' : '—')
+const taskName = (model: Model) => (model.taskVersion ? taskNames.value[model.taskVersion.taskId] ?? 'Task' : '—')
 
 const loadModels = async (options?: ModelTableOptions) => {
   if (options) {
@@ -185,41 +166,6 @@ const createModel = async () => {
     creating.value = false
   }
 }
-const openTaskSelection = async () => {
-  taskDialog.value = true
-  loadingTasks.value = true
-  try {
-    availableTasks.value = (await taskService.list(0, 100, { visibility: 'published' })).data.items
-  } catch {
-    notifyError('Tasks could not be loaded.')
-  } finally {
-    loadingTasks.value = false
-  }
-}
-const loadTaskVersions = async (taskId: string | null) => {
-  selectedTaskVersionId.value = null
-  selectableTaskVersions.value = []
-  if (!taskId) return
-  selectableTaskVersions.value = (await taskService.listVersions(taskId, 0, 100)).data.items.filter((version) => version.kind === 'release')
-  const task = availableTasks.value.find((item) => item.id === taskId)
-  selectedTaskVersionId.value = task?.latestReleaseId ?? selectableTaskVersions.value[0]?.id ?? null
-  taskModelName.value = task ? `${task.name} – Solution` : 'Untitled model'
-}
-const createTaskModel = async () => {
-  if (!selectedTaskId.value || !selectedTaskVersionId.value || !taskModelName.value.trim()) return
-  creating.value = true
-  try {
-    const version = (await taskService.getVersion(selectedTaskId.value, selectedTaskVersionId.value)).data
-    await workspace.startNew(taskModelName.value.trim(), version.workspaceLanguages, { taskId: selectedTaskId.value, versionId: selectedTaskVersionId.value })
-    await workspace.save()
-    taskDialog.value = false
-    await router.push(`/modeling/${workspace.model!.id}`)
-  } catch {
-    notifyError('The task model could not be created.')
-  } finally {
-    creating.value = false
-  }
-}
 const openModel = (id: string) => router.push(`/modeling/${id}`)
 const setArchived = async (item: Model, archived: boolean) => {
   try {
@@ -280,8 +226,5 @@ watch(viewTab, (tab) => {
 })
 onMounted(() => {
   void loadModels()
-  void taskService.list(0, 100).then((response) => {
-    availableTasks.value = response.data.items
-  }).catch(() => undefined)
 })
 </script>

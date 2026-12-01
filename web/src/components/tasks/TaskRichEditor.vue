@@ -323,6 +323,7 @@ const applyTextColor = (color: string) => {
 const applyHighlight = (color: string) => {
   editor.value?.chain().focus().setHighlight({ color }).run()
 }
+defineExpose({ focus: () => editor.value?.commands.focus() })
 </script>
 
 <style scoped>

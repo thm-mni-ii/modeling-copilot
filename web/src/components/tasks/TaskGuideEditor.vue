@@ -171,7 +171,7 @@ import type { TaskVersionContent } from '@/services/api/types/task'
 import type { PackagedLanguage } from '@/utils/modelPackage'
 import { applyCanvas, EMPTY_REFERENCE, guideBlockers, guideElements, newStep, plainText, pruned, shownCells, stepChanges, stepProblems, stepXml, withAnyLabel } from '@/utils/taskGuide'
 
-const props = defineProps<{ guide: TaskGuide | null; languages: PackagedLanguage[]; taskId: string; content: TaskVersionContent; taskName: string; saving: boolean; canSave: boolean; canRelease: boolean }>()
+const props = defineProps<{ guide: TaskGuide | null; initialStepId?: string; languages: PackagedLanguage[]; taskId: string; content: TaskVersionContent; taskName: string; saving: boolean; canSave: boolean; canRelease: boolean }>()
 const emit = defineEmits<{ 'update:guide': [guide: TaskGuide | null]; save: []; release: []; close: [] }>()
 
 type TextPart = 'html' | 'hint' | 'success'
@@ -196,7 +196,7 @@ const set = (guide: TaskGuide) => {
   draft.value = guide
   emit('update:guide', guide.steps.length ? guide : null)
 }
-const selectedId = ref(draft.value.steps[0]?.id ?? '')
+const selectedId = ref(props.initialStepId ?? draft.value.steps[0]?.id ?? '')
 const index = computed(() => draft.value.steps.findIndex((row) => row.id === selectedId.value))
 const step = computed<TaskGuideStep | null>(() => draft.value.steps[index.value] ?? null)
 const textPart = ref<TextPart>('html')

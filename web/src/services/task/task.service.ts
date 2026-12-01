@@ -10,6 +10,17 @@ class TaskService {
     return httpClient.get('/v1/tasks', { params: { skip, limit, ...options } })
   }
 
+  async listAll(options: { archived?: boolean; visibility?: TaskVisibility } = {}): Promise<Task[]> {
+    const items: Task[] = []
+    let total = 0
+    do {
+      const page = (await this.list(items.length, 100, options)).data
+      items.push(...page.items)
+      total = page.items.length ? page.total : 0
+    } while (items.length < total)
+    return items
+  }
+
   get(taskId: ApiId): Promise<AxiosResponse<Task>> {
     return httpClient.get(`/v1/tasks/${taskId}`)
   }

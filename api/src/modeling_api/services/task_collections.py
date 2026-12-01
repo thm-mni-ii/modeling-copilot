@@ -1,6 +1,6 @@
-"""Task collections are visible to all administrators and editable only by their creator.
+"""Administrators see all task collections; only the creator can edit one.
 
-System collections have an empty owner ID and are therefore read-only. Favorites are personal.
+Other users see only the published, released and active tasks of a collection. System collections have an empty owner ID and are therefore read-only. Favorites are personal.
 """
 
 from typing import Literal
@@ -10,6 +10,7 @@ from modeling_api.core.auth import User
 from modeling_api.core.errors import ApiError, conflict, not_found
 from modeling_api.db.client import db
 from modeling_api.db.store import Document, get_or_404, insert, sort_stages, to_api
+from modeling_api.services.fbs_users import resolve_names
 
 FavoriteKind = Literal["tasks", "collections"]
 _FAVORITES = {"tasks": (db.task, "taskIds"), "collections": (db.task_collections, "collectionIds")}
@@ -29,10 +30,36 @@ async def _require_owner(collection_id: UUID, user: User) -> Document:
 
 
 async def overview(user: User) -> Document:
-    _require_admin(user)
     cursor = await db.task_collections.aggregate(sort_stages("name", descending=False, identifier_desc=False))
+    collections = [to_api(item) async for item in cursor]
+    if not user.is_admin:
+        return {"collections": await _published_only(collections), "favorites": {}}
     favorites = await db.task_favorites.find_one({"_id": user.id}, {"_id": 0})
-    return {"collections": [to_api(item) async for item in cursor], "favorites": favorites or {}}
+    return {"collections": collections, "favorites": favorites or {}}
+
+
+async def _published_only(collections: list[Document]) -> list[Document]:
+    """Hide unavailable tasks, then collections without a remaining task, and all creators."""
+    referenced = list({task_id for collection in collections for task_id in collection["taskIds"]})
+    available = set(await db.task.distinct("_id", {
+        "_id": {"$in": referenced}, "visibility": "published", "archivedAt": None, "latestReleaseId": {"$ne": None},
+    }))
+    visible = [
+        {**collection, "ownerId": "", "taskIds": [task_id for task_id in collection["taskIds"] if task_id in available]}
+        for collection in collections
+    ]
+    return [collection for collection in visible if collection["taskIds"]]
+
+
+async def owner_names(owner_ids: list[str], user: User, token: str | None) -> dict[str, str]:
+    _require_admin(user)
+    requested = {identifier for identifier in owner_ids if identifier.isdecimal()}
+    if not requested:
+        return {}
+    query = {"ownerId": {"$in": list(requested)}}
+    owners = set(await db.task.distinct("ownerId", query))
+    owners.update(await db.task_collections.distinct("ownerId", query))
+    return await resolve_names(owners & requested, user, token)
 
 
 async def create(name: str, task_ids: list[UUID], user: User) -> Document:

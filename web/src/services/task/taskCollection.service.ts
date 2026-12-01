@@ -8,6 +8,10 @@ class TaskCollectionService {
     return httpClient.get('/v1/task-collections')
   }
 
+  ownerNames(ownerIds: string[]): Promise<AxiosResponse<Record<string, string>>> {
+    return httpClient.post('/v1/task-owners/names', { ownerIds })
+  }
+
   create(name: string, taskIds: ApiId[] = []): Promise<AxiosResponse<TaskCollection>> {
     return httpClient.post('/v1/task-collections', { name, taskIds })
   }

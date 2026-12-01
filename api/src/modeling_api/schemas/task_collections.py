@@ -26,6 +26,10 @@ class TaskCollectionOverview(ApiSchema):
     favorites: TaskFavorites
 
 
+class TaskOwnerLookup(ApiSchema):
+    owner_ids: list[str] = Field(max_length=100)
+
+
 class TaskCollectionName(ApiSchema):
     name: Name
 

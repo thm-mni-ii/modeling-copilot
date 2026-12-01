@@ -4,22 +4,28 @@ from uuid import UUID
 
 from fastapi import APIRouter, Response
 
-from modeling_api.routes.deps import CurrentUser, created_response
+from modeling_api.routes.deps import CurrentBearer, CurrentUser, created_response
 from modeling_api.schemas.task_collections import (
     CreateTaskCollection,
     TaskCollection,
     TaskCollectionName,
     TaskCollectionOrder,
     TaskCollectionOverview,
+    TaskOwnerLookup,
 )
 from modeling_api.services import task_collections as service
 
 router = APIRouter(tags=["Task collections"])
 
 
-@router.get("/task-collections", summary="List task collections and own favorites")
+@router.get("/task-collections", summary="List visible task collections and own favorites")
 async def list_collections(user: CurrentUser) -> TaskCollectionOverview:
     return TaskCollectionOverview.model_validate(await service.overview(user))
+
+
+@router.post("/task-owners/names", summary="Resolve display names for task and collection owners")
+async def task_owner_names(body: TaskOwnerLookup, user: CurrentUser, token: CurrentBearer) -> dict[str, str]:
+    return await service.owner_names(body.owner_ids, user, token)
 
 
 @router.post("/task-collections", status_code=201, summary="Create a task collection")

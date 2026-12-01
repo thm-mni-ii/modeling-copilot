@@ -44,10 +44,10 @@ export const taskTourDefinitions = (context: TaskTourContext): TourDefinition[] 
         description: 'A one-minute look around. Just keep clicking – nothing gets changed.<br><small>Know your way around? Close with ×.</small>',
         nextLabel: 'Show me around →'
       },
-      { id: 'sidebar', element: target('task-sidebar'), title: 'Your task list', description: '<b>All tasks</b>, shared by all administrators.', side: 'right' },
-      { id: 'views', element: target('task-tabs'), title: 'Three views', description: '<b>Collections</b> · <b>All Tasks</b> · <b>Archive</b>', side: 'right' },
-      { id: 'owners', element: target('task-filters'), title: 'Who made it?', description: '<b>Green</b> yours · <b>turquoise</b> colleagues · <b>orange</b> system', side: 'right' },
-      { id: 'editor', element: target('task-editor'), title: 'Task editor', description: 'Your selected task opens <b>here</b>.', side: 'left' },
+      { id: 'sidebar', element: target('task-sidebar'), title: 'Task navigation', description: '<b>All Tasks</b> shows the active tasks shared by administrators.', side: 'right' },
+      { id: 'views', element: target('task-tabs'), title: 'Find the right view', description: 'Use <b>Favorites</b> for quick access, <b>Collections</b> to group tasks and <b>Archive</b> to restore them.', side: 'right' },
+      { id: 'owners', element: target('task-filters'), title: 'Filter by column', description: 'Use the filter next to a column name to narrow the list by owner, visibility or collection.', side: 'bottom' },
+      { id: 'editor', element: target('task-editor'), title: 'Task list and editor', description: 'Choose a task to open it. <b>Back to tasks</b> returns you to this list.', side: 'left' },
       { id: 'new-task', element: target('task-new'), title: 'New task', description: 'Start <b>your own</b> here.', side: 'left' },
       { id: 'learn-more', element: target('task-tour-button'), title: 'Want more?', description: 'Follow the pulsing <b>numbers</b>, lowest first – or open all tours <b>here</b>.', side: 'left' }
     ]),
@@ -57,12 +57,12 @@ export const taskTourDefinitions = (context: TaskTourContext): TourDefinition[] 
       'Create it yourself: name, language, text and links.',
       forward([
         ...createSteps('Library – my first task'),
-        { id: 'solution', element: target('task-setting-solutions'), title: 'Sample solution (optional)', description: 'Pick a <b>released model</b> here. Graph matching then compares each solution with it automatically.<br><small>To get one: model it and create a release.</small>', side: 'bottom' },
+        { id: 'solution', element: target('task-settings-tab'), title: 'Sample solution (optional)', description: 'You can add a <b>released model</b> later in <b>Settings</b> to compare learner models with it.', side: 'bottom' },
         { id: 'write', element: target('task-text'), title: 'Write the task', description: 'Type what participants should model.', side: 'top', done: context.hasText, preset: { label: 'Insert example text', apply: context.fillText } },
         { id: 'format', element: target('task-text'), title: 'Format it', description: '<b>Select text</b> and use the toolbar, e.g. bold or highlight.', side: 'top' },
         { id: 'link', element: target('task-text'), title: 'Link text to the model', description: '<b>Select a word</b> → <b>link button</b> in the toolbar → choose an element or connection → apply.', side: 'top', done: context.hasLink, preset: { label: 'Link example words for me', apply: context.linkExample } },
-        { id: 'save', element: target('task-checkpoint'), title: 'Save your task', description: 'Click <b>Save checkpoint</b>.', side: 'bottom', done: context.saved, auto: true },
-        { id: 'release', element: target('task-release'), title: 'Done – your first task!', description: 'When it is ready: <b>create a release</b> here, then publish it with the lock button.', side: 'bottom' }
+        { id: 'save', element: target('task-checkpoint'), title: 'Save your task', description: 'Click <b>Save changes</b>.', side: 'bottom', done: context.saved, auto: true },
+        { id: 'release', element: target('task-release'), title: 'Done – your first task!', description: 'When it is ready, <b>create a release</b>. To make it visible in the task catalog, choose <b>Publish to task catalog</b> in Settings.', side: 'bottom' }
       ]),
       { options: handsOn, prepare: context.beginNewTask }
     ),

@@ -3,9 +3,16 @@ import { notifyError } from '@/composables/useNotifications'
 import taskCollectionService from '@/services/task/taskCollection.service'
 import type { TaskCollection, TaskFavorites } from '@/services/api/types/task'
 
+export interface TaskMembershipChange {
+  collectionId: string
+  taskId: string
+  included: boolean
+}
+
 export function useTaskCollections() {
   const collections = ref<TaskCollection[]>([])
   const favorites = ref<TaskFavorites>({ taskIds: [], collectionIds: [] })
+  const loadError = ref(false)
 
   let latestLoad = 0
   const load = async () => {
@@ -15,8 +22,9 @@ export function useTaskCollections() {
       if (request !== latestLoad) return
       collections.value = overview.collections
       favorites.value = overview.favorites
+      loadError.value = false
     } catch {
-      notifyError('Task collections could not be loaded.')
+      if (request === latestLoad) loadError.value = true
     }
   }
 
@@ -37,32 +45,53 @@ export function useTaskCollections() {
     const current = kind === 'tasks' ? favorites.value.taskIds : favorites.value.collectionIds
     return change(() => taskCollectionService.setFavorite(kind, id, !current.includes(id)), 'The favorite could not be saved.')
   }
-  // A second click before the reload would repeat the same change instead of reverting it.
-  const pendingTasks = new Set<string>()
-  const toggleTask = async (collection: TaskCollection, taskId: string) => {
-    const key = `${collection.id}:${taskId}`
-    if (pendingTasks.has(key)) return
-    pendingTasks.add(key)
-    try {
-      await change(() => taskCollectionService.setTask(collection.id, taskId, !collection.taskIds.includes(taskId)), 'The collection could not be changed.')
-    } finally {
-      pendingTasks.delete(key)
+  const setMemberships = async (changes: TaskMembershipChange[]) => {
+    const failed: TaskMembershipChange[] = []
+    // Consecutive additions append in selection order.
+    for (const change of changes) {
+      const { collectionId, taskId, included } = change
+      try {
+        await taskCollectionService.setTask(collectionId, taskId, included)
+        const collection = collections.value.find(({ id }) => id === collectionId)
+        if (collection) {
+          collection.taskIds = included ? [...new Set([...collection.taskIds, taskId])] : collection.taskIds.filter((id) => id !== taskId)
+        }
+      } catch {
+        failed.push(change)
+      }
     }
+    await load()
+    return failed
   }
   const create = async (name: string, taskIds: string[] = []) => {
-    const created: string[] = []
+    let created: TaskCollection | undefined
     await change(async () => {
-      created.push((await taskCollectionService.create(name, taskIds)).data.id)
+      created = (await taskCollectionService.create(name, taskIds)).data
+      collections.value = [...collections.value, created].sort((a, b) => a.name.localeCompare(b.name))
     }, 'The collection could not be created.')
-    return created[0] ?? null
+    return created?.id ?? null
   }
-  const reorder = (collection: TaskCollection, taskIds: string[]) => {
-    // Shown at once, so a dropped row does not jump back while saving.
+  const reorder = (collection: TaskCollection, taskIds: string[]) => change(async () => {
+    const previous = collection.taskIds
     collection.taskIds = taskIds
-    return change(() => taskCollectionService.reorder(collection.id, taskIds), 'The new order could not be saved.')
-  }
-  const rename = (id: string, name: string) => change(() => taskCollectionService.rename(id, name), 'The collection could not be renamed.')
-  const remove = (id: string) => change(() => taskCollectionService.remove(id), 'The collection could not be deleted.')
+    const optimistic = collection.taskIds
+    try {
+      await taskCollectionService.reorder(collection.id, taskIds)
+    } catch (error) {
+      if (collection.taskIds === optimistic) collection.taskIds = previous
+      throw error
+    }
+  }, 'The new order could not be saved. Try moving the task again.')
+  const rename = (id: string, name: string) => change(async () => {
+    await taskCollectionService.rename(id, name)
+    const collection = collections.value.find((item) => item.id === id)
+    if (collection) collection.name = name
+  }, 'The collection could not be renamed.')
+  const remove = (id: string) => change(async () => {
+    await taskCollectionService.remove(id)
+    collections.value = collections.value.filter((collection) => collection.id !== id)
+    favorites.value.collectionIds = favorites.value.collectionIds.filter((favoriteId) => favoriteId !== id)
+  }, 'The collection could not be deleted.')
 
-  return { collections, favorites, load, toggleFavorite, toggleTask, create, reorder, rename, remove }
+  return { collections, favorites, loadError, load, toggleFavorite, setMemberships, create, reorder, rename, remove }
 }
