@@ -66,6 +66,7 @@ async def existing_rooms(course: str) -> dict[str, dict[str, Any]]:
                 "roomId": room["_id"],
                 "groupId": group["_id"] if group else None,
                 "members": set(group["members"]) if group else set(),
+                "memberIds": list(group["members"]) if group else [],
                 "taskIds": task_ids,
                 "settings": group["settings"] if group else {},
             },
@@ -92,6 +93,7 @@ async def plan(user: User, course: str, groups: list[dict[str, Any]], token: str
                 "groupId": room["groupId"] if room else None,
                 "newMembers": list(new),
                 "newMemberIds": list(new.values()),
+                "memberIds": room["memberIds"] if room else [],
                 "newTasks": [task for task in group["tasks"] if str(task["taskId"]) not in tasks],
                 "missing": [name for name in group["usernames"] if name not in ids],
                 "settings": room["settings"] if room else {},
@@ -109,6 +111,18 @@ async def _ensure_group(entry: dict[str, Any], room_id: str) -> None:
         return
     for member in entry["newMemberIds"]:
         await client.add_member(entry["groupId"], member)
+
+
+async def _list_members(room_id: str, member_ids: list[str]) -> None:
+    """Adds the missing members to the list at the room. The browser colors people by their place in it, so
+    the order stays and new ones go to the end."""
+    # Read right before writing: CK replaces the settings as a whole, so everything else is sent along.
+    room = await client.get_room(room_id)
+    mark = _mark(room)
+    listed = mark.get("members", [])
+    complete = list(dict.fromkeys([*listed, *member_ids]))
+    if complete != listed:
+        await client.update_room_settings(room_id, {**room["settings"], KEY: {**mark, "members": complete}})
 
 
 async def _add_models(room_id: str, references: list[dict[str, Any]], tasks: dict[tuple, dict[str, Any]]) -> list[str]:
@@ -134,8 +148,11 @@ async def create(user: User, course: str, groups: list[dict[str, Any]], token: s
 
     created = []
     for entry in planned:
-        room_id = entry["roomId"] or (await client.create_room(entry["name"], {KEY: marker}))["_id"]
+        room_id = entry["roomId"] or (await client.create_room(entry["name"], {KEY: {**marker, "members": entry["newMemberIds"]}}))["_id"]
         await _ensure_group(entry, room_id)
+        # A new room has its list already; an existing one gets who joins now, and once all who joined before the list.
+        if entry["roomId"]:
+            await _list_members(room_id, [*entry["memberIds"], *entry["newMemberIds"]])
         workpiece_ids = await _add_models(room_id, entry["newTasks"], tasks)
         created.append(
             {

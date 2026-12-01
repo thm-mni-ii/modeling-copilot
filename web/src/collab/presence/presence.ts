@@ -5,6 +5,7 @@ import { isPseudonym } from '@/collab/kit/collabKit'
 import { compareNames } from '@/utils/sorting'
 import type { Session } from '@/collab/kit/collabKitV1'
 import { liveSession } from '@/collab/kit/liveSession'
+import { roomRole } from '@/collab/rooms/roomRole'
 import { announcedRights, currentShare, hostPresenting, personColors, presenting, settingsLoaded, shareSettings } from '@/collab/sharing/shareModel'
 import { startCursors } from './cursors'
 import { collabSettings } from '@/collab/settings/collabSettings'
@@ -41,11 +42,22 @@ const hostId = () => {
   return share && liveSession(share.workpieceId) ? share.hostId : ''
 }
 
-/** The host's color, else what the host handed out; without the host a hash, so a person still has the same color on every screen. */
+/**
+ * The host's color, else what the host handed out. In a room of a group import the place in its member list, so a
+ * person keeps the color whoever is there. Else a hash, the same on every screen; with a list, among the colors
+ * no member has.
+ */
 export const colorOf = (id: string) => {
   // Host color and palette come from the collab settings and are read on every draw.
   const { hostColor, palette } = collabSettings.colors
-  return id !== '' && id === hostId() ? hostColor : personColors.value[id] ?? palette[Array.from(id).reduce((sum, char) => sum + char.charCodeAt(0), 0) % palette.length]
+  if (id !== '' && id === hostId()) return hostColor
+  const handedOut = personColors.value[id]
+  if (handedOut) return handedOut
+  const members = roomRole.value?.members ?? []
+  const place = members.indexOf(id)
+  if (place >= 0) return palette[place % palette.length]
+  const free = members.length < palette.length ? palette.slice(members.length) : palette
+  return free[Array.from(id).reduce((sum, char) => sum + char.charCodeAt(0), 0) % free.length]
 }
 
 /** The color worn by the fewest of those present; the first on a tie, so the choice is always the same. */
@@ -185,20 +197,22 @@ export const startPresence = (graph: Graph, session: Session, onPeople: (people:
 
   // Whether the cell, one below it or an edge at it is locked; deleting would take those along.
   const touchesLocked = (cell: Cell): boolean => locked.has(cell.getId() ?? '') || cell.getChildren().some(touchesLocked) || cell.getEdges().some((edge) => locked.has(edge.getId() ?? ''))
+  // Only the own share of this workpiece makes this client the host; a share open elsewhere must not act here.
+  const hosting = () => Boolean(currentShare.value?.privateModelId) && currentShare.value?.workpieceId === session.workpieceId
   const sendRights = () => {
     if (!stopped) session.presence.set({ readOnly: !session.mayWrite })
   }
   // Only the host presents and announces what visitors may; a new client after a change of anonymity announces it again.
   // The settings go out once they are read and set, so the visitors see them at once, with no wait for a reconnect.
   const sendHostState = () => {
-    if (stopped || !currentShare.value?.privateModelId) return
+    if (stopped || !hosting()) return
     const { edit, comment, anonymous } = shareSettings
     session.presence.set({ presenting: presenting.value, colors: personColors.value, ...(settingsLoaded.value ? { visitors: { edit, comment, anonymous } } : {}) })
   }
 
   // Only the host hands out colors; each newcomer gets the one worn by the fewest of those present.
   const assignColors = (people: { id: string }[]) => {
-    if (!currentShare.value?.privateModelId) return
+    if (!hosting()) return
     const present = new Set(people.map(({ id }) => id))
     const next = { ...personColors.value }
     let changed = false
@@ -295,7 +309,7 @@ export const startPresence = (graph: Graph, session: Session, onPeople: (people:
     const people = session.presence.people()
     hostPresenting.value = presenterActive(session)
     announcedRights.value = announcedBy(session)
-    if (currentShare.value?.privateModelId) assignColors(people)
+    if (hosting()) assignColors(people)
     else personColors.value = colorsBy(session) ?? {}
     const seen = JSON.stringify([people.map(({ id, name, clients }) => [id, name, clients.map(({ clientId, state }) => [clientId, (state as PresenceState).selection, (state as PresenceState).selectedSince, (state as PresenceState).idle, (state as PresenceState).readOnly, (state as PresenceState).presenting, (state as PresenceState).visitors])]), personColors.value])
     if (seen === shown) return
@@ -416,7 +430,7 @@ export const startPresence = (graph: Graph, session: Session, onPeople: (people:
     () => {
       if (stopped) return
       const { palette } = collabSettings.colors
-      if (currentShare.value?.privateModelId) personColors.value = Object.fromEntries(Object.entries(personColors.value).filter(([, color]) => palette.includes(color)))
+      if (hosting()) personColors.value = Object.fromEntries(Object.entries(personColors.value).filter(([, color]) => palette.includes(color)))
       shown = ''
       onChange()
     },
