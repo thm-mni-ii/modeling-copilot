@@ -9,6 +9,7 @@ import { liveSession } from '@/collab/kit/liveSession'
 import { cellsOf, languagesIn, xmlOf, type ModelUnit } from '@/collab/converters/model/modelUnits'
 import { cellElement, type SharedCell } from '@/collab/converters/model/modelCells'
 import { sharedTaskHistory } from '@/collab/worksheet/sharedTask'
+import { originOf } from '@/collab/graph/copyOrigin'
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
 import { CELLS_MAP, forEachState, isHeld, languagesOf, linkOf, pause } from './workpiece'
 import { collabSettings } from '@/collab/settings/collabSettings'
@@ -68,21 +69,23 @@ const contentOf = (cell: SharedCell) => {
   return new XMLSerializer().serializeToString(element)
 }
 
-/** Keeps track of who created and last edited each cell; a cell deleted and created again starts anew. */
+/** Keeps track of who created and last edited each cell; a cell deleted and created again starts anew, a copy with those of its original. */
 const trackAuthors = (history: History, units: ReadonlyMap<string, ModelUnit>, by: string) => {
   const cells = cellsOf(units)
-  for (const key of [...history.contents.keys()]) {
-    if (cells.has(key)) continue
-    history.contents.delete(key)
-    history.authors.delete(key)
-  }
+  // The authors of a deleted cell stay, as a copy of it may still be pasted.
+  for (const key of [...history.contents.keys()]) if (!cells.has(key)) history.contents.delete(key)
   for (const [key, cell] of cells) {
     const content = contentOf(cell)
     const before = history.contents.get(key)
     if (before === content) continue
     history.contents.set(key, content)
     const known = history.authors.get(key)
-    history.authors.set(key, before === undefined || !known ? { createdBy: by, changedBy: by } : { ...known, changedBy: by })
+    if (before !== undefined && known) {
+      history.authors.set(key, { ...known, changedBy: by })
+      continue
+    }
+    const origin = originOf(cellElement(cell), history.workpiece._id)
+    history.authors.set(key, (origin ? history.authors.get(origin) : undefined) ?? { createdBy: by, changedBy: by })
   }
 }
 

@@ -148,7 +148,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
-import { Graph, InternalEvent, RubberBandHandler, Cell, CellOverlay, CellEditorHandler, SelectionCellsHandler, SelectionHandler, CellState, EdgeStyle, GraphDataModel, PanningHandler, ImageBox, Client, KeyHandler, TooltipHandler, FitPlugin, Clipboard, ConnectionConstraint, Point } from '@maxgraph/core'
+import { Graph, InternalEvent, RubberBandHandler, Cell, CellOverlay, CellEditorHandler, SelectionCellsHandler, SelectionHandler, CellState, EdgeStyle, GraphDataModel, PanningHandler, ImageBox, Client, KeyHandler, TooltipHandler, FitPlugin, ConnectionConstraint, Point } from '@maxgraph/core'
 import { CellHighlight, eventUtils, type EdgeStyleFunction, type MouseListenerSet, type GraphPluginConstructor } from '@maxgraph/core'
 import type { JsonObject } from '@/services/api/types/common'
 import type { EvaluationOutcome } from '@/services/api/types/evaluation'
@@ -169,6 +169,8 @@ import { AnchorConstraintHandler, CustomConnectionHandler } from '@/utils/Custom
 import { setupUndoManager, type UndoManagerApi, type UndoManagerState } from '@/utils/setupUndoManager'
 import { alignHorizontal, alignVertical } from '@/utils/alignCells'
 import { nudgeSelectedCells } from '@/utils/nudgeSelectedCells'
+import { setupModelClipboard } from '@/utils/modelClipboard'
+import { elementTypesOf } from '@/utils/modelPackage'
 import { clearValidationWarningOverlays, getGraphValidationMode, isValidationPassActive, setGraphValidationMode } from '@/utils/graphValidationRuntime'
 import { createCellFromElement } from '@/utils/elementFactory'
 import { registerElementShapes } from '@/utils/shapeRegistry'
@@ -701,6 +703,7 @@ const toolbarShapes = ref(
 
 let undoManagerApi: UndoManagerApi | undefined
 let graphContainerKeydownHandler: ((evt: KeyboardEvent) => void) | undefined
+let cleanupClipboard: (() => void) | undefined
 let graphContainerWheelHandler: ((evt: WheelEvent) => void) | undefined
 const overlayEntries = computed(() => props.overlays ?? [])
 const { overlayTooltip, overlayTooltipAnchorStyle, registerGraph, cleanup: cleanupCanvasOverlays } = useCanvasOverlays(graphWrapper, overlayEntries)
@@ -923,27 +926,6 @@ const undoGraph = () => {
   emitUpdatedModel()
 }
 
-const copySelected = () => {
-  if (!graph.value || graph.value.isSelectionEmpty()) {
-    return
-  }
-
-  Clipboard.copy(graph.value)
-}
-
-const pasteFromClipboard = () => {
-  if (!graph.value) {
-    return
-  }
-
-  const pastedCells = Clipboard.paste(graph.value)
-  if (pastedCells && pastedCells.length > 0) {
-    graph.value.refresh()
-    graph.value.view.validate()
-    emitUpdatedModel()
-  }
-}
-
 const redoGraph = () => {
   if (sharedHistory.value) {
     sharedHistory.value.redo()
@@ -1060,6 +1042,8 @@ onUnmounted(() => {
   graphContainerWheelHandler = undefined
   ;(keyHandler.value as any)?.destroy?.()
   keyHandler.value = undefined
+  cleanupClipboard?.()
+  cleanupClipboard = undefined
   undoManagerApi?.destroy()
   undoManagerApi = undefined
   canUndo.value = false
@@ -1307,6 +1291,9 @@ const initGraph = () => {
   graph.value.options.collapsedImage = new ImageBox(`${Client.imageBasePath}/collapsed.gif`, 9, 9)
   graph.value.options.expandedImage = new ImageBox(`${Client.imageBasePath}/expanded.gif`, 9, 9)
 
+  // Warnsymbol: maxGraph verlangt auf dem Mac warning.png (AbstractGraph.js), vorhanden ist nur das GIF
+  graph.value.warningImage = new ImageBox(`${Client.imageBasePath}/warning.gif`, 16, 16)
+
   // Folding explizit aktivieren
   graph.value.options.foldingEnabled = true
 
@@ -1322,8 +1309,6 @@ const initGraph = () => {
     keyHandler.value = new KeyHandler(graph.value, graphContainer.value)
     keyHandler.value.isControlDown = (evt: KeyboardEvent) => Client.IS_MAC ? evt.metaKey : evt.ctrlKey
     keyHandler.value.bindControlKey(65, () => selectAll())
-    keyHandler.value.bindControlKey(67, () => copySelected())
-    keyHandler.value.bindControlKey(86, () => pasteFromClipboard())
     keyHandler.value.bindControlKey(68, () => duplicateSelected())
     keyHandler.value.bindControlKey(90, () => undoGraph())
     keyHandler.value.bindControlKey(89, () => redoGraph())
@@ -1333,6 +1318,13 @@ const initGraph = () => {
     keyHandler.value.bindKey(46, () => deleteSelected())
     if (Client.IS_MAC) keyHandler.value.bindKey(8, () => deleteSelected())
     ;(keyHandler.value as any)?.bindControlShiftKey?.(90, () => redoGraph())
+
+    // Strg+C und Strg+V laufen über die Browser-Events statt über den KeyHandler
+    cleanupClipboard?.()
+    cleanupClipboard = setupModelClipboard(graph.value, graphContainer.value, () => ({
+      elements: new Set([...buildLanguageShapes.value.map((shape) => shape.name), ...sidebarLanguages.value.flatMap((language) => language.elements.flatMap(elementTypesOf))]),
+      connections: new Set(languageConnections.value.map((connection) => connection.type))
+    }))
   }
 
   // Handle Escape and arrow movement directly within the focused canvas.

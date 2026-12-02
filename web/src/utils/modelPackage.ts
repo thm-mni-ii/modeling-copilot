@@ -24,7 +24,7 @@ export interface ModelPackage {
 export const MAX_PACKAGE_BYTES = 20 * 1024 * 1024
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 const isReference = (value: unknown): value is LanguageVersionReference => isObject(value) && typeof value.languageId === 'string' && !!value.languageId && typeof value.versionId === 'string' && !!value.versionId
-const elementTypesOf = (element: DiagramElement | ChildElement): string[] => [element.type, ...(element.children ?? []).flatMap(elementTypesOf)]
+export const elementTypesOf = (element: DiagramElement | ChildElement): string[] => [element.type, ...(element.children ?? []).flatMap(elementTypesOf)]
 const checkDefinition = (definition: unknown): void => {
   if (!isObject(definition) || typeof definition.type !== 'string' || !definition.type || !isObject(definition.style)) throw new Error('Invalid language element or connection definition.')
   if (definition.children !== undefined) {

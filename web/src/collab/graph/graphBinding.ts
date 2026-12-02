@@ -5,6 +5,7 @@ import type { Session } from '@/collab/kit/collabKitV1'
 import type { Log } from '@/collab/connection/collabLog'
 import { applyCells, cellsOfUndoneEdit, type HeldText } from './applyCells'
 import { watchGraphChanges } from './graphChanges'
+import { setCopyWorkpiece } from './copyOrigin'
 import { cellChange, joinModel, splitModel } from '@/collab/converters/model/modelCells'
 import { hasChange } from '@/collab/converters/model/modelHistory'
 import { cellsOf, isCellKey, type ModelUnit } from '@/collab/converters/model/modelUnits'
@@ -44,6 +45,7 @@ export const bindGraph = (graph: Graph, session: Session<ModelUnit>, log: Log, o
     model.prefix = `${session.clientId}-`
   }
   takePrefix()
+  setCopyWorkpiece(graph, session.workpieceId)
 
   // Without what it does not go into the log.
   const applyRemote = (what?: string) => {
@@ -256,5 +258,6 @@ export const bindGraph = (graph: Graph, session: Session<ModelUnit>, log: Log, o
     unlock?.()
     sharedHistory.value = null
     model.prefix = ''
+    setCopyWorkpiece(graph, null)
   }
 }
