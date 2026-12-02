@@ -53,7 +53,10 @@
       <footer class="timeline-footer">
         <TimelineFitContent :min-width="600">
           <div class="timeline-actions">
-            <v-btn v-if="!targetEvaluationId" size="small" :disabled="!previewReady || busy" :loading="restoring" prepend-icon="mdi-history" @click="restoreSelected">Restore as checkpoint</v-btn>
+            <span v-if="!targetEvaluationId">
+              <v-btn size="small" :disabled="!previewReady || busy || restoreBlocked" :loading="restoring" prepend-icon="mdi-history" @click="restoreSelected">Restore as checkpoint</v-btn>
+              <v-tooltip v-if="restoreBlocked" activator="parent" location="top">{{ restoreBlockedReason }}</v-tooltip>
+            </span>
             <v-btn v-if="!targetEvaluationId && !files?.learningPath.value" size="small" :disabled="!previewReady || busy" :loading="branching" prepend-icon="mdi-source-branch" @click="openBranch">Branch from here</v-btn>
             <v-spacer />
             <v-btn size="small" :disabled="busy" @click="close">Zurück zum Editor</v-btn>
@@ -113,11 +116,13 @@ import { roomBranchTask } from '@/collab/historyBuilder/fromRoom'
 import { sharedTaskContent } from '@/collab/worksheet/sharedTask'
 import { notifyError, notifyWarning } from '@/composables/useNotifications'
 import { useModelFileContext } from '@/composables/useModelFileContext'
+import { useRestoreBlock } from '@/collab/historyBuilder/restoreBlock'
 
 const files = useModelFileContext()
 const props = defineProps<{ modelValue: boolean; targetVersionId?: string; targetEvaluationId?: string; evaluationPerspective?: 'student' | 'service' }>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 const workspace = useModelWorkspaceStore()
+const { restoreBlocked, restoreBlockedReason } = useRestoreBlock()
 const task = useTaskHistory()
 const { graph } = useGraphContext()
 const router = useRouter()
