@@ -109,6 +109,13 @@
             <!-- Graph Settings Component -->
             <GraphSettings @update:grid-size="updateGridSize" @update:tolerance="updateTolerance" @update:snap-to-grid="updateSnapToGrid" @update:use-grid-for-panning="updateUseGridForPanning" />
 
+            <div v-if="$slots['canvas-bottom']" class="canvas-bottom">
+              <slot name="canvas-bottom" />
+            </div>
+          </div>
+
+          <div v-if="$slots['canvas-footer']" class="canvas-footer">
+            <slot name="canvas-footer" />
           </div>
 
           <CanvasWindowHost ref="canvasWindowHost" :graph-container="graphContainer ?? null" :windows="props.canvasWindows" @window-removed="onWindowRemoved">
@@ -141,7 +148,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
-import { Graph, InternalEvent, RubberBandHandler, Cell, CellOverlay, CellEditorHandler, SelectionCellsHandler, SelectionHandler, CellState, EdgeStyle, GraphDataModel, PanningHandler, ImageBox, Client, KeyHandler, TooltipHandler, FitPlugin, Clipboard, ConnectionConstraint, Point } from '@maxgraph/core'
+import { Graph, InternalEvent, RubberBandHandler, Cell, CellOverlay, CellEditorHandler, SelectionCellsHandler, SelectionHandler, CellState, EdgeStyle, GraphDataModel, PanningHandler, ImageBox, Client, KeyHandler, TooltipHandler, FitPlugin, ConnectionConstraint, Point } from '@maxgraph/core'
 import { CellHighlight, eventUtils, type EdgeStyleFunction, type MouseListenerSet, type GraphPluginConstructor } from '@maxgraph/core'
 import type { JsonObject } from '@/services/api/types/common'
 import type { EvaluationOutcome } from '@/services/api/types/evaluation'
@@ -162,6 +169,8 @@ import { AnchorConstraintHandler, CustomConnectionHandler } from '@/utils/Custom
 import { setupUndoManager, type UndoManagerApi, type UndoManagerState } from '@/utils/setupUndoManager'
 import { alignHorizontal, alignVertical } from '@/utils/alignCells'
 import { nudgeSelectedCells } from '@/utils/nudgeSelectedCells'
+import { setupModelClipboard } from '@/utils/modelClipboard'
+import { elementTypesOf } from '@/utils/modelPackage'
 import { clearValidationWarningOverlays, getGraphValidationMode, isValidationPassActive, setGraphValidationMode } from '@/utils/graphValidationRuntime'
 import { createCellFromElement } from '@/utils/elementFactory'
 import { registerElementShapes } from '@/utils/shapeRegistry'
@@ -524,10 +533,13 @@ const props = withDefaults(
     connectionGroups?: DiagramConnectionGroup[]
     connectionPreferences?: JsonObject
     languageSyntax?: DiagramSyntax[]
+    /** Comparison Groups für Gruppen-Limits, wenn keine languages übergeben werden */
+    languageEvaluation?: import('@/model/DiagramLanguage').DiagramEvaluationConfig
     languages?: (SidebarLanguage & Partial<ValidationLanguage> & { evaluation?: import('@/model/DiagramLanguage').DiagramEvaluationConfig })[]
     autonomyMode?: AutonomyMode
     connectionPreviewAllowed?: boolean
     lockAutonomyMode?: boolean
+    ignoreIncomplete?: boolean
     taskActive?: boolean
     taskEdit?: TaskEditDocument | null
     taskEditSyncState?: TaskEditSyncState
@@ -557,10 +569,12 @@ const props = withDefaults(
     connectionGroups: undefined,
     connectionPreferences: undefined,
     languageSyntax: undefined,
+    languageEvaluation: undefined,
     languages: undefined,
     autonomyMode: 'free',
     connectionPreviewAllowed: false,
     lockAutonomyMode: false,
+    ignoreIncomplete: false,
     taskActive: false,
     taskEdit: null,
     taskEditSyncState: 'synced',
@@ -661,8 +675,16 @@ const helpMouseListener: MouseListenerSet = {
   },
   mouseMove() {}, mouseUp() {}
 }
+const applyCellPermissions = (target: Graph) => {
+  target.setCellsEditable(props.allowEdit)
+  target.setCellsMovable(props.allowEdit)
+  target.setCellsResizable(props.allowEdit)
+  target.setCellsDeletable(props.allowEdit)
+  target.setCellsCloneable(props.allowEdit)
+}
 watch([() => props.helpSelectionMode, () => props.allowEdit], () => {
   graph.value?.setEnabled(props.allowEdit && !props.helpSelectionMode)
+  if (graph.value) applyCellPermissions(graph.value)
   if (props.helpSelectionMode) graph.value?.clearSelection()
   refreshHelpHighlights()
 })
@@ -681,6 +703,7 @@ const toolbarShapes = ref(
 
 let undoManagerApi: UndoManagerApi | undefined
 let graphContainerKeydownHandler: ((evt: KeyboardEvent) => void) | undefined
+let cleanupClipboard: (() => void) | undefined
 let graphContainerWheelHandler: ((evt: WheelEvent) => void) | undefined
 const overlayEntries = computed(() => props.overlays ?? [])
 const { overlayTooltip, overlayTooltipAnchorStyle, registerGraph, cleanup: cleanupCanvasOverlays } = useCanvasOverlays(graphWrapper, overlayEntries)
@@ -735,8 +758,8 @@ const applyValidationRulesToGraph = () => {
 
 const rebuildValidationRules = (rules?: DiagramSyntax[]) => {
   const languages: ValidationLanguage[] = props.languages?.length && props.languages.every((language) => language.syntax !== undefined && language.connections !== undefined)
-    ? props.languages.map((language) => ({ syntax: language.syntax!, elements: language.elements, connections: language.connections! }))
-    : [{ syntax: rules ?? [], elements: sidebarLanguages.value.flatMap((language) => language.elements), connections: languageConnections.value }]
+    ? props.languages.map((language) => ({ syntax: language.syntax!, elements: language.elements, connections: language.connections!, evaluation: language.evaluation }))
+    : [{ syntax: rules ?? [], elements: sidebarLanguages.value.flatMap((language) => language.elements), connections: languageConnections.value, evaluation: props.languageEvaluation }]
   containment = buildContainmentFromSyntax(languages.flatMap((language) => language.syntax))
   containmentTemplates = new Map()
   endpointConfigs = new Map()
@@ -752,7 +775,7 @@ const rebuildValidationRules = (rules?: DiagramSyntax[]) => {
     }
   }
   acyclic = languages.flatMap((language) => buildAcyclicFromSyntax(language.syntax, { elementTypes: language.elements.map((element) => element.type), connectionTypes: language.connections.map((connection) => connection.type) }))
-  const validationRules = buildValidationRulesForLanguages(languages)
+  const validationRules = buildValidationRulesForLanguages(languages, props.ignoreIncomplete)
   diagramValidator.addRules(validationRules)
   applyValidationRulesToGraph()
 }
@@ -903,27 +926,6 @@ const undoGraph = () => {
   emitUpdatedModel()
 }
 
-const copySelected = () => {
-  if (!graph.value || graph.value.isSelectionEmpty()) {
-    return
-  }
-
-  Clipboard.copy(graph.value)
-}
-
-const pasteFromClipboard = () => {
-  if (!graph.value) {
-    return
-  }
-
-  const pastedCells = Clipboard.paste(graph.value)
-  if (pastedCells && pastedCells.length > 0) {
-    graph.value.refresh()
-    graph.value.view.validate()
-    emitUpdatedModel()
-  }
-}
-
 const redoGraph = () => {
   if (sharedHistory.value) {
     sharedHistory.value.redo()
@@ -964,7 +966,7 @@ watch(
 const languageConnections = computed(() => props.languageConnections ?? [])
 
 watch(
-  [() => props.languageSyntax, sidebarLanguages, languageConnections],
+  [() => props.languageSyntax, sidebarLanguages, languageConnections, () => props.languageEvaluation],
   () => {
     rebuildValidationRules(props.languageSyntax ?? [])
   },
@@ -1040,6 +1042,8 @@ onUnmounted(() => {
   graphContainerWheelHandler = undefined
   ;(keyHandler.value as any)?.destroy?.()
   keyHandler.value = undefined
+  cleanupClipboard?.()
+  cleanupClipboard = undefined
   undoManagerApi?.destroy()
   undoManagerApi = undefined
   canUndo.value = false
@@ -1134,6 +1138,8 @@ watch(
   }
 )
 
+watch(() => props.ignoreIncomplete, () => rebuildValidationRules(props.languageSyntax))
+
 watch(activeLayerView, () => {
   applyLayerVisibility()
 })
@@ -1201,12 +1207,8 @@ const initGraph = () => {
   graph.value.addMouseListener(helpMouseListener)
   graph.value.setConnectable(true)
   graph.value.setConnectableEdges(true)
-  graph.value.setCellsEditable(props.allowEdit)
   graph.value.setEnterStopsCellEditing(true)
-  graph.value.setCellsMovable(props.allowEdit)
-  graph.value.setCellsResizable(props.allowEdit)
-  graph.value.setCellsDeletable(props.allowEdit)
-  graph.value.setCellsCloneable(props.allowEdit)
+  applyCellPermissions(graph.value)
   graph.value.setAllowNegativeCoordinates(false)
   graph.value.setHtmlLabels(true)
   protectHtmlLabels(graph.value)
@@ -1289,6 +1291,9 @@ const initGraph = () => {
   graph.value.options.collapsedImage = new ImageBox(`${Client.imageBasePath}/collapsed.gif`, 9, 9)
   graph.value.options.expandedImage = new ImageBox(`${Client.imageBasePath}/expanded.gif`, 9, 9)
 
+  // Warnsymbol: maxGraph verlangt auf dem Mac warning.png (AbstractGraph.js), vorhanden ist nur das GIF
+  graph.value.warningImage = new ImageBox(`${Client.imageBasePath}/warning.gif`, 16, 16)
+
   // Folding explizit aktivieren
   graph.value.options.foldingEnabled = true
 
@@ -1304,8 +1309,6 @@ const initGraph = () => {
     keyHandler.value = new KeyHandler(graph.value, graphContainer.value)
     keyHandler.value.isControlDown = (evt: KeyboardEvent) => Client.IS_MAC ? evt.metaKey : evt.ctrlKey
     keyHandler.value.bindControlKey(65, () => selectAll())
-    keyHandler.value.bindControlKey(67, () => copySelected())
-    keyHandler.value.bindControlKey(86, () => pasteFromClipboard())
     keyHandler.value.bindControlKey(68, () => duplicateSelected())
     keyHandler.value.bindControlKey(90, () => undoGraph())
     keyHandler.value.bindControlKey(89, () => redoGraph())
@@ -1315,6 +1318,13 @@ const initGraph = () => {
     keyHandler.value.bindKey(46, () => deleteSelected())
     if (Client.IS_MAC) keyHandler.value.bindKey(8, () => deleteSelected())
     ;(keyHandler.value as any)?.bindControlShiftKey?.(90, () => redoGraph())
+
+    // Strg+C und Strg+V laufen über die Browser-Events statt über den KeyHandler
+    cleanupClipboard?.()
+    cleanupClipboard = setupModelClipboard(graph.value, graphContainer.value, () => ({
+      elements: new Set([...buildLanguageShapes.value.map((shape) => shape.name), ...sidebarLanguages.value.flatMap((language) => language.elements.flatMap(elementTypesOf))]),
+      connections: new Set(languageConnections.value.map((connection) => connection.type))
+    }))
   }
 
   // Handle Escape and arrow movement directly within the focused canvas.
@@ -1664,6 +1674,22 @@ defineExpose({
   right: 5px;
   z-index: 10;
   max-width: calc(100% - 20px);
+}
+
+/* Grows upward beside the zoom and settings buttons; only its content takes pointer events. */
+.canvas-bottom {
+  position: absolute;
+  inset: 8px 72px 8px 168px;
+  z-index: 11;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.canvas-footer {
+  flex-shrink: 0;
+  min-width: 0;
 }
 
 .canvas-diagram-warnings {

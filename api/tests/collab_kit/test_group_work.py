@@ -72,6 +72,8 @@ def test_each_group_gets_a_room_its_group_and_a_model_per_task(ck, fbs, tasks):
     assert rooms[room_id]["settings"]["groupWork"]["importedBy"] == "1" and rooms[room_id]["settings"]["groupWork"]["course"] == COURSE
     (group,) = groups.values()
     assert group["members"] == ["2254", "17"]
+    # Dieselbe Reihenfolge am Raum, nach der der Browser die Farben vergibt.
+    assert rooms[room_id]["settings"]["groupWork"]["members"] == ["2254", "17"]
     # Nur Raumverweis, keine Personennamen.
     assert group["settings"] == {"groupWork": {"roomId": room_id}}
     assert grants == [{"groupId": group["_id"], "rights": ["see", "speak", "edit"], "anonymous": False, "scope": {"kind": "room", "id": room_id}}]
@@ -198,16 +200,28 @@ def test_importing_the_course_again_adds_only_what_a_room_lacks(ck, fbs):
     assert [w["name"] for w in workpieces if w["contract"]["format"] == "copilot-cells"] == ["F1 – Case", "F2 – Case"]
 
 
-def test_importing_again_adds_the_names_of_new_members_and_keeps_the_rest(ck, fbs):
-    _, groups, _, _ = ck
+def test_importing_again_appends_new_members_to_the_list_and_keeps_the_rest(ck, fbs):
+    rooms, _, _, _ = ck
+    asyncio.run(group_work.create(TUTOR, COURSE, [{"name": "Gruppe 01", "usernames": ["bobb12"], "tasks": [ref(1)]}], "token"))
+    room = next(iter(rooms.values()))
+    room["settings"]["other"] = {"kept": True}
+    mark = dict(room["settings"]["groupWork"])
+
+    asyncio.run(group_work.create(TUTOR, COURSE, [{"name": "Gruppe 01", "usernames": ["malb76", "bobb12"], "tasks": [ref(1)]}], "token"))
+
+    # Wer neu ist, kommt hinten dran, auch wenn er in der Teilnehmerliste vorne steht.
+    assert room["settings"] == {"other": {"kept": True}, "groupWork": {**mark, "members": ["17", "2254"]}}
+
+
+def test_a_room_from_before_the_member_list_gets_it_with_the_next_import(ck, fbs):
+    rooms, _, _, _ = ck
     asyncio.run(group_work.create(TUTOR, COURSE, [{"name": "Gruppe 01", "usernames": ["malb76"], "tasks": [ref(1)]}], "token"))
-    group = next(iter(groups.values()))
-    group["settings"]["other"] = {"kept": True}
+    room = next(iter(rooms.values()))
+    del room["settings"]["groupWork"]["members"]
 
-    asyncio.run(group_work.create(TUTOR, COURSE, [{"name": "Gruppe 01", "usernames": ["malb76", "bobb12"], "names": {"bobb12": "Bob Bobby"}, "tasks": [ref(1)]}], "token"))
+    asyncio.run(group_work.create(TUTOR, COURSE, [{"name": "Gruppe 01", "usernames": ["malb76"], "tasks": [ref(2)]}], "token"))
 
-    assert group["settings"]["groupWork"]["names"] == {"17": "Bob Bobby"}
-    assert group["settings"]["other"] == {"kept": True} and group["settings"]["groupWork"]["roomId"] == next(iter(ck[0]))
+    assert room["settings"]["groupWork"]["members"] == ["2254"]
 
 
 def test_another_release_of_a_task_gets_no_second_model(ck, fbs):

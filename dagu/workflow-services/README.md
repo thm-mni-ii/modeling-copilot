@@ -9,6 +9,7 @@
 - `one-to-one-graph-matching` erzeugt vorläufige Zuordnungen und Strukturprüfungen.
 - `analytical-feedback` erstellt kompakte elementbezogene Hinweise.
 - `feedback-generation` erzeugt die kompakte Feedbackprojektion.
+- `pirate-feedback` macht daraus im Ablauf `pirate-guide` die kurze Antwort des Piraten zu einem Schritt.
 
 Graph Matching verwendet Serviceversion `2.2.0` und Image `v6`, Analytical
 Feedback `2.2.1` und Image `v10`, Synonym Matching `1.1.0` und Image `v2`.

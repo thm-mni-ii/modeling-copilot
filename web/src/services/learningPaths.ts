@@ -95,7 +95,9 @@ export interface StepRun extends PathStep {
   modelId: string | null
   reasons: string[]
   availableAt: string | null
+  answeredSurveys?: AnsweredSurvey[]
 }
+export type AnsweredSurvey = 'step' | 'before' | 'after'
 export interface PathRun {
   templateRevision: number
   id: string
@@ -110,6 +112,27 @@ export interface PathRun {
   skipped?: number
   finished?: boolean
 }
+export type GuideTone = 'normal' | 'note' | 'tip' | 'important' | 'attention'
+export interface GuideStep {
+  id: string
+  html: string
+  tone: GuideTone
+  hint: string | null
+  success: string | null
+  validation: { mode: 'free' | 'informative' | 'validating' | 'preventive'; reportIncomplete: boolean }
+  trigger: 'auto' | 'button'
+  button: string
+  /** Elements and connections needed at least, by type. */
+  required: Record<string, number>
+  done: boolean
+  hintShown: boolean
+}
+export interface GuideMessage { tone: 'attention' | 'note'; text: string; issueKey: string }
+export interface GuideCheck {
+  id: string
+  state: 'running' | 'succeeded' | 'failed'
+  result: { verdict: 'done' | 'progress' | 'attention' | 'unclear'; met: number; expected: number; message: GuideMessage | null; cellIds: string[]; offerHint: boolean } | null
+}
 export interface PathModelContext extends CompletionGate {
   id: string
   runId: string
@@ -118,6 +141,7 @@ export interface PathModelContext extends CompletionGate {
   coins: number
   title: string
   taskVersion: TaskVersionReference
+  guide: { steps: GuideStep[]; completed: boolean } | null
   startedAt: string
   completedAt: string | null
   removed: boolean
@@ -223,11 +247,15 @@ export default {
   dismissPulse: (runId: string, offerId: string) => http.post(`/v1/learning-path-runs/${runId}/pulse/${offerId}/dismiss`),
   expirePulse: (runId: string, offerId: string) => http.post<{ event: 'expired' | 'dismissed' | 'answered' | 'opened' }>(`/v1/learning-path-runs/${runId}/pulse/${offerId}/expire`),
   openSurvey: (runId: string, stepId: string, phase?: SurveyPhase) => http.post<{ version: SurveyVersion; answers: Record<string, unknown>; revision: number; sessionId: string; releaseChanged: boolean; status: string }>(`/v1/learning-path-runs/${runId}/steps/${stepId}/survey/open`, null, { params: { phase } }),
+  surveyAnswers: (runId: string, stepId: string, phase?: 'before' | 'after') => http.get<SurveySession>(`/v1/learning-path-runs/${runId}/steps/${stepId}/survey/answers`, { params: { phase } }),
   saveSurveyDraft: (runId: string, stepId: string, answers: Record<string, unknown>, revision: number, sessionId: string, phase?: SurveyPhase) => http.put<{ revision: number }>(`/v1/learning-path-runs/${runId}/steps/${stepId}/survey/draft`, { answers, revision, sessionId }, { params: { phase } }),
   submitSurvey: (runId: string, stepId: string, answers: Record<string, unknown>, revision: number, sessionId: string, phase?: SurveyPhase) => http.post<SurveyResponse>(`/v1/learning-path-runs/${runId}/steps/${stepId}/survey/submit`, { answers, revision, sessionId }, { params: { phase } }),
   skipSurvey: (runId: string, stepId: string, revision: number, sessionId: string) => http.post(`/v1/learning-path-runs/${runId}/steps/${stepId}/survey/skip`, { revision, sessionId }),
   modelContext: (modelId: string) => http.get<PathModelContext | null>(`/v1/learning-path-runs/by-model/${modelId}/context`),
   resumeStep: (runId: string, stepId: string) => http.post<PathModelContext>(`/v1/learning-path-runs/${runId}/steps/${stepId}/resume`),
+  guideStep: (runId: string, stepId: string, guideStepId: string, action: 'acknowledge' | 'hint') => http.post<PathModelContext>(`/v1/learning-path-runs/${runId}/steps/${stepId}/guide/steps/${guideStepId}`, { action }),
+  startGuideCheck: (runId: string, stepId: string, guideStepId: string, xml: string, previousIssues: string[]) => http.post<GuideCheck>(`/v1/learning-path-runs/${runId}/steps/${stepId}/guide/checks`, { guideStepId, xml, previousIssues }),
+  guideCheck: (runId: string, stepId: string, checkId: string) => http.get<GuideCheck>(`/v1/learning-path-runs/${runId}/steps/${stepId}/guide/checks/${checkId}`),
   stopChallenge: (runId: string, stepId: string) => http.post<PathModelContext>(`/v1/learning-path-runs/${runId}/steps/${stepId}/challenge/stop`),
   templates: (skip = 0) => http.get<ApiPage<PathTemplate>>('/v1/learning-path-templates', { params: { skip, limit: 100 } }),
   template: (id: string) => http.get<PathTemplate>(`/v1/learning-path-templates/${id}`),

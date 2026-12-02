@@ -4,18 +4,24 @@ import type { TourDefinition } from './types'
 // Schritt-IDs müssen zum Tour-Register der API passen (services/tours.py).
 export const learningPathTour: TourDefinition = {
   id: 'help-feedback',
-  title: 'Automatisches Feedback entdecken',
+  theme: 'journey',
+  title: 'So bekommst du Feedback',
   description: 'Eine geführte Hilfeanfrage mit Modellprüfung.',
   // Die Lernenden bedienen die Seite selbst; die Tour folgt ihrem Zustand und wird nicht per Tastatur oder Overlay gesteuert.
   options: { allowPageInteraction: true, disableActiveInteraction: false, allowKeyboardControl: false, overlayClickBehavior: 'none', showProgress: false },
   steps: [
-    { id: 'intro', element: '[data-help-feedback-legend]', title: 'Neue Hilfe für deine Aufgabe', description: 'Entdecke die fünf neuen Hilfefunktionen und Wie du sie nutzen kannst.', side: 'left', buttons: ['next', 'close'] },
-    { id: 'check', element: '[data-help-feedback-type="help.check"]', title: 'Prüfung', description: 'Prüfe deinen bisherigen Modellstand. Die Anzeige zeigt deine Nutzungen und das für diese Aufgabe erlaubte Kontingent. ∞ bedeutet unbegrenzt.', side: 'left', buttons: ['previous', 'next', 'close'] },
-    { id: 'clarify', element: '[data-help-feedback-type="help.clarify"]', title: 'Erklärung', description: 'Lass dir eine ausgewählte Problemstelle erklären. Wie oft diese Hilfe verfügbar ist, zeigt das Kontingent darunter.', side: 'left', buttons: ['previous', 'next', 'close'] },
-    { id: 'next-step', element: '[data-help-feedback-type="help.next_step"]', title: 'Nächster Schritt', description: 'Erhalte einen Hinweis, wie du an deiner Problemstelle weiterarbeiten kannst. Wie oft diese Hilfe verfügbar ist, zeigt das Kontingent darunter.', side: 'left', buttons: ['previous', 'next', 'close'] },
-    { id: 'example', element: '[data-help-feedback-type="help.example"]', title: 'Beispiel', description: 'Ein Beispiel kann dir bei deiner Problemstelle helfen. Die Anzeige zeigt links deine Nutzungen und rechts das verfügbare Kontingent.', side: 'left', buttons: ['previous', 'next', 'close'] },
-    { id: 'solution', element: '[data-help-feedback-type="help.solution"]', title: 'Lösung', description: 'Zeigt eine konkrete Lösung zur Problemstelle. Ist das eingestellte Kontingent aufgebraucht, wird die Anzeige ausgegraut und die Hilfe kann nicht mehr ausgewählt werden.', side: 'left', buttons: ['previous', 'next', 'close'] },
-    { id: 'request-help', element: '[data-help-sign]', title: 'Hilfe anfordern', description: 'Um Hilfe zu erhalten, klicke zunächst auf "Ich brauche Hilfe".', side: 'left', buttons: ['close'] },
+    {
+      id: 'intro', element: '[data-help-feedback-legend]', title: 'Feedback zu deinem Modell', side: 'left', buttons: ['next', 'close'],
+      // driver.js renders the description as HTML.
+      description: '<ul>'
+        + '<li><strong>Prüfung:</strong> Stand deines ganzen Modells, mit Markierungen direkt im Modell.</li>'
+        + '<li><strong>Erklärung:</strong> erklärt den Stand an deiner markierten Problemstelle.</li>'
+        + '<li><strong>Nächster Schritt:</strong> Hinweis, wie du weiterarbeiten kannst.</li>'
+        + '<li><strong>Beispiel:</strong> Strukturbeispiel zu deiner Problemstelle.</li>'
+        + '<li><strong>Lösung:</strong> das passende Element der Musterlösung.</li>'
+        + '</ul>Unter den Symbolen steht, wie oft du die Hilfe genutzt hast und wie oft du sie nutzen darfst (∞ = unbegrenzt).'
+    },
+    { id: 'request-help', element: '[data-help-sign]', title: 'Hilfe anfordern', description: 'So forderst du Feedback an: Klicke auf „Ich brauche Hilfe“. In dieser Tour holst du dir eine Prüfung. Sie zählt als eine Nutzung.', side: 'left', buttons: ['close'] },
     { id: 'describe-problem', element: '.help-flow-card', title: 'Dein Problem beschreiben', description: 'Wähle "Aufgabenstellung/Modell" und klicke dort auf "Weiter".', side: 'left', buttons: ['close'] },
     { id: 'load-questionnaire', element: '.help-flow-card', title: 'Fragebogen laden', description: 'Der nächste Fragebogen wird geladen.', side: 'left', buttons: ['close'] },
     { id: 'estimate-duration', element: '.help-flow-card', title: 'Dauer einschätzen', description: 'Gib an, wie lange du bei deinem Problem feststeckst, und klicke im Fragebogen auf "Weiter".', side: 'left', buttons: ['close'] },
@@ -29,7 +35,7 @@ export const learningPathTour: TourDefinition = {
 }
 
 /** Ab diesem Schritt (Index) folgt die Tour der Hilfeanfrage; davor sind es reine Erklärschritte. */
-export const learningPathHelpStep = 6
+export const learningPathHelpStep = 1
 
 /** Schritt-Index, der zum Zustand der laufenden Hilfeanfrage passt. */
 export const learningPathStepIndex = (request: HelpRequest, question?: string | null, answer?: HelpTourAnswer | null) =>

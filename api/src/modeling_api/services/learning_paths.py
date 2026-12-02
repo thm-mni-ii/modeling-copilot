@@ -411,6 +411,11 @@ async def run_view(run, template, *, readonly=False, bypass_unlocks=False):
                 "completedAt": state.get("completedAt"),
                 "reasons": [] if available else reasons,
                 "availableAt": None if available else available_at,
+                "answeredSurveys": [
+                    phase or "step"
+                    for phase in (None, "before", "after")
+                    if answered_session(state, sessions, phase)
+                ],
             }
         )
         # Archived steps stay visible when begun but never count towards progress.
@@ -563,6 +568,11 @@ async def complete_step(run_id, step_id, user, body=None):
             state, survey_reference(step, "before", state), sessions, "before"
         ):
             raise conflict("Complete the questionnaire before working on the task.")
+        from modeling_api.services import guides  # imported late: guides import this module
+
+        guide, _release = await guides.task_guide(model["taskVersion"])
+        if guide and not guides.is_complete(guide, state):
+            raise ApiError(409, "GUIDE_INCOMPLETE", "Finish all guided steps before completing this task.")
         submission = {"workSubmittedAt": state.get("workSubmittedAt") or utcnow()}
         if step["task"].get("minimumScorePercent") is not None:
             evaluation_id = (body.evaluation_id if body else None) or state.get("completionEvaluationId")
@@ -625,6 +635,10 @@ async def get_model_context(model_id, user):
         "scoreScope": step.get("task", {}).get("scoreScope", "overall") if step else "overall",
         "categoryMinimums": step.get("task", {}).get("categoryMinimums", []) if step else [],
     }
+    from modeling_api.services import guides
+
+    guide, _release = await guides.task_guide(model["taskVersion"])
+    context["guide"] = guides.context(guide, state) if guide else None
     for phase in ("before", "after"):
         assigned = survey_reference(step, phase, state) if step else None
         context[f"{phase}Survey"] = (
@@ -721,9 +735,11 @@ async def open_survey(run_id, step_id, user, phase=None):
     await link_survey_session(run_id, step_id, session["_id"], phase)
     if phase and session["status"] == "submitted":
         await resume_step(run_id, step_id, user)
-    version = survey_sessions.version_for_session(
-        await survey_sessions.release(session["releaseId"]), session
-    )
+    return session_view(session, await survey_sessions.release(session["releaseId"]), changed)
+
+
+def session_view(session, version, changed=False):
+    version = survey_sessions.version_for_session(version, session)
     return {
         "version": {
             "id": version["_id"],
@@ -735,6 +751,21 @@ async def open_survey(run_id, step_id, user, phase=None):
         "releaseChanged": changed,
         "status": session["status"],
     }
+
+
+def answered_session(state, sessions, phase=None):
+    # The stored link counts, even if the station uses another questionnaire by now.
+    session = sessions.get(state.get(session_reference_field(phase)))
+    return session if session and session["status"] == "submitted" else None
+
+
+async def survey_answers(run_id, step_id, user, phase=None):
+    """Show the learner's submitted answers with the release they were given for."""
+    run, _template, _step, state = await step_context(run_id, step_id, user)
+    session = answered_session(state, await run_sessions(run), phase)
+    if not session or session["userId"] != user.id:
+        raise not_found()
+    return session_view(session, await survey_sessions.release(session["releaseId"]))
 
 
 async def save_survey_session(run_id, step_id, body, user, action, phase=None):

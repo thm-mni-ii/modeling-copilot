@@ -1,6 +1,7 @@
 import { type Ref } from 'vue'
 import type { Graph, Cell } from '@maxgraph/core'
 import { cellArrayUtils, Point } from '@maxgraph/core'
+import { markCopies } from '@/collab/graph/copyOrigin'
 
 /**
  * Composable für grundlegende Graph-Operationen
@@ -175,6 +176,7 @@ export function useGraphOperations(graph: Ref<Graph | undefined>, parent?: Ref<C
     if (cells.length === 0) return
 
     const cloned = cellArrayUtils.cloneCells(cells)
+    markCopies(graph.value, cells, cloned)
 
     // Verschiebe geklonte Zellen um 20px nach rechts und unten
     cloned.forEach((cell) => {

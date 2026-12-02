@@ -1,0 +1,19 @@
+/* The tour designs, shared by the tour list and the step popovers. Themes only set colours and the border width. */
+.tour-theme--clean {
+  --tour-accent: rgb(var(--v-theme-primary));
+  --tour-accent-text: rgb(var(--v-theme-on-primary));
+  --tour-bg: rgb(var(--v-theme-surface));
+  --tour-header-bg: color-mix(in srgb, rgb(var(--v-theme-primary)) 12%, rgb(var(--v-theme-surface)));
+  --tour-text: rgb(var(--v-theme-on-surface));
+  --tour-border: rgb(var(--v-theme-primary));
+  --tour-border-width: 1px;
+}
+.tour-theme--journey {
+  --tour-accent: #765035;
+  --tour-accent-text: #fffaf0;
+  --tour-bg: #fffaf0;
+  --tour-header-bg: #ffda86;
+  --tour-text: #473722;
+  --tour-border: #b28a4d;
+  --tour-border-width: 2px;
+}

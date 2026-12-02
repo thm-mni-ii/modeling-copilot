@@ -11,7 +11,7 @@ from modeling_api.core.auth import User
 from modeling_api.core.errors import ApiError, conflict, not_found
 from modeling_api.db.client import db
 from modeling_api.db.store import Document, new_id, to_api, utcnow
-from modeling_api.schemas.synonym_glossary import ImportGlossaryEntries, SaveGlossaryEntries, SetMatchingSource
+from modeling_api.schemas.synonym_glossary import ImportGlossaryEntries, SaveGlossaryEntries
 from modeling_api.services import languages
 from modeling_api.services.models import _materialize_version
 from modeling_api.services.tasks import get_sample_solution
@@ -278,56 +278,38 @@ async def save_entries(task_id: UUID, version_id: UUID, model_id: UUID, model_ve
     for change in body.changes:
         element = elements.get(change.reference_element_id)
         if element is None:
-            raise ApiError(422, "GLOSSARY_ELEMENT_NOT_COMPARABLE", "This element is not comparable in the sample solution.")
+            raise ApiError(422, "GLOSSARY_ELEMENT_NOT_COMPARABLE", f"“{change.term}”: This element is not comparable in the sample solution.")
         key = term_key(change.term)
         if not key:
-            raise ApiError(422, "GLOSSARY_TERM_EMPTY", "The term has no comparable text.")
+            raise ApiError(422, "GLOSSARY_TERM_EMPTY", f"“{change.term}”: The term has no comparable text.")
         if key == term_key(element["label"]):
-            raise ApiError(422, "GLOSSARY_TERM_IS_LABEL", "The term equals the label of this element.")
+            raise ApiError(422, "GLOSSARY_TERM_IS_LABEL", f"“{change.term}”: The term equals the label of this element.")
         pair = (change.reference_element_id, key)
         before = entries.get(pair)
-        if (before["status"] if before else None) == change.status:
+        status_before = before["status"] if before else None
+        source_before = bool(before and before.get("matchingSource"))
+        source = change.matching_source
+        if source is None:
+            source = source_before and status_before == change.status
+        if source and change.status != "accepted":
+            raise ApiError(422, "MATCHING_SOURCE_NOT_ACCEPTED", f"“{change.term}”: Accept the synonym before enabling it as a matching source.")
+        if (status_before, source_before) == (change.status, source):
             continue
         if change.status is None:
             del entries[pair]
         elif before:
-            entries[pair] = {**before, "status": change.status, "matchingSource": False,
+            entries[pair] = {**before, "status": change.status, "matchingSource": source,
                              "updatedBy": user.id, "updatedAt": now}
         else:
             entries[pair] = {"id": new_id(), "referenceElementId": change.reference_element_id, "term": change.term.strip(),
-                             "termKey": key, "status": change.status, "matchingSource": False,
+                             "termKey": key, "status": change.status, "matchingSource": source,
                              "origin": "suggestion" if await _is_suggested(scope, *pair) else "manual",
                              "createdBy": user.id, "createdAt": now, "updatedBy": user.id, "updatedAt": now}
         log.append({"revision": revision, "referenceElementId": change.reference_element_id, "termKey": key,
-                    "before": before["status"] if before else None, "after": change.status, "by": user.id, "at": now})
+                    "before": status_before, "after": change.status, "by": user.id, "at": now,
+                    **({"matchingSourceBefore": source_before, "matchingSourceAfter": source} if source_before != source else {})})
     if log:
         await _commit(scope, body.base_revision, list(entries.values()), log)
-
-
-async def set_matching_source(task_id: UUID, version_id: UUID, model_id: UUID, model_version_id: UUID,
-                               entry_id: UUID, body: SetMatchingSource, user: User) -> None:
-    require_admin(user)
-    solution = await get_sample_solution(task_id, version_id, model_id, model_version_id, user)
-    elements = await solution_elements(solution)
-    scope = scope_of(task_id, model_id, model_version_id)
-    document = await db.synonym_glossaries.find_one(scope, {"revision": 1, "entries": 1})
-    if (document or {}).get("revision", 0) != body.base_revision:
-        raise conflict()
-    entries = (document or {}).get("entries", [])
-    entry = next((item for item in entries if item["id"] == str(entry_id)), None)
-    if entry is None or entry["referenceElementId"] not in elements:
-        raise not_found()
-    if body.enabled:
-        if entry["status"] != "accepted":
-            raise ApiError(422, "MATCHING_SOURCE_NOT_ACCEPTED", "Accept the synonym before enabling it as a matching source.")
-    before = entry.get("matchingSource", False)
-    if before == body.enabled:
-        return
-    now = utcnow()
-    entry.update(matchingSource=body.enabled, updatedBy=user.id, updatedAt=now)
-    await _commit(scope, body.base_revision, entries, [{"revision": body.base_revision + 1,
-        "referenceElementId": entry["referenceElementId"], "termKey": entry["termKey"], "before": entry["status"], "after": entry["status"],
-        "matchingSourceBefore": before, "matchingSourceAfter": body.enabled, "by": user.id, "at": now}])
 
 
 async def import_entries(task_id: UUID, version_id: UUID, model_id: UUID, model_version_id: UUID,

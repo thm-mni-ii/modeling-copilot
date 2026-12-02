@@ -14,13 +14,15 @@ const handlers = new Set<TourHandler>()
 const emit: TourHandler = (event) => handlers.forEach((handler) => handler(event))
 
 const get = (id: string) => entries.get(id)?.tour
-const hasActive = () => [...entries.values()].some((entry) => entry.tour.active.value)
+// A tour that is still preparing counts too, so a second click cannot start another one.
+const hasActive = () => [...entries.values()].some((entry) => entry.tour.active.value || entry.tour.starting.value)
 
 const tours = computed(() =>
   [...entries.values()].map(({ definition, tour }) => {
     const availability = definition.available?.() ?? true
     return {
       id: definition.id,
+      number: definition.number,
       title: definition.title,
       description: definition.description,
       status: tour.status.value,
@@ -56,7 +58,6 @@ const unregister = (id: string) => {
 const start = async (id: string) => {
   if (!hasActive()) await get(id)?.start()
 }
-const skip = (id: string) => get(id)?.skip()
 const opened = (id: string) => get(id)?.opened()
 const finish = (id: string, event: 'completed' | 'skipped') => get(id)?.finish(event)
 const moveTo = (id: string, stepId: string) => get(id)?.moveTo(stepId)
@@ -73,5 +74,5 @@ const on = (handler: TourHandler, filter: { type?: TourEvent['type']; tourId?: s
 }
 
 export function useTours() {
-  return { tours, pendingCount, register, unregister, start, skip, opened, finish, moveTo, on }
+  return { tours, pendingCount, register, unregister, start, opened, finish, moveTo, on }
 }

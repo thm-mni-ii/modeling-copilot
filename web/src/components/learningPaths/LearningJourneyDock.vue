@@ -10,14 +10,14 @@
           <div class="journey-coins" role="status" aria-live="polite" :aria-label="`${coins} Münzen gesammelt`">
             <TreasureMapArt kind="coin" /><strong>{{ coins }}</strong>
           </div>
-          <TourList v-if="tourEnabled" :tour-ids="[tourId]" show-toggle-bar class="feature-tour-trigger" :style="tourTheme" title="Neue Funktionen entdecken" subtitle="Erkunde die automatische Hilfe auf deiner Schatzreise." label="Hilfe-Tour öffnen" />
+          <TourList v-if="tourEnabled" :tour-ids="[tourId]" show-toggle-bar class="feature-tour-trigger" theme="journey" title="Neue Funktionen entdecken" subtitle="Erkunde die automatische Hilfe auf deiner Schatzreise." label="Hilfe-Tour öffnen" />
         </div>
       </div>
     </div>
     <div v-if="featureTourEnabled && feedbackAvailable && helpUsage" class="help-feedback-legend" data-help-feedback-legend aria-label="Verbrauch der automatischen Hilfe">
       <v-tooltip v-for="item in feedbackTypes" :key="item.type" :text="usageLabel(item)">
         <template #activator="{ props: tooltipProps }">
-          <span v-bind="tooltipProps" class="help-feedback-type" :class="{ 'help-feedback-type--exhausted': exhausted(item) }" :aria-label="usageLabel(item)" :data-help-feedback-type="item.type">
+          <span v-bind="tooltipProps" class="help-feedback-type" :class="{ 'help-feedback-type--exhausted': exhausted(item) }" :aria-label="usageLabel(item)">
             <v-icon size="19">{{ item.icon }}</v-icon>
             <small>{{ helpUsage[item.type].used }}/{{ helpUsage[item.type].limit ?? '∞' }}</small>
             <span>{{ item.short }}</span>
@@ -63,7 +63,7 @@ const usageLabel = (item: { type: HelpFeedbackType; title: string }) => {
   const pending = usage?.pending ? ` (+${usage.pending} in Prüfung)` : ''
   return `${item.title}: ${usage?.used ?? 0} genutzt${pending}${usage?.limit === null ? ', unbegrenzt' : `, ${Math.max(0, (usage?.limit ?? 0) - (usage?.used ?? 0) - (usage?.pending ?? 0))} von ${usage?.limit ?? 0} übrig`}`
 }
-const { tourId, tourEnabled, tourTheme } = useLearningPathTour(props, () => exhausted({ type: 'help.check' }))
+const { tourId, tourEnabled } = useLearningPathTour(props, () => exhausted({ type: 'help.check' }))
 watch(completionDialog, () => { completionAcknowledged.value = false }, { flush: 'sync' })
 const requestCompletion = () => {
   if (props.completeDisabled || props.busy || props.completed) return

@@ -18,7 +18,9 @@ const emit = defineEmits<{ 'evaluation-updated': [evaluation: EvaluationOutcome]
 provideGraphContext({ graph: computed(() => props.graph), isPanning: ref(false), gridSize: ref(10),
   snapToGrid: ref(false), tolerance: ref(0), useGridForPanning: ref(false) })
 const files = useModelFileContext()
-if (files) provideModelFileContext({ ...files, completionGate: ref(null) })
+// Nor may the history reveal more than the live view of a task with a completion gate.
+if (files) provideModelFileContext({ ...files, completionGate: ref(null),
+  reducedFeedback: ref(files.completionGate.value?.minimumScorePercent != null) })
 </script>
 
 <style scoped>

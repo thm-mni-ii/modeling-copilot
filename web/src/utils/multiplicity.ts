@@ -171,9 +171,11 @@ export interface ValidationLanguage {
   syntax: DiagramSyntax[]
   elements: DiagramElement[]
   connections: DiagramConnection[]
+  /** Liefert die Comparison Groups für Gruppen-Limits */
+  evaluation?: import('@/model/DiagramLanguage').DiagramEvaluationConfig
 }
 
-export const buildValidationRulesForLanguages = (languages: ValidationLanguage[]): DiagramValidationRule[] => {
+export const buildValidationRulesForLanguages = (languages: ValidationLanguage[], ignoreIncomplete = false): DiagramValidationRule[] => {
   const elements = languages.flatMap((language) => language.elements)
   const connections = languages.flatMap((language) => language.connections)
   const endpointConfigs = new Map<string, import('@/model/Syntax').MultiplicityConfig>()
@@ -185,7 +187,7 @@ export const buildValidationRulesForLanguages = (languages: ValidationLanguage[]
   const multiplicities = [new ConnectionMultiplicity({ config: { relations: [], messageTemplate: '' }, elements, connections, endpointConfigs }, true)]
   for (const language of languages) {
     for (const rule of language.syntax) {
-      if (rule.ruleType === 'multiplicity') multiplicities.push(new ConnectionMultiplicity({ config: rule.config, elements, connections, scopeElementTypes: language.elements.map((element) => element.type) }))
+      if (rule.ruleType === 'multiplicity') multiplicities.push(new ConnectionMultiplicity({ config: rule.config, elements, connections, scopeElementTypes: language.elements.map((element) => element.type), comparisonGroups: language.evaluation?.comparisonGroups ?? [], ignoreIncomplete }))
     }
   }
   return [new MultiplicityValidationRule(multiplicities)]

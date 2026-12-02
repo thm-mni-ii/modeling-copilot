@@ -133,6 +133,7 @@ async def create_indexes() -> None:
     await db.evaluation_replay_results.create_index("expiresAt", expireAfterSeconds=0)
 
     await db.learning_path_template_steps.create_index("templateId")
+    await db.learning_path_guide_checks.create_index("expiresAt", expireAfterSeconds=0)
     await db.learning_path_help_requests.create_index(
         [("runId", ASCENDING), ("stepId", ASCENDING), ("createdAt", DESCENDING)]
     )

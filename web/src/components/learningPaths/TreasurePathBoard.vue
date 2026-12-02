@@ -100,6 +100,9 @@
             </div>
             <p v-if="selectedStep.status === 'completed'" class="station-panel-note mt-4"><v-icon size="18" class="mr-1" color="#a47724">mdi-circle-multiple</v-icon>Treasure collected! You earned 1 coin.</p>
             <p v-else-if="selectedStep.status === 'skipped'" class="station-panel-note mt-4">You skipped this questionnaire. No answers were submitted.</p>
+            <div v-if="selectedStep.answeredSurveys?.length" class="d-flex flex-wrap ga-2 mt-3">
+              <v-btn v-for="survey in selectedStep.answeredSurveys" :key="survey" variant="outlined" size="small" prepend-icon="mdi-clipboard-check-outline" :disabled="Boolean(busy)" @click="emit('answers', selectedStep, survey)">{{ answerLabels[survey] }}</v-btn>
+            </div>
           </v-card-text>
           <v-card-actions class="station-panel-actions px-4 pb-4">
             <v-btn variant="text" :disabled="Boolean(busy)" @click="closeDetails">Close</v-btn>
@@ -120,14 +123,15 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
-import type { PathRun, StepRun } from '@/services/learningPaths'
+import type { AnsweredSurvey, PathRun, StepRun } from '@/services/learningPaths'
 import TreasureMapArt from './TreasureMapArt.vue'
 import { challengeGoal } from '@/services/challenges'
 import { journeyDestination } from '@/utils/learningPathJourney'
 
 const props = defineProps<{ run: PathRun; busy: string; expandedId?: string | null }>()
-const emit = defineEmits<{ open: [step: StepRun]; complete: [step: StepRun] }>()
+const emit = defineEmits<{ open: [step: StepRun]; complete: [step: StepRun]; answers: [step: StepRun, survey: AnsweredSurvey] }>()
 const labels = { locked: 'Locked', available: 'Available', in_progress: 'In progress', completed: 'Completed', skipped: 'Skipped' }
+const answerLabels = { step: 'View answers', before: 'View answers before task', after: 'View answers after task' }
 const statusIcons = { locked: 'mdi-lock-outline', available: 'mdi-arrow-right', in_progress: 'mdi-pencil', completed: 'mdi-check', skipped: 'mdi-skip-next' }
 const terrainColors = ['#eddbab', '#d2d7b3', '#c0cbbb']
 const mapElement = ref<HTMLElement | null>(null)

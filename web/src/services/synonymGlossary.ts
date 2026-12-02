@@ -46,7 +46,8 @@ export interface ReplayItem { evaluationId: string; modelVersionId: string; runI
 export interface ReplayBatch { id: string; state: 'running' | 'completed'; createdAt: string; expiresAt: string; workflowName: string; workflowVersion: string | null; textEvidence: TextEvidence | null; items: ReplayItem[]; outcomes: TermOutcome[]; unavailable: boolean }
 export interface MatchingWorkload { basis: 'text_pairs' | 'reference_texts'; baseline: number; additional: number; total: number; percent: number | null; covered: number; evaluated: number }
 export interface GlossaryView { revision: number; elements: GlossaryElement[]; entries: GlossaryEntry[]; suggestions: Suggestion[]; signals: SignalStatus; outcomes: TermOutcome[]; outcomesUnavailable: number; matchingWorkload: MatchingWorkload }
-export interface GlossaryChange { referenceElementId: string; term: string; status: EntryStatus | null }
+export type GlossaryDecisionResult = Pick<GlossaryView, 'revision' | 'entries' | 'matchingWorkload'>
+export interface GlossaryChange { referenceElementId: string; term: string; status: EntryStatus | null; matchingSource: boolean }
 export interface SolutionRef { taskId: string; versionId: string; modelId: string; modelVersionId: string }
 
 const solutionPath = (ref: SolutionRef) => `/v1/synonym-glossary/tasks/${ref.taskId}/versions/${ref.versionId}/solutions/${ref.modelId}/${ref.modelVersionId}`
@@ -55,9 +56,9 @@ const signalPath = (taskId: string, versionId: string) => `/v1/synonym-glossary/
 export const synonymGlossary = {
   tasks: () => http.get<EvaluableTask[]>('/v1/synonym-glossary/tasks'),
   solution: (ref: SolutionRef, excludeOwn = false, excludeStaff = true) => http.get<GlossaryView>(solutionPath(ref), { params: { exclude_own: excludeOwn, exclude_staff: excludeStaff } }),
-  save: (ref: SolutionRef, baseRevision: number, changes: GlossaryChange[]) => http.post<GlossaryView>(`${solutionPath(ref)}/entries`, { baseRevision, changes }),
-  setMatchingSource: (ref: SolutionRef, entryId: string, baseRevision: number, enabled: boolean) =>
-    http.post<GlossaryView>(`${solutionPath(ref)}/entries/${entryId}/matching-source`, { baseRevision, enabled }),
+  save: (ref: SolutionRef, baseRevision: number, changes: GlossaryChange[], excludeStaff = true) =>
+    http.post<GlossaryDecisionResult>(`${solutionPath(ref)}/entries`, { baseRevision, changes }, { params: { exclude_staff: excludeStaff } }),
+  decisions: (ref: SolutionRef, excludeStaff = true) => http.get<GlossaryDecisionResult>(`${solutionPath(ref)}/entries`, { params: { exclude_staff: excludeStaff } }),
   importEntries: (ref: SolutionRef, fromReferenceVersionId: string, baseRevision: number) =>
     http.post<{ imported: number; skipped: string[]; glossary: GlossaryView }>(`${solutionPath(ref)}/entries/import`, { fromReferenceVersionId, baseRevision }),
   recalculate: (taskId: string, versionId: string, scope: RecalculateScope) => http.post<SignalStatus>(`${signalPath(taskId, versionId)}/recalculate`, { scope }),
