@@ -21,7 +21,7 @@
             </template>
             <TimelineFitContent :min-width="260">
               <template v-if="detailTab === 'task'">
-                <v-btn v-if="task.active" size="small" variant="text" prepend-icon="mdi-text-box-clock-outline" :color="includeTaskEdits ? 'info' : undefined" :aria-pressed="includeTaskEdits" class="mb-2" @click="includeTaskEdits = !includeTaskEdits">Aufgabenhistorie {{ includeTaskEdits ? 'ausblenden' : 'einblenden' }}</v-btn>
+                <v-btn v-if="task.active" size="small" :variant="includeTaskEdits ? 'tonal' : 'text'" prepend-icon="mdi-clipboard-clock-outline" :aria-pressed="includeTaskEdits" class="mb-2" @click="includeTaskEdits = !includeTaskEdits">Aufgabenhistorie {{ includeTaskEdits ? 'ausblenden' : 'einblenden' }}</v-btn>
                 <TaskEditEditor v-if="timelineTaskEditSnapshot" :base-html="task.baseHtml" :base-document="task.baseDocument" :model-value="timelineTaskEditSnapshot.document" mode="read" class="timeline-task-edits" />
                 <p v-else>Für diesen Stand ist keine Aufgabe verfügbar.</p>
               </template>
@@ -40,7 +40,7 @@
             <v-slider v-model="timelineStep" :min="0" :max="timelineSteps.length - 1" :step="1" :ticks="timelineTicks" show-ticks="always" :tick-size="8" :color="timelineIsUnsaved ? 'warning' : 'primary'" :track-fill-color="timelineIsUnsaved ? 'warning' : 'primary'" :class="['timeline-slider', { 'timeline-slider--has-unsaved': hasUnsavedTimeline }]" :style="timelineSliderStyle" aria-label="Modellstand auswählen">
               <template #tick-label="{ tick }">
                 <button v-if="tickHasFeedback(tick.value)" type="button" class="timeline-tick-text timeline-tick-text--feedback timeline-tick-text--lowered" :data-tick="tick.value" :data-position="tick.position" :data-align="tickAlign(tick.value)" :style="{ '--tick-lane': tickLanes[tick.value] ?? 1 }" :aria-label="`${tick.label}: Feedback anzeigen`" @mousedown.stop @touchstart.stop @click.stop="openFeedbackAt(tick.value)"><v-icon size="12">mdi-comment-text-outline</v-icon> {{ tick.label }}</button>
-                <span v-else-if="timelineSteps[tick.value]?.taskStep && tick.value !== lastSavedIndex" class="timeline-tick-text timeline-tick-text--task" :class="{ 'timeline-tick-text--lowered': (tickLanes[tick.value] ?? 0) > 0 }" :data-tick="tick.value" :data-position="tick.position" :data-align="tickAlign(tick.value)" :style="{ '--tick-lane': tickLanes[tick.value] ?? 0 }" :title="timelineSteps[tick.value]?.taskStep?.label" :aria-label="`Task edit: ${timelineSteps[tick.value]?.taskStep?.label}`"><v-icon size="12">mdi-text-box-outline</v-icon></span>
+                <span v-else-if="timelineSteps[tick.value]?.taskStep && tick.value !== lastSavedIndex" class="timeline-tick-text timeline-tick-text--task" :class="{ 'timeline-tick-text--lowered': (tickLanes[tick.value] ?? 0) > 0 }" :data-tick="tick.value" :data-position="tick.position" :data-align="tickAlign(tick.value)" :style="{ '--tick-lane': tickLanes[tick.value] ?? 0 }" :title="timelineSteps[tick.value]?.taskStep?.label" :aria-label="`Task edit: ${timelineSteps[tick.value]?.taskStep?.label}`"><v-icon size="12">mdi-clipboard-edit-outline</v-icon></span>
                 <span v-else class="timeline-tick-text" :class="{ 'timeline-tick-text--lowered': (tickLanes[tick.value] ?? 0) > 0, 'timeline-tick-text--saved': tick.value === lastSavedIndex }" :data-tick="tick.value" :data-position="tick.position" :data-align="tickAlign(tick.value)" :style="{ '--tick-lane': tickLanes[tick.value] ?? 0 }" @mousedown="keepStep($event, tick.value)" @touchstart="keepStep($event, tick.value)">{{ tick.label }}</span>
               </template>
             </v-slider>
@@ -58,7 +58,7 @@
               <v-btn size="small" :disabled="!previewReady || busy || restoreBlocked" :loading="restoring" prepend-icon="mdi-history" @click="restoreSelected">Restore as checkpoint</v-btn>
               <v-tooltip v-if="restoreBlocked" activator="parent" location="top">{{ restoreBlockedReason }}</v-tooltip>
             </span>
-            <v-btn v-if="!targetEvaluationId && selectedPosition?.taskStep" size="small" :disabled="!previewReady || !timelineTaskEditSnapshot || busy" prepend-icon="mdi-text-box-check-outline" title="Adds a local task edit; the model stays unchanged. Press Save to synchronize." @click="restoreTask">Use this task state</v-btn>
+            <v-btn v-if="!targetEvaluationId && selectedPosition?.taskStep" size="small" :disabled="!previewReady || !timelineTaskEditSnapshot || busy" prepend-icon="mdi-clipboard-check-outline" title="Adds a local task edit; the model stays unchanged. Press Save to synchronize." @click="restoreTask">Use this task state</v-btn>
             <v-btn v-if="!targetEvaluationId && !files?.learningPath.value" size="small" :disabled="!previewReady || busy" :loading="branching" prepend-icon="mdi-source-branch" @click="openBranch">Branch from here</v-btn>
             <v-spacer />
             <v-btn size="small" :disabled="busy" @click="close">Zurück zum Editor</v-btn>
@@ -138,7 +138,7 @@ const panelOpen = ref(true)
 const detailTab = ref('feedback')
 const detailTabs = computed(() => [
   { value: 'feedback', icon: 'mdi-comment-text-outline', label: 'Feedback' },
-  ...(task.active ? [{ value: 'task', icon: 'mdi-text-box-outline', label: 'Aufgabe' }] : [])
+  ...(task.active ? [{ value: 'task', icon: 'mdi-clipboard-text-outline', label: 'Aufgabe' }] : [])
 ])
 const workspaceElement = ref<HTMLElement | null>(null)
 const workspaceWidth = ref(1000)
@@ -570,7 +570,7 @@ watch(() => selectedPosition.value?.id, () => { if (props.modelValue && !loading
 .timeline-tick-text { display: inline-block; position: relative; transform: translateY(calc(var(--tick-lane, 0) * var(--tick-row-height, 0px))); }
 .timeline-tick-text--saved { padding: 0 8px; border-radius: 999px; background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary)); cursor: default; }
 .timeline-tick-text--feedback { padding: 1px 6px; border: 1px solid rgba(var(--v-theme-info), 0.3); border-radius: 6px; background: rgba(var(--v-theme-info), 0.1); color: rgb(var(--v-theme-info)); cursor: pointer; font: inherit; }
-.timeline-tick-text--task { color: rgb(var(--v-theme-info)); }
+.timeline-tick-text--task { color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
 .timeline-tick-text--feedback:hover { background: rgba(var(--v-theme-info), 0.2); }
 .timeline-tick-text--feedback:focus-visible { outline: 2px solid rgb(var(--v-theme-info)); outline-offset: 2px; }
 .timeline-tick-text--lowered::before { content: ''; position: absolute; bottom: 100%; height: calc(var(--tick-lane, 0) * var(--tick-row-height, 0px)); border-left: 1px solid currentColor; opacity: 0.35; }
