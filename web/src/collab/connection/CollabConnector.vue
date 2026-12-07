@@ -40,8 +40,8 @@ onBeforeUnmount(() => document.body.classList.remove(LINKED_CLASS))
 <style>
 /* Found by its label, so nothing of the Copilot changes; renamed, the tab just stays uncolored. */
 body.collab-live .sidebar-tabs .v-tab[aria-label='Collab'] {
-  background: rgba(var(--v-theme-primary), 0.14);
-  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-info), 0.2);
+  color: rgb(var(--v-theme-info));
 }
 /* Also found by its label; renamed, the pencil would be back. Hidden instead of removed, so the bar keeps its width. */
 body.collab-linked .modeling-header [aria-label='Change model name'] {
