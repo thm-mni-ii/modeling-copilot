@@ -38,7 +38,7 @@
     </div>
     <div v-else class="task-edits-sidebar__empty">Activate Edit mode in the task bar to add formatting or comments.</div>
 
-    <TaskEditTimelineDialog v-model="historyOpen" />
+    <ModelTimelineDialog v-model="historyOpen" task-first />
     <v-dialog v-model="confirmDialog" max-width="500">
       <v-card>
         <v-card-title>Remove Edit?</v-card-title>
@@ -51,7 +51,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import TaskEditTimelineDialog from '@/components/modeling/versions/TaskEditTimelineDialog.vue'
+import ModelTimelineDialog from '@/components/modeling/versions/ModelTimelineDialog.vue'
 import type { TaskEditDocument } from '@/services/api/types/model'
 import { collectTaskEdits, type TaskEditFocus, type TaskEditListEntry, type TaskEditSyncState, type TaskEditType } from '@/utils/taskEdits'
 import { notifySuccess } from '@/composables/useNotifications'

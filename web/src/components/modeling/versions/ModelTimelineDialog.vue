@@ -40,6 +40,7 @@
             <v-slider v-model="timelineStep" :min="0" :max="timelineSteps.length - 1" :step="1" :ticks="timelineTicks" show-ticks="always" :tick-size="8" :color="timelineIsUnsaved ? 'warning' : 'primary'" :track-fill-color="timelineIsUnsaved ? 'warning' : 'primary'" :class="['timeline-slider', { 'timeline-slider--has-unsaved': hasUnsavedTimeline }]" :style="timelineSliderStyle" aria-label="Modellstand auswählen">
               <template #tick-label="{ tick }">
                 <button v-if="tickHasFeedback(tick.value)" type="button" class="timeline-tick-text timeline-tick-text--feedback timeline-tick-text--lowered" :data-tick="tick.value" :data-position="tick.position" :data-align="tickAlign(tick.value)" :style="{ '--tick-lane': tickLanes[tick.value] ?? 1 }" :aria-label="`${tick.label}: Feedback anzeigen`" @mousedown.stop @touchstart.stop @click.stop="openFeedbackAt(tick.value)"><v-icon size="12">mdi-comment-text-outline</v-icon> {{ tick.label }}</button>
+                <span v-else-if="timelineSteps[tick.value]?.taskStep && tick.value !== lastSavedIndex" class="timeline-tick-text timeline-tick-text--task" :class="{ 'timeline-tick-text--lowered': (tickLanes[tick.value] ?? 0) > 0 }" :data-tick="tick.value" :data-position="tick.position" :data-align="tickAlign(tick.value)" :style="{ '--tick-lane': tickLanes[tick.value] ?? 0 }" :title="timelineSteps[tick.value]?.taskStep?.label" :aria-label="`Task edit: ${timelineSteps[tick.value]?.taskStep?.label}`"><v-icon size="12">mdi-text-box-outline</v-icon></span>
                 <span v-else class="timeline-tick-text" :class="{ 'timeline-tick-text--lowered': (tickLanes[tick.value] ?? 0) > 0, 'timeline-tick-text--saved': tick.value === lastSavedIndex }" :data-tick="tick.value" :data-position="tick.position" :data-align="tickAlign(tick.value)" :style="{ '--tick-lane': tickLanes[tick.value] ?? 0 }" @mousedown="keepStep($event, tick.value)" @touchstart="keepStep($event, tick.value)">{{ tick.label }}</span>
               </template>
             </v-slider>
@@ -57,6 +58,7 @@
               <v-btn size="small" :disabled="!previewReady || busy || restoreBlocked" :loading="restoring" prepend-icon="mdi-history" @click="restoreSelected">Restore as checkpoint</v-btn>
               <v-tooltip v-if="restoreBlocked" activator="parent" location="top">{{ restoreBlockedReason }}</v-tooltip>
             </span>
+            <v-btn v-if="!targetEvaluationId && selectedPosition?.taskStep" size="small" :disabled="!previewReady || !timelineTaskEditSnapshot || busy" prepend-icon="mdi-text-box-check-outline" title="Adds a local task edit; the model stays unchanged. Press Save to synchronize." @click="restoreTask">Use this task state</v-btn>
             <v-btn v-if="!targetEvaluationId && !files?.learningPath.value" size="small" :disabled="!previewReady || busy" :loading="branching" prepend-icon="mdi-source-branch" @click="openBranch">Branch from here</v-btn>
             <v-spacer />
             <v-btn size="small" :disabled="busy" @click="close">Zurück zum Editor</v-btn>
@@ -119,7 +121,7 @@ import { useModelFileContext } from '@/composables/useModelFileContext'
 import { useRestoreBlock } from '@/collab/historyBuilder/restoreBlock'
 
 const files = useModelFileContext()
-const props = defineProps<{ modelValue: boolean; targetVersionId?: string; targetEvaluationId?: string; evaluationPerspective?: 'student' | 'service' }>()
+const props = defineProps<{ modelValue: boolean; targetVersionId?: string; targetEvaluationId?: string; evaluationPerspective?: 'student' | 'service'; taskFirst?: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 const workspace = useModelWorkspaceStore()
 const { restoreBlocked, restoreBlockedReason } = useRestoreBlock()
@@ -174,7 +176,7 @@ const restoreEdits = ref(false)
 const timelineVersion = ref<ModelVersion | null>(null)
 const selectedTaskSnapshot = ref<TaskEditDocument | null>(null)
 const timelineTaskEditSnapshot = computed(() => selectedTaskSnapshot.value)
-const includeTaskEdits = ref(false)
+const includeTaskEdits = ref(true)
 const taskHistory = ref<TaskEditVersionInfo[]>([])
 const branchEdits = ref(false)
 const releaseDataCache = new Map<string, JsonObject>()
@@ -212,6 +214,8 @@ const timelineSteps = computed(() => {
       directVersionId: position.versionId }))
   })
   if (!includeTaskEdits.value) return evaluatedPositions
+  // Im Raum ist die Aufgabe sofort im Raum gespeichert; wie privat gilt ein Schritt aber erst nach dem nächsten Speichern des Modells als gespeichert.
+  const lastSavedAt = Math.max(0, ...history.value.map(version => Date.parse(version.createdAt)))
   if (includeTaskEdits.value) for (const taskStep of buildTaskEditTimeline(taskHistory.value, task.pending, task.start)) {
     let modelIndex = 0
     for (let index = 0; index < modelSteps.value.length; index++) {
@@ -219,7 +223,7 @@ const timelineSteps = computed(() => {
       const date = step.kind === 'release' ? step.createdAt : step.patch.createdAt
       if (date <= taskStep.createdAt) modelIndex = index
     }
-    evaluatedPositions.push({ id: taskStep.id, modelIndex, taskStep, createdAt: taskStep.createdAt, saved: taskStep.saved, versionId: null, directVersionId: null, evaluationId: null })
+    evaluatedPositions.push({ id: taskStep.id, modelIndex, taskStep, createdAt: taskStep.createdAt, saved: taskStep.saved && !(task.shared && Date.parse(taskStep.createdAt) > lastSavedAt), versionId: null, directVersionId: null, evaluationId: null })
   }
   // Preserve the patch order established by buildModelTimeline, including timestamp ties.
   return evaluatedPositions.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
@@ -261,7 +265,8 @@ const timelineTicks = computed(() => Object.fromEntries(timelineSteps.value.flat
   const label = !position.taskStep && step?.kind === 'release' ? [`v${step.versionNumber.replace(/\.0$/, '')}`, step.releaseName].filter(Boolean).join(' · ') : ''
   const marker = evaluationMarkers.value.find(marker => marker.index === index)
   const evaluationLabel = marker ? `Ausw. ${evaluationMarkers.value.indexOf(marker) + 1}` : ''
-  return label || marker || index === lastSavedIndex.value ? [[index, [label, evaluationLabel, index === lastSavedIndex.value ? 'Last save' : ''].filter(Boolean).join(' · ')]] : []
+  // Aufgabenschritte bekommen einen Tick ohne Text; der Slot zeigt dort nur ein Icon.
+  return label || marker || index === lastSavedIndex.value || position.taskStep ? [[index, [label, evaluationLabel, index === lastSavedIndex.value ? 'Last save' : ''].filter(Boolean).join(' · ')]] : []
 })))
 
 // Überlappen sich Labels, rutscht das spätere in eine tiefere Zeile. Breiten, Spur und Zeilenhöhe kommen aus dem DOM, nichts ist fest.
@@ -323,7 +328,7 @@ const timelineLabel = computed(() => {
     return version ? `Checkpoint v${version.versionNumber} · ${new Date(version.createdAt).toLocaleString()}` : 'Gespeicherter Modellstand nicht verfügbar'
   }
   const taskStep = selectedPosition.value?.taskStep
-  if (taskStep) return `${taskStep.saved ? 'Saved' : 'Local'} task edit - ${new Date(taskStep.createdAt).toLocaleString()} - ${taskStep.label}`
+  if (taskStep) return `${selectedPosition.value?.saved ? 'Saved' : 'Local'} task edit - ${new Date(taskStep.createdAt).toLocaleString()} - ${taskStep.label}`
   const step = selectedStep.value
   if (!step) return 'No version history is available.'
   if (step.kind === 'release') {
@@ -401,7 +406,8 @@ const updatePreview = async () => {
 const openTimeline = async () => {
   loading.value = true
   panelOpen.value = true
-  detailTab.value = 'feedback'
+  detailTab.value = props.taskFirst && task.active ? 'task' : 'feedback'
+  if (props.taskFirst) includeTaskEdits.value = true
   mobilePane.value = 'model'
   selectedPositionId.value = null
   evaluations.value = []
@@ -413,8 +419,10 @@ const openTimeline = async () => {
   try {
     await Promise.all([loadHistory(), loadEvaluations()])
     taskHistory.value = task.active ? await task.list() : []
+    // Aus der Aufgaben-Sidebar geöffnet (taskFirst): beim letzten Aufgabenschritt beginnen.
     const targetIndex = props.targetEvaluationId
       ? timelineSteps.value.findIndex(position => position.evaluationId === props.targetEvaluationId)
+      : props.taskFirst ? timelineSteps.value.map(position => Boolean(position.taskStep)).lastIndexOf(true)
       : timelineSteps.value.findIndex(position => position.versionId === props.targetVersionId)
     timelineStep.value = targetIndex >= 0 ? targetIndex : Math.max(0, timelineSteps.value.length - 1)
     await updatePreview()
@@ -475,6 +483,12 @@ const createBranch = async () => {
   } finally {
     branching.value = false
   }
+}
+
+// Nur die Aufgabe dieses Schritts übernehmen, wie bisher in der eigenen Aufgaben-Timeline.
+const restoreTask = () => {
+  if (timelineTaskEditSnapshot.value) void task.restore(timelineTaskEditSnapshot.value)
+  close()
 }
 
 const close = () => emit('update:modelValue', false)
@@ -556,6 +570,7 @@ watch(() => selectedPosition.value?.id, () => { if (props.modelValue && !loading
 .timeline-tick-text { display: inline-block; position: relative; transform: translateY(calc(var(--tick-lane, 0) * var(--tick-row-height, 0px))); }
 .timeline-tick-text--saved { padding: 0 8px; border-radius: 999px; background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary)); cursor: default; }
 .timeline-tick-text--feedback { padding: 1px 6px; border: 1px solid rgba(var(--v-theme-info), 0.3); border-radius: 6px; background: rgba(var(--v-theme-info), 0.1); color: rgb(var(--v-theme-info)); cursor: pointer; font: inherit; }
+.timeline-tick-text--task { color: rgb(var(--v-theme-info)); }
 .timeline-tick-text--feedback:hover { background: rgba(var(--v-theme-info), 0.2); }
 .timeline-tick-text--feedback:focus-visible { outline: 2px solid rgb(var(--v-theme-info)); outline-offset: 2px; }
 .timeline-tick-text--lowered::before { content: ''; position: absolute; bottom: 100%; height: calc(var(--tick-lane, 0) * var(--tick-row-height, 0px)); border-left: 1px solid currentColor; opacity: 0.35; }
