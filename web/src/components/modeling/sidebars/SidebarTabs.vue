@@ -1,6 +1,6 @@
 <template>
   <v-tabs :model-value="modelValue" density="compact" height="34" color="primary" :show-arrows="!iconsOnly" :grow="iconsOnly" :class="['sidebar-tabs', { 'sidebar-tabs--icons': iconsOnly }]" :aria-label="ariaLabel" @update:model-value="updateValue">
-    <v-tab v-for="tab in tabs" :key="tab.value" :value="tab.value" :prepend-icon="iconsOnly ? undefined : tab.icon" :title="describe(tab)" :aria-label="describe(tab)">
+    <v-tab v-for="tab in tabs" :key="tab.value" :value="tab.value" :prepend-icon="iconsOnly ? undefined : tab.icon" :title="describe(tab)" :aria-label="describe(tab)" :data-tour="`sidebar-tab-${tab.value}`">
       <v-badge v-if="iconsOnly && tab.notice" content="!" color="warning"><v-icon :icon="tab.icon" /></v-badge>
       <v-icon v-else-if="iconsOnly" :icon="tab.icon" />
       <template v-else>{{ tab.label }}</template>

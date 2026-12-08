@@ -23,6 +23,10 @@ import { ref } from 'vue'
 
 // Neben der Komponente gehalten, damit der Tab beim Teilen (Neuaufbau der Ansicht) erhalten bleibt.
 const activeTab = ref<'feedback' | 'persistence' | 'sync' | 'languages' | 'task' | 'evaluations'>('languages')
+/** Wählt einen Tab von außen, z. B. für eine Tour, deren Schritte in diesem Tab liegen. */
+export const openSidebarTab = (tab: typeof activeTab.value) => {
+  activeTab.value = tab
+}
 </script>
 
 <script setup lang="ts">

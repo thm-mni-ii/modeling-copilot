@@ -2,10 +2,12 @@
   <v-dialog :model-value="shareDialog === 'ask'" width="440" persistent>
     <v-card title="Share this model" text="Others join through a link. You can change these settings later.">
       <v-card-text class="pt-0">
-        <div class="share-section">Visitors</div>
-        <v-switch v-for="setting in visitorSettings" :key="setting.key" v-model="options[setting.key]" color="primary" density="compact" :label="setting.label" :hint="setting.hint" persistent-hint />
+        <div data-tour="share-visitors">
+          <div class="share-section">Visitors</div>
+          <v-switch v-for="setting in visitorSettings" :key="setting.key" v-model="options[setting.key]" color="primary" density="compact" :label="setting.label" :hint="setting.hint" persistent-hint />
+        </div>
         <div class="share-section">Share history</div>
-        <ChoiceCards v-model="options.history" :choices="historyChoices" :busy="busy" />
+        <ChoiceCards v-model="options.history" data-tour="share-history" :choices="historyChoices" :busy="busy" />
         <div v-if="shareProgress && options.history !== 'none'" class="mt-3">
           <v-progress-linear :model-value="shareProgress.total ? (shareProgress.done / shareProgress.total) * 100 : 0" color="primary" height="4" />
           <div class="text-caption mt-1">Writing history · {{ shareProgress.done }} of {{ shareProgress.total }}</div>
@@ -15,7 +17,7 @@
       <v-card-actions>
         <v-spacer />
         <v-btn variant="text" :disabled="busy" @click="closeDialog">Cancel</v-btn>
-        <v-btn color="primary" variant="text" :loading="busy" @click="share">Share</v-btn>
+        <v-btn color="primary" variant="text" data-tour="share-confirm" :loading="busy" @click="share">Share</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>

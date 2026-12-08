@@ -13,6 +13,7 @@ import { announceSharedTab, dropStaleShare, guardShareLeave } from '@/collab/sha
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
 import { linkOf } from '@/collab/storage/workpiece'
 import { holdCollabConnection } from './useCollabConnection'
+import { useShareTours } from '@/composables/useShareTours'
 
 // As long as the editor is there, leaving the shared model goes through the dialog.
 onBeforeUnmount(guardShareLeave(useRouter()))
@@ -25,6 +26,9 @@ void dropStaleShare()
 
 // Sits in the editor and shows only the dialogs of sharing: the live connection lasts as long as the editor, not a sidebar tab.
 holdCollabConnection(useGraphContext().graph)
+
+// Die Share-Touren bestehen so lange wie der Editor, auch für Besucher.
+useShareTours()
 
 // Model of a room: the name comes from the workpiece, renaming would only hit the own copy.
 const LINKED_CLASS = 'collab-linked'

@@ -16,7 +16,7 @@ class Tour:
     steps: tuple[tuple[str, str], ...]  # ordered (step id, English title)
 
 
-# Step order and ids must match the steps in web/src/tours/learningPath.ts and tasks.ts.
+# Step order and ids must match the steps in web/src/tours/learningPath.ts, tasks.ts and sharing.ts.
 TOURS = {
     tour.id: tour
     for tour in (
@@ -77,6 +77,38 @@ TOURS = {
             ("canvas", "Canvas and later steps"),
             ("preview", "Pirate preview"),
             ("keep", "Save and release"),
+        )),
+        Tour("share-overview", "Sharing: overview", 1, (
+            ("collab-tab", "Collab tab"),
+            ("status", "Sharing status"),
+            ("share", "Share button"),
+            ("tours", "Collab tours"),
+        )),
+        Tour("share-start", "Sharing: share a model", 1, (
+            ("open", "Click Share"),
+            ("visitors", "Visitor rights"),
+            ("history", "Share history"),
+            ("share", "Share it"),
+        )),
+        Tour("share-host", "Sharing: while you share", 1, (
+            ("mode", "Sharing bar"),
+            ("mode-buttons", "Quick switches"),
+            ("link", "Copy the link"),
+            ("settings", "Settings"),
+            ("people", "People"),
+            ("log", "Event log"),
+            ("quit", "Quit sharing"),
+        )),
+        Tour("share-visit", "Sharing: as a visitor", 1, (
+            ("mode", "Sharing bar"),
+            ("rights", "Your rights"),
+            ("people", "People"),
+            ("leave", "Leave sharing"),
+        )),
+        Tour("share-present", "Sharing: presenting", 1, (
+            ("presenting", "Presentation mode"),
+            ("rights", "Rights stay the same"),
+            ("stop", "Stop presenting"),
         )),
     )
 }
