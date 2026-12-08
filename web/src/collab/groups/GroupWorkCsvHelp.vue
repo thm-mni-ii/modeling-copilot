@@ -1,6 +1,6 @@
 <template>
   <!-- Example file and rules of the import; the rules match parseGroupWorkCsv in groupWorkCsv.ts. -->
-  <v-expansion-panels variant="accordion" class="mb-4">
+  <v-expansion-panels variant="accordion" class="mb-4" data-tour="group-work-example">
     <v-expansion-panel title="CSV format">
       <v-expansion-panel-text>
         <p class="mb-2">One row per person. Moodle's participant export works as it is.</p>

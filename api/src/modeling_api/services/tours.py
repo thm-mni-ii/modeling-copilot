@@ -16,7 +16,7 @@ class Tour:
     steps: tuple[tuple[str, str], ...]  # ordered (step id, English title)
 
 
-# Step order and ids must match the steps in web/src/tours/learningPath.ts, tasks.ts, sharing.ts and groups.ts.
+# Step order and ids must match the steps in web/src/tours/learningPath.ts, tasks.ts, sharing.ts, groups.ts and collabAdmin.ts.
 TOURS = {
     tour.id: tour
     for tour in (
@@ -122,6 +122,27 @@ TOURS = {
             ("room", "Group room card"),
             ("models", "Models of the room"),
             ("open", "Open a model"),
+        )),
+        Tour("group-work-overview", "Group work tab: overview", 1, (
+            ("search", "Search"),
+            ("info", "Rules in short"),
+            ("import", "Import CSV"),
+            ("rooms", "Imported rooms"),
+        )),
+        Tour("group-work-import", "Group work tab: import", 1, (
+            ("course", "Course"),
+            ("file", "Participant list"),
+            ("example", "Example CSV"),
+            ("after", "After loading"),
+        )),
+        Tour("collab-settings", "Collab settings tab: overview", 1, (
+            ("about", "Applies to all"),
+            ("tabs", "Areas"),
+            ("card", "Area card"),
+            ("advanced", "Advanced settings"),
+            ("reset", "Reset to defaults"),
+            ("filter", "All or changed"),
+            ("save", "Save all"),
         )),
     )
 }

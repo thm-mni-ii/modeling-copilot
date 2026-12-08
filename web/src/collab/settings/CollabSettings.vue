@@ -1,20 +1,21 @@
 <template>
-  <div class="collab-settings">
-    <p class="about mb-3">These settings apply to every shared model and group room. A change reaches everyone connected at once, and the backend at its next look at the shares.</p>
+  <div ref="root" class="collab-settings">
+    <p class="about mb-3" data-tour="collab-settings-about">These settings apply to every shared model and group room. A change reaches everyone connected at once, and the backend at its next look at the shares.</p>
     <div class="shell">
       <div class="shell__head">
         <v-icon icon="mdi-cog-outline" size="20" />
         <span class="shell__title">Collab settings</span>
+        <TourList :tour-ids="[collabSettingsTour.id]" locale="en" title="Settings tours" subtitle="Click a tour to start it." label="Open the settings tours" :show-badge="false" />
         <v-chip v-if="unsavedCount" size="small" color="warning" variant="tonal">{{ unsavedCount }} unsaved</v-chip>
         <v-spacer />
-        <v-btn-toggle v-model="filter" mandatory variant="outlined" divided color="primary" aria-label="Filter settings">
+        <v-btn-toggle v-model="filter" data-tour="collab-settings-filter" mandatory variant="outlined" divided color="primary" aria-label="Filter settings">
           <v-btn value="all">All</v-btn>
           <v-btn value="changed">Changed</v-btn>
         </v-btn-toggle>
         <v-btn variant="outlined" :disabled="!unsavedCount || busy !== null" @click="discard">Discard</v-btn>
-        <v-btn color="primary" variant="flat" :disabled="!loaded || !unsavedCount || blocked || busy !== null" :loading="busy === 'all'" @click="saveAll">Save all</v-btn>
+        <v-btn color="primary" variant="flat" data-tour="collab-settings-save" :disabled="!loaded || !unsavedCount || blocked || busy !== null" :loading="busy === 'all'" @click="saveAll">Save all</v-btn>
       </div>
-      <v-tabs v-model="tab" density="compact" color="primary" class="shell__tabs">
+      <v-tabs v-model="tab" data-tour="collab-settings-tabs" density="compact" color="primary" class="shell__tabs">
         <v-tab v-for="group in GROUPS" :key="group.id" :value="group.id" :prepend-icon="group.icon">
           {{ group.title }}
           <span v-if="group.areas.some((area) => changed(area))" class="tab-dot" title="Unsaved changes" />
@@ -22,7 +23,8 @@
       </v-tabs>
       <div class="shell__body">
         <p v-if="filtering && visible.length === 0" class="about">No settings match.</p>
-        <div v-for="entry in visible" :key="entry.section.area" class="card">
+        <!-- Die Tour zeigt die erste Karte mit ihren Buttons. -->
+        <div v-for="(entry, index) in visible" :key="entry.section.area" class="card" :data-tour="index === 0 ? 'collab-settings-card' : undefined">
           <h3 v-if="filtering || entry.section.title !== entry.group.title" class="title">{{ filtering && entry.section.title !== entry.group.title ? `${entry.group.title} · ${entry.section.title}` : entry.section.title }}</h3>
           <div v-if="!filtering" class="callout callout--about">
             <span>{{ entry.section.about }}</span>
@@ -131,7 +133,7 @@
           </div>
           <div v-if="!filtering" class="d-flex align-center ga-2 mt-2">
             <template v-if="advancedOf(entry.section).length > 0">
-              <v-btn variant="tonal" color="info" prepend-icon="mdi-wrench-outline" :append-icon="open[entry.section.area] ? 'mdi-chevron-up' : 'mdi-chevron-down'" @click="open[entry.section.area] = !open[entry.section.area]">
+              <v-btn variant="tonal" color="info" prepend-icon="mdi-wrench-outline" :data-tour="index === 0 ? 'collab-settings-advanced' : undefined" :append-icon="open[entry.section.area] ? 'mdi-chevron-up' : 'mdi-chevron-down'" @click="open[entry.section.area] = !open[entry.section.area]">
                 Advanced settings
                 <span class="advanced-toggle__count">{{ advancedOf(entry.section).length }}</span>
               </v-btn>
@@ -141,7 +143,7 @@
               </span>
             </template>
             <v-spacer />
-            <v-btn variant="outlined" size="small" prepend-icon="mdi-restore" :disabled="!loaded || busy !== null" :loading="busy === entry.section.area" @click="reset(entry.section)">Reset to defaults</v-btn>
+            <v-btn variant="outlined" size="small" prepend-icon="mdi-restore" :data-tour="index === 0 ? 'collab-settings-reset' : undefined" :disabled="!loaded || busy !== null" :loading="busy === entry.section.area" @click="reset(entry.section)">Reset to defaults</v-btn>
           </div>
         </div>
       </div>
@@ -167,6 +169,10 @@ import SharingExplainer from '@/collab/settings/SharingExplainer.vue'
 import SharingTimeline from '@/collab/settings/SharingTimeline.vue'
 import SweepDiagram from '@/collab/settings/SweepDiagram.vue'
 import TriesDiagram from '@/collab/settings/TriesDiagram.vue'
+import TourList from '@/components/tours/TourList.vue'
+import { useTours } from '@/composables/useTours'
+import { autoStartTour, useShownInCk } from '@/composables/useShareTours'
+import { collabSettingsTour } from '@/tours/collabAdmin'
 
 const props = defineProps<{ ck: CollabKitApi }>()
 
@@ -386,6 +392,19 @@ const busy = ref<CollabArea | 'all' | null>(null)
 const open = reactive<Partial<Record<CollabArea, boolean>>>({})
 const tab = ref('sharing')
 const filter = ref<'all' | 'changed'>('all')
+
+// Tour des Reiters: startet beim ersten Öffnen; vorher Reiter „Sharing“ und alle Werte, dort gibt es jedes Ziel.
+const root = ref<HTMLElement>()
+const tabShown = useShownInCk(root)
+useTours().register({
+  ...collabSettingsTour,
+  available: () => tabShown.value || 'Open the Collab settings tab.',
+  prepare: () => {
+    tab.value = 'sharing'
+    filter.value = 'all'
+  }
+})
+autoStartTour(collabSettingsTour.id)
 
 /** A color list is too wide for the column of values; it gets a line of its own. */
 const isWide = (area: CollabArea, key: string) => 'minItems' in limitOf(area, key)

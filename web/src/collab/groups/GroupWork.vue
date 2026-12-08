@@ -1,10 +1,11 @@
 <template>
-  <div class="group-work">
+  <div ref="root" class="group-work">
     <div class="d-flex align-center flex-wrap ga-3 mb-4">
-      <v-text-field v-model="search" placeholder="Search rooms, people or models" prepend-inner-icon="mdi-magnify" density="compact" hide-details clearable class="search" />
-      <v-btn icon="mdi-information-outline" size="small" :variant="info ? 'tonal' : 'text'" :color="info ? 'primary' : undefined" aria-label="About group work" :aria-expanded="info" @click="info = !info" />
+      <v-text-field v-model="search" data-tour="group-work-search" placeholder="Search rooms, people or models" prepend-inner-icon="mdi-magnify" density="compact" hide-details clearable class="search" />
+      <v-btn icon="mdi-information-outline" data-tour="group-work-info" size="small" :variant="info ? 'tonal' : 'text'" :color="info ? 'primary' : undefined" aria-label="About group work" :aria-expanded="info" @click="info = !info" />
+      <TourList :tour-ids="tourIds" locale="en" title="Group work tours" subtitle="Click a tour to start it." label="Open the group work tours" :show-badge="false" />
       <v-spacer />
-      <v-btn color="primary" :variant="importing ? 'tonal' : 'flat'" :prepend-icon="importing ? 'mdi-close' : 'mdi-file-upload-outline'" @click="importing = !importing">{{ importing ? 'Close import' : 'Import CSV' }}</v-btn>
+      <v-btn color="primary" data-tour="group-work-import-button" :variant="importing ? 'tonal' : 'flat'" :prepend-icon="importing ? 'mdi-close' : 'mdi-file-upload-outline'" @click="importing = !importing">{{ importing ? 'Close import' : 'Import CSV' }}</v-btn>
     </div>
     <!-- What to know about groups, rooms and the import; opens and closes like the info of collab-kit at the top right. -->
     <v-expand-transition>
@@ -35,7 +36,8 @@
     <v-expand-transition>
       <v-sheet v-show="importing" border rounded="lg" class="pa-4 mb-6"><GroupWorkImport :courses="overview?.courses ?? []" @created="created" /></v-sheet>
     </v-expand-transition>
-    <GroupModels ref="overview" imported :search="search ?? ''" @archived="emit('created')" />
+    <!-- Umschließt die Übersicht, damit die Tour sie als Ganzes zeigt; GroupModels hat mehrere Wurzeln. -->
+    <div data-tour="group-work-rooms"><GroupModels ref="overview" imported :search="search ?? ''" @archived="emit('created')" /></div>
   </div>
 </template>
 
@@ -43,6 +45,10 @@
 import { ref, shallowRef } from 'vue'
 import GroupModels from './GroupModels.vue'
 import GroupWorkImport from './GroupWorkImport.vue'
+import TourList from '@/components/tours/TourList.vue'
+import { useTours } from '@/composables/useTours'
+import { autoStartTour, useShownInCk } from '@/composables/useShareTours'
+import { groupWorkImportTour, groupWorkOverviewTour } from '@/tours/collabAdmin'
 
 /** Reports that rooms were created or archived, so <ck-management> reloads too. */
 const emit = defineEmits<{ created: [] }>()
@@ -51,6 +57,17 @@ const search = ref<string | null>('')
 const importing = ref(false)
 const info = ref(false)
 const overview = shallowRef<InstanceType<typeof GroupModels>>()
+
+const root = ref<HTMLElement>()
+const shown = useShownInCk(root)
+
+// Touren des Reiters; der Rundgang startet beim ersten Öffnen, der Import öffnet vorher das Formular.
+const tourIds = [groupWorkOverviewTour.id, groupWorkImportTour.id]
+const visible = () => shown.value || 'Open the Group work tab.'
+const { register } = useTours()
+register({ ...groupWorkOverviewTour, available: visible })
+register({ ...groupWorkImportTour, available: visible, prepare: () => void (importing.value = true) })
+autoStartTour(groupWorkOverviewTour.id)
 
 const created = () => {
   void overview.value?.reload()

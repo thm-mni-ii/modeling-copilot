@@ -1,19 +1,19 @@
 <template>
   <div class="group-work-import">
     <!-- The same course and group name are the same room; another course, such as another semester, gives new rooms. -->
-    <v-text-field v-model="course" label="Course" :placeholder="`Course name ${currentSemester()}`" prepend-icon="mdi-school-outline" density="compact" hint="Same course and group name is the same room; another course, such as another semester, gets rooms of its own." persistent-hint class="mb-2" />
+    <v-text-field v-model="course" data-tour="group-work-course" label="Course" :placeholder="`Course name ${currentSemester()}`" prepend-icon="mdi-school-outline" density="compact" hint="Same course and group name is the same room; another course, such as another semester, gets rooms of its own." persistent-hint class="mb-2" />
     <!-- The courses of earlier imports to click instead of typing, so the same course is written the same way. -->
     <div v-if="courses.length" class="d-flex align-center flex-wrap ga-2 mb-4 ml-10">
       <span class="text-caption text-medium-emphasis">Already used:</span>
       <v-chip v-for="known in courses" :key="known" size="small" :color="known === course?.trim() ? 'primary' : undefined" :variant="known === course?.trim() ? 'flat' : 'tonal'" @click="course = known">{{ known }}</v-chip>
     </div>
     <!-- Without a file an area to drop or click; with a file the field with name, size and remove. -->
-    <label v-if="!file.length" class="drop-zone mb-4" :class="{ 'drop-zone--over': dragging }" @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="drop">
+    <label v-if="!file.length" data-tour="group-work-file" class="drop-zone mb-4" :class="{ 'drop-zone--over': dragging }" @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="drop">
       <v-icon icon="mdi-file-upload-outline" size="28" class="mb-1" />
       <span>{{ dragging ? 'Release to load the CSV' : 'Drop the participant list from Moodle (CSV) here or' }} <u v-if="!dragging">choose a file</u></span>
       <input type="file" accept=".csv,.txt,text/csv" hidden @change="file = [...(($event.target as HTMLInputElement).files ?? [])]" />
     </label>
-    <v-file-input v-else v-model="file" label="Participant list from Moodle (CSV)" accept=".csv,.txt,text/csv" prepend-icon="mdi-file-delimited-outline" density="compact" show-size :loading="reading" />
+    <v-file-input v-else v-model="file" data-tour="group-work-file" label="Participant list from Moodle (CSV)" accept=".csv,.txt,text/csv" prepend-icon="mdi-file-delimited-outline" density="compact" show-size :loading="reading" />
     <GroupWorkCsvHelp v-if="!csv" />
     <v-alert v-if="failure" type="error" variant="tonal" density="compact" class="mb-4">{{ failure }}</v-alert>
     <!-- Outside the CSV: after applying, the file is gone, the result stays until the next file. -->

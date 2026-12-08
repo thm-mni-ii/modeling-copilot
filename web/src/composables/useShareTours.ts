@@ -1,4 +1,4 @@
-import { nextTick, onScopeDispose, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, onScopeDispose, ref, watch, type Ref } from 'vue'
 import { useTours } from '@/composables/useTours'
 import { useCollabConnection } from '@/collab/connection/useCollabConnection'
 import { useRoute } from 'vue-router'
@@ -83,4 +83,13 @@ export function autoStartTour(id: string) {
     },
     { immediate: true }
   )
+}
+
+/** Ob ein Reiter des Copilots in <ck-management> offen ist: das Element zeigt nur den Slot des offenen Reiters und meldet keinen Wechsel, sichtbar ist er also, sobald er eine Breite hat. */
+export function useShownInCk(root: Ref<HTMLElement | undefined>) {
+  const shown = ref(false)
+  const observer = new ResizeObserver(([entry]) => (shown.value = entry.contentRect.width > 0))
+  onMounted(() => root.value && observer.observe(root.value))
+  onBeforeUnmount(() => observer.disconnect())
+  return shown
 }
