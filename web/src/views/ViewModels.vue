@@ -7,7 +7,12 @@
       </div>
       <v-spacer /><v-btn variant="tonal" prepend-icon="mdi-clipboard-text-outline" @click="taskDialog = true">From task</v-btn><v-btn color="primary" prepend-icon="mdi-plus" :loading="creating" @click="createModel">New Model</v-btn>
     </div>
-    <v-tabs v-model="viewTab" class="mb-3"><v-tab value="free">My Models</v-tab><v-tab value="tasks">Tasks</v-tab><v-tab value="groups">Group Models</v-tab><v-tab value="archive">Archive</v-tab></v-tabs>
+    <!-- Rechts neben den Reitern die Touren zu Gruppenmodellen; nur dort ist die Tour angemeldet. -->
+    <div class="d-flex align-center mb-3">
+      <v-tabs v-model="viewTab"><v-tab value="free">My Models</v-tab><v-tab value="tasks">Tasks</v-tab><v-tab value="groups">Group Models</v-tab><v-tab value="archive">Archive</v-tab></v-tabs>
+      <v-spacer />
+      <TourList v-if="viewTab === 'groups'" :tour-ids="groupTourIds" locale="en" title="Group tours" subtitle="Click a tour to start it." label="Open the group tours" :show-badge="false" />
+    </div>
     <GroupModels v-if="viewTab === 'groups'" />
     <v-text-field v-show="viewTab !== 'groups'" v-model="query" label="Search models" density="compact" prepend-inner-icon="mdi-magnify" clearable class="mb-3" @update:model-value="searchModels" />
     <v-data-table-server v-show="viewTab !== 'groups'" v-model:items-per-page="itemsPerPage" v-model:expanded="expanded" :headers="headers" :items="models" :items-length="total" :loading="loading" item-value="id" show-expand hover @click:row="toggleExpanded" @update:options="loadModels" @update:expanded="setExpanded">
@@ -58,6 +63,8 @@ import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
 import type { JsonObject } from '@/services/api/types/common'
 import type { Model, ModelSortField, ModelVersionInfo, SortOrder, TaskEditDocument } from '@/services/api/types/model'
 import { notifyError } from '@/composables/useNotifications'
+import TourList from '@/components/tours/TourList.vue'
+import { groupTourIds } from '@/tours/groups'
 
 interface ModelTableOptions {
   page: number

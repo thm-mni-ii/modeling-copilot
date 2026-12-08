@@ -38,7 +38,7 @@ export const groupModelsTour: TourDefinition = {
   options: lookAround,
   keepPendingOnLeave: true,
   steps: [
-    { id: 'room', element: target('group-models-room'), title: 'Your group room', description: 'Each card is the room of one of your groups, with its members.', side: 'bottom' },
+    { id: 'room', element: target('group-models-room'), title: 'Your group room', description: 'Each card is the room of one of your groups.', side: 'bottom' },
     { id: 'models', element: target('group-models-table'), title: 'The models of the room', description: 'One model per task. <b>Working now</b> shows who has it open at the moment.', side: 'top' },
     { id: 'open', element: target('group-models-open'), title: 'Open a model', description: 'Click <b>Open</b> to work on it together with your group.', side: 'left' }
   ]
