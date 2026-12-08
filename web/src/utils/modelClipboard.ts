@@ -13,6 +13,27 @@ import { createModelSerializer } from './modelPersistence'
 const FORMAT = 'modeling-copilot-clipboard'
 const PASTE_STEP = 10
 const TEXT_INPUTS = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
+// Nur Verschleierung, kein Schutz: Der Inhalt soll in der Zwischenablage nicht direkt lesbar sein.
+// Synchron, weil das copy-Event setData sofort braucht (crypto.subtle und CompressionStream sind asynchron).
+const PREFIX = 'mcc2:'
+const KEY = new TextEncoder().encode('modeling-copilot')
+const CHUNK = 0x8000
+
+const xor = (bytes: Uint8Array) => bytes.map((byte, i) => byte ^ KEY[i % KEY.length])
+
+const obscure = (text: string) => {
+  const bytes = xor(new TextEncoder().encode(text))
+  let binary = ''
+  // In Blöcken, damit große Auswahlen den Stack von fromCharCode nicht sprengen
+  for (let i = 0; i < bytes.length; i += CHUNK) binary += String.fromCharCode(...bytes.subarray(i, i + CHUNK))
+  return PREFIX + btoa(binary)
+}
+
+const reveal = (text: string): string | null => {
+  if (!text.startsWith(PREFIX)) return null
+  const binary = atob(text.slice(PREFIX.length))
+  return new TextDecoder().decode(xor(Uint8Array.from(binary, (char) => char.charCodeAt(0))))
+}
 
 export interface ClipboardTypes {
   elements: Set<string>
@@ -33,14 +54,16 @@ const exportSelectedCells = (graph: Graph): string | null => {
   markCopies(graph, selected, clones)
   model.batchUpdate(() => clones.forEach((cell) => model.add(layer, cell)))
   const xml = createModelSerializer({ getDataModel: () => model } as Graph).export({ pretty: false })
-  return JSON.stringify({ format: FORMAT, version: 1, xml })
+  return obscure(JSON.stringify({ format: FORMAT, version: 2, xml }))
 }
 
 /** Die Zellen aus der Zwischenablage, oder null für fremden oder kaputten Inhalt. */
 const readCells = (text: string): Cell[] | null => {
   try {
-    const payload = JSON.parse(text)
-    if (payload?.format !== FORMAT || payload.version !== 1) return null
+    const plain = reveal(text)
+    if (!plain) return null
+    const payload = JSON.parse(plain)
+    if (payload?.format !== FORMAT || payload.version !== 2) return null
     return [...decodePackageModel(payload.xml).getRoot()!.getChildAt(0).getChildren()]
   } catch {
     return null
