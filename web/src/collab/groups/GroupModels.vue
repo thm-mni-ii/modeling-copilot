@@ -45,20 +45,21 @@
       <p v-if="mark && courseKey(mark) !== courseKey(shown[index - 1]?.imported)" class="text-subtitle-2 mt-4 mb-2">
         {{ mark.course || 'Without course' }} <span class="text-medium-emphasis font-weight-regular">· {{ roomsPerCourse.get(courseKey(mark)) }} {{ roomsPerCourse.get(courseKey(mark)) === 1 ? 'room' : 'rooms' }} · last import {{ formattedDate(lastImport.get(courseKey(mark)) ?? mark.importedAt) }}</span>
       </p>
-      <v-card variant="outlined" class="mb-4">
+      <!-- Die Tour zeigt die erste Karte. -->
+      <v-card variant="outlined" class="mb-4" :data-tour="index === 0 ? 'group-models-room' : undefined">
         <v-card-title class="d-flex align-center flex-wrap ga-2">
           <span>{{ room.name }}</span>
           <v-spacer />
           <v-chip v-for="member in members" :key="member.name" size="small" prepend-icon="mdi-account-outline">{{ member.name }}</v-chip>
         </v-card-title>
-        <v-data-table :headers="headers" :items="models" :items-per-page="-1" item-value="workpiece._id" no-data-text="No models in this room yet.">
+        <v-data-table :data-tour="index === 0 ? 'group-models-table' : undefined" :headers="headers" :items="models" :items-per-page="-1" item-value="workpiece._id" no-data-text="No models in this room yet.">
           <!-- The model is named like its task; without a task, such as when created by hand, its name shows. -->
           <template #[`item.task`]="{ item }">{{ item.task ?? item.workpiece.name }}</template>
           <template #[`item.people`]="{ item }"
             ><v-chip v-for="name in item.people" :key="name" size="small" class="mr-1">{{ name }}</v-chip
             ><span v-if="!item.people.length" class="text-medium-emphasis">—</span></template
           >
-          <template #[`item.actions`]="{ item }"><v-btn size="small" color="primary" @click="openFromRoom(room, item.workpiece)">Open</v-btn></template>
+          <template #[`item.actions`]="{ item, index: row }"><v-btn size="small" color="primary" :data-tour="index === 0 && row === 0 ? 'group-models-open' : undefined" @click="openFromRoom(room, item.workpiece)">Open</v-btn></template>
           <!-- Vuetify 3.5 does not know hide-default-footer yet; an empty slot replaces the footer. -->
           <template #bottom />
         </v-data-table>
@@ -85,6 +86,9 @@ import { apiErrorMessage, collabErrorMessage, loadCollabKit } from '@/collab/kit
 import { useCollabConnection } from '@/collab/connection/useCollabConnection'
 import { archiveOffered } from '@/collab/settings/collabSettings'
 import { loadGroupRooms, type GroupRoom, type GroupWorkMark } from '@/collab/groups/groupRooms'
+import { useTours } from '@/composables/useTours'
+import { autoStartTour } from '@/composables/useShareTours'
+import { groupModelsTour } from '@/tours/groups'
 
 /** `imported`: only the rooms from a participant list, with import and members, as the "Group work" tab shows them. */
 const props = withDefaults(defineProps<{ imported?: boolean; search?: string }>(), { imported: false, search: '' })
@@ -122,6 +126,12 @@ const shown = computed(() => {
   const byCourse = (a: GroupRoom, b: GroupRoom) => recency(b).localeCompare(recency(a)) || (courseKey(a.imported) ?? '').localeCompare(courseKey(b.imported) ?? '') || a.room.name.localeCompare(b.room.name, undefined, { numeric: true })
   return groupRooms.value.filter(matches).sort(byCourse)
 })
+// Für Studierende in My Models: der Rundgang startet beim ersten Öffnen, sobald es ein Modell in einem Raum gibt.
+if (!props.imported) {
+  useTours().register({ ...groupModelsTour, available: () => (shown.value[0]?.models.length ? true : 'Available once you are in a group room with a model.') })
+  autoStartTour(groupModelsTour.id)
+}
+
 /** The imported rooms shown, per course, in the order of `shown`. */
 const byCourse = computed(() => {
   const blocks: { key: string | null; mark: GroupWorkMark; rooms: GroupRoom[] }[] = []

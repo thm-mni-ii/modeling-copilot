@@ -16,7 +16,7 @@ class Tour:
     steps: tuple[tuple[str, str], ...]  # ordered (step id, English title)
 
 
-# Step order and ids must match the steps in web/src/tours/learningPath.ts, tasks.ts and sharing.ts.
+# Step order and ids must match the steps in web/src/tours/learningPath.ts, tasks.ts, sharing.ts and groups.ts.
 TOURS = {
     tour.id: tour
     for tour in (
@@ -109,6 +109,19 @@ TOURS = {
             ("presenting", "Presentation mode"),
             ("rights", "Rights stay the same"),
             ("stop", "Stop presenting"),
+        )),
+        Tour("group-room", "Group work: group room", 1, (
+            ("mode", "Group model"),
+            ("rights", "Everyone may edit"),
+            ("authors", "Show authors"),
+            ("room", "Group room"),
+            ("people", "People"),
+            ("log", "Event log"),
+        )),
+        Tour("group-models", "Group work: group models", 1, (
+            ("room", "Group room card"),
+            ("models", "Models of the room"),
+            ("open", "Open a model"),
         )),
     )
 }

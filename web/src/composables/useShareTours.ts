@@ -4,12 +4,14 @@ import { useCollabConnection } from '@/collab/connection/useCollabConnection'
 import { useRoute } from 'vue-router'
 import { currentShare, isSharedModel, presenting, shareDialog } from '@/collab/sharing/shareModel'
 import { openSidebarTab } from '@/components/modeling/sidebars/SidebarRightContainer.vue'
+import { roomRole } from '@/collab/rooms/roomRole'
 import { shareHostTour, shareOverviewTour, sharePresentTour, shareStartTour, shareVisitTour } from '@/tours/sharing'
+import { groupRoomTour } from '@/tours/groups'
 
 /** Alle Share-Touren, z. B. für die Tour-Liste. */
 export const shareTourIds = [shareOverviewTour.id, shareStartTour.id, shareHostTour.id, sharePresentTour.id, shareVisitTour.id]
 
-/** Meldet die Share-Touren an. Im Editor aufrufen, damit sie auch für Besucher und ohne offenen Collab-Tab bestehen. */
+/** Meldet die Share-Touren und die Tour im Gruppenraum an. Im Editor aufrufen, damit sie auch für Besucher und ohne offenen Collab-Tab bestehen. */
 export function useShareTours() {
   const { tours, register, start, finish, moveTo, on } = useTours()
   const { linkedWorkpieceId } = useCollabConnection()
@@ -21,7 +23,6 @@ export function useShareTours() {
   const hostId = shareHostTour.id
   // Besucher: dieses Modell ist geteilt, aber nicht von hier aus.
   const visiting = () => (isSharedModel(route.params.modelId) && currentShare.value && !currentShare.value.privateModelId ? true : 'Available while you visit a shared model.')
-  const visitId = shareVisitTour.id
   const presentId = sharePresentTour.id
 
   const startId = shareStartTour.id
@@ -55,19 +56,18 @@ export function useShareTours() {
   })
 
   // Besucher kommen über den Link und nicht über den Tab „Collab“: der Rundgang startet einmal nach dem Beitreten.
-  let visitOffered = false
-  watch(
-    () => tours.value.find((tour) => tour.id === visitId),
-    (tour) => {
-      if (visitOffered || !tour?.pending || !tour.available) return
-      visitOffered = true
-      void start(visitId)
-    },
-    { immediate: true }
-  )
+  autoStartTour(shareVisitTour.id)
+
+  // Im Gruppenraum, wie in der ModeBar: das Modell liegt in einem Raum einer Gruppe. Startet beim ersten Öffnen eines Gruppenmodells.
+  const inGroup = () => (linkedWorkpieceId.value && roomRole.value?.kind === 'group' ? true : 'Available in a group model.')
+  register({ ...groupRoomTour, available: inGroup, prepare: () => openSidebarTab('sync') })
+  autoStartTour(groupRoomTour.id)
 }
 
-/** Startet eine Tour einmal von selbst, sobald ihr Fortschritt geladen ist und sie weder beendet noch übersprungen wurde. */
+/**
+ * Startet eine Tour einmal von selbst, solange sie weder beendet noch übersprungen wurde.
+ * Ist sie noch nicht verfügbar (z. B. bis die Räume geladen sind), wartet sie darauf.
+ */
 export function autoStartTour(id: string) {
   const { tours, start } = useTours()
   let decided = false
@@ -75,8 +75,9 @@ export function autoStartTour(id: string) {
     () => tours.value.find((tour) => tour.id === id),
     async (tour) => {
       if (!tour?.loaded || decided) return
+      if (tour.pending && !tour.available) return
       decided = true
-      if (!tour.pending || !tour.available) return
+      if (!tour.pending) return
       await nextTick()
       void start(id)
     },

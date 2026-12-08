@@ -5,7 +5,8 @@
       <div class="sync-status-row" data-tour="share-status">
         <span class="sync-status-label">{{ group ? 'Group room' : 'Sharing' }}</span>
         <span data-tour="share-tours">
-          <TourList :tour-ids="shareTourIds" locale="en" title="Sharing tours" subtitle="Click a tour to start it." label="Open the sharing tours" :show-badge="false" density="comfortable" />
+          <!-- Im Gruppenraum die Touren zu Gruppen, sonst die zum Teilen. -->
+          <TourList :tour-ids="group ? groupTourIds : shareTourIds" locale="en" :title="group ? 'Group tours' : 'Sharing tours'" subtitle="Click a tour to start it." :label="group ? 'Open the group tours' : 'Open the sharing tours'" :show-badge="false" density="comfortable" />
         </span>
         <div class="sync-status-pills">
           <div v-if="isConnected && anonymous" class="sync-status sync-status--anonymous" title="Others see a pseudonym instead of your name">
@@ -45,7 +46,7 @@
         </template>
       </template>
       <!-- Im Gruppenraum dürfen alle dasselbe: nur der Raum, ohne Schalter. -->
-      <div v-if="group" class="sync-room"><v-icon icon="mdi-account-group-outline" size="16" />{{ roomRole?.name }}</div>
+      <div v-if="group" class="sync-room" data-tour="group-room-name"><v-icon icon="mdi-account-group-outline" size="16" />{{ roomRole?.name }}</div>
       <template v-if="group || inShare">
         <CollabPeople :people="people" data-tour="share-people" />
         <CollabLog :entries="logEntries" data-tour="share-log" />
@@ -71,6 +72,7 @@ import SidebarPanelHeader from './SidebarPanelHeader.vue'
 import TourBeacon from '@/components/tours/TourBeacon.vue'
 import TourList from '@/components/tours/TourList.vue'
 import { autoStartTour, shareTourIds } from '@/composables/useShareTours'
+import { groupTourIds } from '@/tours/groups'
 
 withDefaults(defineProps<{ showHeader?: boolean }>(), { showHeader: true })
 
