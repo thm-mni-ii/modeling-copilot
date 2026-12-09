@@ -107,22 +107,32 @@ export const collabRoomTour: TourDefinition = {
 /** Der offene Reiter von <ck-management> (Beschriftung) und was er gerade zeigt; das Element meldet keinen Wechsel, also wird gelesen. */
 export const readCollabState = () => {
   const shadow = document.querySelector('ck-management')?.shadowRoot
+  const page = (tag: string) => shadow?.querySelector(tag) as (Element & Record<string, unknown>) | null | undefined
+  const group = page('ck-group-detail')
+  const workpiece = page('ck-workpiece-detail') as (Element & { use?: { workpieceId?: string }; workpiece?: { _id?: string } }) | null | undefined
   return {
     tab: shadow?.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim() ?? '',
     table: !!deep(shadow, 'ck-table'),
-    room: roomPageReady()
+    room: roomPageReady(),
+    // Wie bei der Raumseite: erst wenn manage gilt und die Rechte geladen sind, sonst fehlen Ziele.
+    group: !!group?.manages && group.grants !== undefined,
+    workpiece: !!workpiece?.use && workpiece.use.workpieceId === workpiece.workpiece?._id,
+    entry: !!page('ck-archive-detail')
   }
 }
 
 /** Touren je Reiter in der Reihenfolge der Nummern; die erste ist die, auf die der Hinweis zeigt. */
 export const collabTabTours: Record<string, string[]> = {
   Rooms: ['collab-rooms', 'collab-room'],
-  Groups: ['collab-groups'],
-  Workpieces: ['collab-workpieces'],
-  Archive: ['collab-archive'],
+  Groups: ['collab-groups', 'collab-group'],
+  Workpieces: ['collab-workpieces', 'collab-workpiece'],
+  Archive: ['collab-archive', 'collab-archive-entry'],
   'Group work': ['group-work-overview', 'group-work-import'],
   'Collab settings': ['collab-settings']
 }
+
+/** Touren, deren Punkt an ihrem Ziel sitzt und nicht in der Zeile neben dem „i“. */
+export const beaconAtTarget = ['group-work-import']
 
 const inManagement = (selector: string) => () => deep(document.querySelector('ck-management')?.shadowRoot, selector)
 const inTable = (selector: string) => () => deep(inManagement('ck-table')()?.shadowRoot, selector)
@@ -150,3 +160,55 @@ export const collabRoomsTour = tableTour('Rooms', 'collab-rooms', 'A room holds 
 export const collabGroupsTour = tableTour('Groups', 'collab-groups', 'A group is a set of people. Groups get access to rooms.', 'Create group adds an empty group. Only people who may create groups see this.', 'Opens the page of the group with its members and the rooms it has access to.')
 export const collabWorkpiecesTour = tableTour('Workpieces', 'collab-workpieces', 'Every workpiece of the rooms you may see, such as models and tasks.', 'Create workpiece adds one to a room you choose.', 'Shows the workpiece and the rooms it lies in.')
 export const collabArchiveTour = tableTour('Archive', 'collab-archive', 'Rooms, groups and workpieces that were archived.', null, 'Opens the entry. There it can be restored, and deleted for good if that is switched on.')
+
+const inPage = (tag: string, selector: string) => () => deep(inManagement(tag)()?.shadowRoot, selector)
+
+/** Seite einer Gruppe; „Add member“ und der Schalter für den Zugriff überall erscheinen nur mit manage, sonst zeigt der Schritt die Liste. */
+export const collabGroupTour: TourDefinition = {
+  id: 'collab-group',
+  number: 2,
+  title: 'A group',
+  description: 'Members and where the group has access.',
+  locale: 'en',
+  options: lookAround,
+  keepPendingOnLeave: true,
+  steps: [
+    { id: 'members', element: inPage('ck-group-detail', 'ck-fold, .empty'), title: 'The members', description: 'The people in this group. The cross takes one out again.', side: 'bottom' },
+    { id: 'add', element: () => inPage('ck-group-detail', 'button.link')() ?? inPage('ck-group-detail', 'ck-fold, .empty')(), title: 'Add a member', description: 'Search for a person and add them. They get at once what the group may do.', side: 'top' },
+    { id: 'everywhere', element: () => inPage('ck-group-detail', 'button.switch')() ?? inPage('ck-group-detail', '.section')(), title: 'Rights in all rooms', description: 'The switch gives the group its rights in every room at once. Off, the group has rights only in single rooms.', side: 'top' },
+    { id: 'access', element: inPage('ck-group-detail', '.section'), title: 'Single rooms', description: 'The places where the group has rights in addition. Each has a card with the same rights as on the page of a room.', side: 'top' }
+  ]
+}
+
+/** Seite eines Workpieces: Räume, Reichweite und letzte Aktivität. */
+export const collabWorkpieceTour: TourDefinition = {
+  id: 'collab-workpiece',
+  number: 2,
+  title: 'A workpiece',
+  description: 'Where it lies and who may do what with it.',
+  locale: 'en',
+  options: lookAround,
+  keepPendingOnLeave: true,
+  steps: [
+    { id: 'lies', element: inPage('ck-workpiece-detail', '.row, .empty'), title: 'In rooms', description: 'The rooms this workpiece lies in. The cross takes it out of a room.', side: 'bottom' },
+    { id: 'put', element: () => inPage('ck-workpiece-detail', 'form.form')() ?? inPage('ck-workpiece-detail', '.row, .empty')(), title: 'Put into room', description: 'Pick a room and click <b>Put into room</b>. The form shows while there is a room it is not in yet.', side: 'top' },
+    { id: 'reach', element: inPage('ck-workpiece-detail', 'h3:nth-of-type(2)'), title: 'Groups through these rooms', description: 'The groups that reach this workpiece through a room, and their rights. The rights are switched in the room.', side: 'bottom' },
+    { id: 'activity', element: inPage('ck-workpiece-detail', 'h3:nth-of-type(3)'), title: 'Last activity', description: 'The newest trace of each person, newest first.', side: 'bottom' }
+  ]
+}
+
+/** Eintrag des Archivs: was archiviert wurde und wie man es zurückholt. */
+export const collabArchiveEntryTour: TourDefinition = {
+  id: 'collab-archive-entry',
+  number: 2,
+  title: 'An archived entry',
+  description: 'What it was and how to bring it back.',
+  locale: 'en',
+  options: lookAround,
+  keepPendingOnLeave: true,
+  steps: [
+    { id: 'what', element: inPage('ck-archive-detail', '.hint'), title: 'What it was', description: 'The kind of entry and when it was archived, with the reason and the rooms it lay in, if there are any.', side: 'bottom' },
+    { id: 'restore', element: inPage('ck-archive-detail', '.ways .button'), title: 'Restore it', description: 'Brings the entry back with what it had. Access rests while it is archived and returns with it.', side: 'top' },
+    { id: 'delete', element: () => inPage('ck-archive-detail', '.ways .link')() ?? inPage('ck-archive-detail', '.ways .button')(), title: 'Delete for good', description: 'Only shown where this is switched on. It asks first, and it cannot be undone.', side: 'top' }
+  ]
+}

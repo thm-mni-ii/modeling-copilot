@@ -171,6 +171,23 @@ TOURS = {
             ("columns", "Sort and filter"),
             ("open", "Open an entry"),
         )),
+        Tour("collab-group", "Group page: overview", 2, (
+            ("members", "Members"),
+            ("add", "Add a member"),
+            ("everywhere", "Rights in all rooms"),
+            ("access", "Single rooms"),
+        )),
+        Tour("collab-workpiece", "Workpiece page: overview", 2, (
+            ("lies", "In rooms"),
+            ("put", "Put into room"),
+            ("reach", "Groups through these rooms"),
+            ("activity", "Last activity"),
+        )),
+        Tour("collab-archive-entry", "Archive entry: overview", 2, (
+            ("what", "What it was"),
+            ("restore", "Restore"),
+            ("delete", "Delete for good"),
+        )),
         Tour("collab-room", "Room page: overview", 2, (
             ("workpieces", "Workpieces"),
             ("create", "Create a workpiece"),

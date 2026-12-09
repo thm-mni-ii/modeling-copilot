@@ -4,7 +4,11 @@
       <v-text-field v-model="search" data-tour="group-work-search" placeholder="Search rooms, people or models" prepend-inner-icon="mdi-magnify" density="compact" hide-details clearable class="search" />
       <v-btn icon="mdi-information-outline" data-tour="group-work-info" size="small" :variant="info ? 'tonal' : 'text'" :color="info ? 'primary' : undefined" aria-label="About group work" :aria-expanded="info" @click="info = !info" />
       <v-spacer />
-      <v-btn color="primary" data-tour="group-work-import-button" :variant="importing ? 'tonal' : 'flat'" :prepend-icon="importing ? 'mdi-close' : 'mdi-file-upload-outline'" @click="importing = !importing">{{ importing ? 'Close import' : 'Import CSV' }}</v-btn>
+      <!-- The dot of the import tour sits on the button it explains; ViewCollab leaves it out of the row at the top. -->
+      <span class="import-button">
+        <TourBeacon :tour-id="groupWorkImportTour.id" class="tour-corner" />
+        <v-btn color="primary" data-tour="group-work-import-button" :variant="importing ? 'tonal' : 'flat'" :prepend-icon="importing ? 'mdi-close' : 'mdi-file-upload-outline'" @click="importing = !importing">{{ importing ? 'Close import' : 'Import CSV' }}</v-btn>
+      </span>
     </div>
     <!-- What to know about groups, rooms and the import; opens and closes like the info of collab-kit at the top right. -->
     <v-expand-transition>
@@ -44,6 +48,7 @@
 import { ref, shallowRef } from 'vue'
 import GroupModels from './GroupModels.vue'
 import GroupWorkImport from './GroupWorkImport.vue'
+import TourBeacon from '@/components/tours/TourBeacon.vue'
 import { useTours } from '@/composables/useTours'
 import { useShownInCk } from '@/composables/useShareTours'
 import { groupWorkImportTour, groupWorkOverviewTour } from '@/tours/collabAdmin'
@@ -72,6 +77,18 @@ const created = () => {
 </script>
 
 <style scoped>
+.import-button {
+  position: relative;
+}
+/* Inside the right edge and with room above: the tab sits in a scrolling box of collab-kit, which cuts off what sticks out of it. */
+.group-work {
+  padding-top: 10px;
+}
+.tour-corner {
+  position: absolute;
+  top: -6px;
+  right: 6px;
+}
 .search {
   max-width: 320px;
 }
