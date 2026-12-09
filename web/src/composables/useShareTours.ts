@@ -7,6 +7,7 @@ import { openSidebarTab } from '@/components/modeling/sidebars/SidebarRightConta
 import { roomRole } from '@/collab/rooms/roomRole'
 import { shareHostTour, shareOverviewTour, sharePresentTour, shareStartTour, shareVisitTour } from '@/tours/sharing'
 import { groupRoomTour } from '@/tours/groups'
+import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
 
 /** Alle Share-Touren, z. B. für die Tour-Liste. */
 export const shareTourIds = [shareOverviewTour.id, shareStartTour.id, shareHostTour.id, sharePresentTour.id, shareVisitTour.id]
@@ -16,13 +17,16 @@ export function useShareTours() {
   const { tours, register, start, finish, moveTo, on } = useTours()
   const { linkedWorkpieceId } = useCollabConnection()
   const route = useRoute()
+  const workspace = useModelWorkspaceStore()
+  // Der Editor lädt sein Modell erst nach dem Einbinden; bis dahin ist offen, ob es geteilt ist oder in einem Raum liegt.
+  const loaded = (check: () => true | string) => () => (workspace.model?.id === route.params.modelId ? check() : 'Available once the model has loaded.')
   // Der Share-Button ist nur zu sehen, solange weder geteilt wird noch das Modell in einem Raum liegt.
-  const notShared = () => (currentShare.value || linkedWorkpieceId.value ? 'Available while this model is not shared.' : true)
+  const notShared = loaded(() => (currentShare.value || linkedWorkpieceId.value ? 'Available while this model is not shared.' : true))
   // Wie in der ModeBar: Host ist, wer dieses Modell teilt.
-  const hosting = () => (isSharedModel(route.params.modelId) && currentShare.value?.privateModelId ? true : 'Available while you share this model.')
+  const hosting = loaded(() => (isSharedModel(route.params.modelId) && currentShare.value?.privateModelId ? true : 'Available while you share this model.'))
   const hostId = shareHostTour.id
   // Besucher: dieses Modell ist geteilt, aber nicht von hier aus.
-  const visiting = () => (isSharedModel(route.params.modelId) && currentShare.value && !currentShare.value.privateModelId ? true : 'Available while you visit a shared model.')
+  const visiting = loaded(() => (isSharedModel(route.params.modelId) && currentShare.value && !currentShare.value.privateModelId ? true : 'Available while you visit a shared model.'))
   const presentId = sharePresentTour.id
 
   const startId = shareStartTour.id
