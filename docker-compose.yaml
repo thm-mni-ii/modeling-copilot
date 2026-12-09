@@ -124,7 +124,7 @@ services:
     restart: unless-stopped
 
   collab-kit:
-    image: ghcr.io/thm-mni-ii/collab-kit:v0.7.5
+    image: ghcr.io/thm-mni-ii/collab-kit:v0.7.7
     ports:
       - "127.0.0.1:24202:24202"
     environment:
