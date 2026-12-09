@@ -5,7 +5,6 @@
       <div class="shell__head">
         <v-icon icon="mdi-cog-outline" size="20" />
         <span class="shell__title">Collab settings</span>
-        <TourList :tour-ids="[collabSettingsTour.id]" locale="en" title="Settings tours" subtitle="Click a tour to start it." label="Open the settings tours" :show-badge="false" />
         <v-chip v-if="unsavedCount" size="small" color="warning" variant="tonal">{{ unsavedCount }} unsaved</v-chip>
         <v-spacer />
         <v-btn-toggle v-model="filter" data-tour="collab-settings-filter" mandatory variant="outlined" divided color="primary" aria-label="Filter settings">
@@ -169,9 +168,8 @@ import SharingExplainer from '@/collab/settings/SharingExplainer.vue'
 import SharingTimeline from '@/collab/settings/SharingTimeline.vue'
 import SweepDiagram from '@/collab/settings/SweepDiagram.vue'
 import TriesDiagram from '@/collab/settings/TriesDiagram.vue'
-import TourList from '@/components/tours/TourList.vue'
 import { useTours } from '@/composables/useTours'
-import { autoStartTour, useShownInCk } from '@/composables/useShareTours'
+import { useShownInCk } from '@/composables/useShareTours'
 import { collabSettingsTour } from '@/tours/collabAdmin'
 
 const props = defineProps<{ ck: CollabKitApi }>()
@@ -404,7 +402,6 @@ useTours().register({
     filter.value = 'all'
   }
 })
-autoStartTour(collabSettingsTour.id)
 
 /** A color list is too wide for the column of values; it gets a line of its own. */
 const isWide = (area: CollabArea, key: string) => 'minItems' in limitOf(area, key)

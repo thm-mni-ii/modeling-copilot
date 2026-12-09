@@ -1,5 +1,13 @@
 <template>
   <v-container fluid class="pa-3">
+    <!-- Tours of the open tab: one hint for a tour not seen yet, a dot for every one not done, and the list. Collab-kit and the tabs of the Copilot share this bar. -->
+    <div v-if="ck" class="tour-bar">
+      <!-- One banner for each tab, so a closed one stays closed while this page is open. -->
+      <TourBanner v-for="(ids, label) in collabTabTours" v-show="tab === label" :key="label" :tour-id="ids[0]" class="flex-grow-1" />
+      <v-spacer />
+      <TourBeacon v-for="id in tabTours" :key="id" :tour-id="id" />
+      <TourList :tour-ids="tabTours" :show-badge="false" locale="en" :title="`${tab} tours`" subtitle="Click a tour to start it." label="Open the tours of this tab" />
+    </div>
     <!-- Properties of the element, set as they are named there; a hyphen would name another one. -->
     <!-- eslint-disable-next-line vue/attribute-hyphenation -->
     <ck-management v-if="ck" ref="management" lang="en" theme="light" class="collab-view" .ck="ck" .newWorkpiece="createWorkpiece" .archive="archiveOffered()" .archiveDelete="deleteOffered()" .extraTabs="extraTabs" @ck-open="open">
@@ -15,6 +23,11 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import TourBanner from '@/components/tours/TourBanner.vue'
+import TourBeacon from '@/components/tours/TourBeacon.vue'
+import TourList from '@/components/tours/TourList.vue'
+import { useTours } from '@/composables/useTours'
+import { collabArchiveTour, collabGroupsTour, collabRoomsTour, collabRoomTour, collabTabTours, collabWorkpiecesTour, readCollabState } from '@/tours/collabAdmin'
 import { notifyError } from '@/composables/useNotifications'
 import { collabErrorMessage, loadCollabKit } from '@/collab/kit/collabKit'
 import type { CollabKitApi, ManagementElement, ManagementOpen, ManagementTab, Room } from '@/collab/kit/collabKitV1'
@@ -51,6 +64,23 @@ const open = async ({ detail }: CustomEvent<ManagementOpen>) => {
   notifyError('This is the task of a shared model, and the model is no longer in this room.')
 }
 
+// The tabs and the room page live in the shadow DOM and report nothing, so a look every half second tells which tab is open and what the tours there may start on.
+const tab = ref('Rooms')
+const state = ref({ tab: '', table: false, room: false })
+const look = () => {
+  const now = readCollabState()
+  if (now.tab !== state.value.tab || now.table !== state.value.table || now.room !== state.value.room) state.value = now
+  if (now.tab) tab.value = now.tab
+}
+const lookAtTabs = window.setInterval(look, 500)
+onBeforeUnmount(() => window.clearInterval(lookAtTabs))
+const tabTours = computed(() => collabTabTours[tab.value] ?? [])
+
+const { register } = useTours()
+const tableTours = { Rooms: collabRoomsTour, Groups: collabGroupsTour, Workpieces: collabWorkpiecesTour, Archive: collabArchiveTour }
+for (const [label, tour] of Object.entries(tableTours)) register({ ...tour, available: () => (state.value.tab !== label ? `Open the ${label} tab.` : state.value.table || 'Go back to the list first.') })
+register({ ...collabRoomTour, available: () => state.value.room || 'Open a room you manage first.' })
+
 // The element is defined once collab-kit is loaded, and shows nothing before ck; what each one may do there, collab-kit decides.
 onMounted(async () => {
   try {
@@ -74,6 +104,11 @@ const onVisible = () => {
 </script>
 
 <style scoped>
+.tour-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .collab-view {
   /* Down to the footer: window height without header and footer and without the padding of the container (pa-3). */
   --ck-height: calc(100dvh - var(--v-layout-top) - var(--v-layout-bottom) - 24px);

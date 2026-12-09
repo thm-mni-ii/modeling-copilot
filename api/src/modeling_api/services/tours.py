@@ -144,6 +144,41 @@ TOURS = {
             ("filter", "All or changed"),
             ("save", "Save all"),
         )),
+        Tour("collab-rooms", "Rooms tab: overview", 1, (
+            ("list", "List"),
+            ("search", "Search"),
+            ("columns", "Sort and filter"),
+            ("create", "Create"),
+            ("open", "Open an entry"),
+        )),
+        Tour("collab-groups", "Groups tab: overview", 1, (
+            ("list", "List"),
+            ("search", "Search"),
+            ("columns", "Sort and filter"),
+            ("create", "Create"),
+            ("open", "Open an entry"),
+        )),
+        Tour("collab-workpieces", "Workpieces tab: overview", 1, (
+            ("list", "List"),
+            ("search", "Search"),
+            ("columns", "Sort and filter"),
+            ("create", "Create"),
+            ("open", "Open an entry"),
+        )),
+        Tour("collab-archive", "Archive tab: overview", 1, (
+            ("list", "List"),
+            ("search", "Search"),
+            ("columns", "Sort and filter"),
+            ("open", "Open an entry"),
+        )),
+        Tour("collab-room", "Room page: overview", 2, (
+            ("workpieces", "Workpieces"),
+            ("create", "Create a workpiece"),
+            ("access", "Group access"),
+            ("rights", "Rights"),
+            ("shown", "Members shown"),
+            ("give", "Give access"),
+        )),
     )
 }
 

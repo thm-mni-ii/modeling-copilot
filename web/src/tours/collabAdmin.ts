@@ -62,3 +62,91 @@ export const collabSettingsTour: TourDefinition = {
     { id: 'save', element: target('collab-settings-save'), title: 'Save to take effect', description: 'Changes count only after <b>Save all</b>. <b>Discard</b> drops them; the chip counts what is not saved yet.', side: 'bottom' }
   ]
 }
+
+/** Sucht in allen Shadow-Roots unterhalb von `root` das erste Element zum Selektor; nur so erreicht man die Teile von <ck-management>. */
+const deep = (root: ParentNode | null | undefined, selector: string): Element | null => {
+  if (!root) return null
+  const hit = root.querySelector(selector)
+  if (hit) return hit
+  for (const node of root.querySelectorAll('*')) {
+    const found = node.shadowRoot && deep(node.shadowRoot, selector)
+    if (found) return found
+  }
+  return null
+}
+const roomDetail = () => document.querySelector('ck-management')?.shadowRoot?.querySelector('ck-room-detail') ?? null
+const inRoom = (selector: string) => () => deep(roomDetail()?.shadowRoot, selector)
+const inCard = (selector: string) => () => deep(inRoom('ck-access-card')()?.shadowRoot, selector)
+
+/** Ob die Detailseite eines Raums mit Gruppenzugriff offen ist; die Tour braucht manage dort, sonst fehlen ihre Ziele. */
+export const roomPageReady = () => {
+  const room = roomDetail() as (Element & { manages?: boolean; grants?: unknown }) | null
+  return !!room?.manages && room.grants !== undefined
+}
+
+/** Rundgang auf der Detailseite eines Raums in <ck-management>; die Ziele liegen im Shadow-DOM und kommen als Funktionen. */
+export const collabRoomTour: TourDefinition = {
+  id: 'collab-room',
+  number: 2,
+  title: 'A room',
+  description: 'Workpieces, groups and what each group may do.',
+  locale: 'en',
+  options: lookAround,
+  keepPendingOnLeave: true,
+  available: () => roomPageReady() || 'Open a room you manage first.',
+  steps: [
+    { id: 'workpieces', element: inRoom('ck-fold, .empty'), title: 'What lies in this room', description: 'The workpieces of the room. A click on a name or <b>Open</b> opens it; the cross takes it out of the room again.', side: 'bottom' },
+    { id: 'create', element: inRoom('button.link'), title: 'Create a workpiece', description: 'Adds a new class diagram to this room.', side: 'top' },
+    { id: 'access', element: inRoom('.section'), title: 'Which group may do what', description: 'Every group with access has a card. <b>Rights explained</b> says what each right means.', side: 'bottom' },
+    { id: 'rights', element: inCard('.chips'), title: 'Six rights', description: 'Switch a right on or off with a click: See, Comment, Edit, Plan, Decide and Manage. The count shows how many are on.', side: 'bottom' },
+    { id: 'shown', element: inCard('.shown'), title: 'How the members appear', description: 'With their names, or as pseudonyms. The sentence below the switches sums up what the group may do here.', side: 'top' },
+    { id: 'give', element: () => inRoom('form.form')() ?? inRoom('.section')(), title: 'Give another group access', description: 'Pick a group and click <b>Give access</b>. New access starts with “See”; switch on more rights afterwards. The form shows while a group has no access yet.', side: 'top' }
+  ]
+}
+
+/** Der offene Reiter von <ck-management> (Beschriftung) und was er gerade zeigt; das Element meldet keinen Wechsel, also wird gelesen. */
+export const readCollabState = () => {
+  const shadow = document.querySelector('ck-management')?.shadowRoot
+  return {
+    tab: shadow?.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim() ?? '',
+    table: !!deep(shadow, 'ck-table'),
+    room: roomPageReady()
+  }
+}
+
+/** Touren je Reiter in der Reihenfolge der Nummern; die erste ist die, auf die der Hinweis zeigt. */
+export const collabTabTours: Record<string, string[]> = {
+  Rooms: ['collab-rooms', 'collab-room'],
+  Groups: ['collab-groups'],
+  Workpieces: ['collab-workpieces'],
+  Archive: ['collab-archive'],
+  'Group work': ['group-work-overview', 'group-work-import'],
+  'Collab settings': ['collab-settings']
+}
+
+const inManagement = (selector: string) => () => deep(document.querySelector('ck-management')?.shadowRoot, selector)
+const inTable = (selector: string) => () => deep(inManagement('ck-table')()?.shadowRoot, selector)
+
+/** Rundgang durch einen Reiter mit Tabelle (Rooms, Groups, Workpieces, Archive); alle gleich aufgebaut. */
+const tableTour = (tab: string, id: string, what: string, create: string | null, open: string): TourDefinition => ({
+  id,
+  number: 1,
+  title: 'Overview',
+  description: `What the ${tab} tab shows.`,
+  locale: 'en',
+  options: lookAround,
+  keepPendingOnLeave: true,
+  available: () => readCollabState().table || `Open the ${tab} tab and go back to its list.`,
+  steps: [
+    { id: 'list', element: inManagement('ck-table'), title: tab, description: what, side: 'top' },
+    { id: 'search', element: inTable('input.search'), title: 'Find an entry', description: 'Type to narrow the list.', side: 'bottom' },
+    { id: 'columns', element: inTable('thead'), title: 'Sort and filter', description: 'Click a heading to sort. A funnel filters by that column.', side: 'bottom' },
+    ...(create ? [{ id: 'create', element: () => inManagement('.create')() ?? inManagement('ck-table')(), title: 'Create', description: create, side: 'bottom' as const }] : []),
+    { id: 'open', element: inTable('tr.entry'), title: 'Open an entry', description: open, side: 'top' }
+  ]
+})
+
+export const collabRoomsTour = tableTour('Rooms', 'collab-rooms', 'A room holds workpieces and says which group may do what there.', 'Create room adds an empty room. Only people who may create rooms see this.', 'Opens the page of the room. The <b>A room</b> tour explains that page.')
+export const collabGroupsTour = tableTour('Groups', 'collab-groups', 'A group is a set of people. Groups get access to rooms.', 'Create group adds an empty group. Only people who may create groups see this.', 'Opens the page of the group with its members and the rooms it has access to.')
+export const collabWorkpiecesTour = tableTour('Workpieces', 'collab-workpieces', 'Every workpiece of the rooms you may see, such as models and tasks.', 'Create workpiece adds one to a room you choose.', 'Shows the workpiece and the rooms it lies in.')
+export const collabArchiveTour = tableTour('Archive', 'collab-archive', 'Rooms, groups and workpieces that were archived.', null, 'Opens the entry. There it can be restored, and deleted for good if that is switched on.')

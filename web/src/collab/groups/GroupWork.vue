@@ -3,7 +3,6 @@
     <div class="d-flex align-center flex-wrap ga-3 mb-4">
       <v-text-field v-model="search" data-tour="group-work-search" placeholder="Search rooms, people or models" prepend-inner-icon="mdi-magnify" density="compact" hide-details clearable class="search" />
       <v-btn icon="mdi-information-outline" data-tour="group-work-info" size="small" :variant="info ? 'tonal' : 'text'" :color="info ? 'primary' : undefined" aria-label="About group work" :aria-expanded="info" @click="info = !info" />
-      <TourList :tour-ids="tourIds" locale="en" title="Group work tours" subtitle="Click a tour to start it." label="Open the group work tours" :show-badge="false" />
       <v-spacer />
       <v-btn color="primary" data-tour="group-work-import-button" :variant="importing ? 'tonal' : 'flat'" :prepend-icon="importing ? 'mdi-close' : 'mdi-file-upload-outline'" @click="importing = !importing">{{ importing ? 'Close import' : 'Import CSV' }}</v-btn>
     </div>
@@ -45,9 +44,8 @@
 import { ref, shallowRef } from 'vue'
 import GroupModels from './GroupModels.vue'
 import GroupWorkImport from './GroupWorkImport.vue'
-import TourList from '@/components/tours/TourList.vue'
 import { useTours } from '@/composables/useTours'
-import { autoStartTour, useShownInCk } from '@/composables/useShareTours'
+import { useShownInCk } from '@/composables/useShareTours'
 import { groupWorkImportTour, groupWorkOverviewTour } from '@/tours/collabAdmin'
 
 /** Reports that rooms were created or archived, so <ck-management> reloads too. */
@@ -61,13 +59,11 @@ const overview = shallowRef<InstanceType<typeof GroupModels>>()
 const root = ref<HTMLElement>()
 const shown = useShownInCk(root)
 
-// Touren des Reiters; der Rundgang startet beim ersten Öffnen, der Import öffnet vorher das Formular.
-const tourIds = [groupWorkOverviewTour.id, groupWorkImportTour.id]
+// Touren des Reiters; Hinweis, Punkt und Liste zeigt ViewCollab. Der Import öffnet vorher das Formular.
 const visible = () => shown.value || 'Open the Group work tab.'
 const { register } = useTours()
 register({ ...groupWorkOverviewTour, available: visible })
 register({ ...groupWorkImportTour, available: visible, prepare: () => void (importing.value = true) })
-autoStartTour(groupWorkOverviewTour.id)
 
 const created = () => {
   void overview.value?.reload()
