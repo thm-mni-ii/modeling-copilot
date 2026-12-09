@@ -4,9 +4,10 @@
     <div class="sidebar-sync__content">
       <div class="sync-status-row" data-tour="share-status">
         <span class="sync-status-label">{{ group ? 'Group room' : 'Sharing' }}</span>
-        <span data-tour="share-tours">
-          <!-- Im Gruppenraum die Touren zu Gruppen, sonst die zum Teilen. -->
-          <TourList :tour-ids="group ? groupTourIds : shareTourIds" locale="en" :title="group ? 'Group tours' : 'Sharing tours'" subtitle="Click a tour to start it." :label="group ? 'Open the group tours' : 'Open the sharing tours'" :show-badge="false" density="comfortable" />
+        <span class="sync-tours" data-tour="share-tours">
+          <!-- Im Gruppenraum die Touren zu Gruppen, sonst die zum Teilen. Die Gruppentour startet nicht von selbst: der blaue Punkt zeigt sie an, solange sie nicht gemacht ist. -->
+          <TourBeacon v-for="id in group ? [groupRoomTour.id] : []" :key="id" :tour-id="id" class="sync-tours__beacon" />
+          <TourList :tour-ids="group ? [groupRoomTour.id] : shareTourIds" locale="en" :title="group ? 'Group tours' : 'Sharing tours'" subtitle="Click a tour to start it." :label="group ? 'Open the group tours' : 'Open the sharing tours'" :show-badge="false" density="comfortable" />
         </span>
         <div class="sync-status-pills">
           <div v-if="isConnected && anonymous" class="sync-status sync-status--anonymous" title="Others see a pseudonym instead of your name">
@@ -72,7 +73,7 @@ import SidebarPanelHeader from './SidebarPanelHeader.vue'
 import TourBeacon from '@/components/tours/TourBeacon.vue'
 import TourList from '@/components/tours/TourList.vue'
 import { autoStartTour, shareTourIds } from '@/composables/useShareTours'
-import { groupTourIds } from '@/tours/groups'
+import { groupRoomTour } from '@/tours/groups'
 
 withDefaults(defineProps<{ showHeader?: boolean }>(), { showHeader: true })
 
@@ -234,6 +235,15 @@ const quit = async () => {
   position: relative;
   display: flex;
   flex-direction: column;
+}
+.sync-tours {
+  position: relative;
+  display: inline-flex;
+}
+.sync-tours__beacon {
+  position: absolute;
+  top: -4px;
+  right: -4px;
 }
 .sync-share__beacon {
   position: absolute;

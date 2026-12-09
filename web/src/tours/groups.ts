@@ -31,7 +31,7 @@ export const groupRoomTour: TourDefinition = {
 /** Rundgang in My Models → Group Models, sobald es einen Raum gibt. */
 export const groupModelsTour: TourDefinition = {
   id: 'group-models',
-  number: 2,
+  number: 1,
   title: 'Your group models',
   description: 'Where the models of your groups are.',
   locale: 'en',
@@ -43,6 +43,3 @@ export const groupModelsTour: TourDefinition = {
     { id: 'open', element: target('group-models-open'), title: 'Open a model', description: 'Click <b>Open</b> to work on it together with your group.', side: 'left' }
   ]
 }
-
-/** Alle Touren zu Gruppen, z. B. für die Tour-Liste im Collab-Tab. */
-export const groupTourIds = [groupRoomTour.id, groupModelsTour.id]

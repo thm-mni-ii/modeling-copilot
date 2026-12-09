@@ -87,7 +87,6 @@ import { useCollabConnection } from '@/collab/connection/useCollabConnection'
 import { archiveOffered } from '@/collab/settings/collabSettings'
 import { loadGroupRooms, type GroupRoom, type GroupWorkMark } from '@/collab/groups/groupRooms'
 import { useTours } from '@/composables/useTours'
-import { autoStartTour } from '@/composables/useShareTours'
 import { groupModelsTour } from '@/tours/groups'
 
 /** `imported`: only the rooms from a participant list, with import and members, as the "Group work" tab shows them. */
@@ -126,10 +125,9 @@ const shown = computed(() => {
   const byCourse = (a: GroupRoom, b: GroupRoom) => recency(b).localeCompare(recency(a)) || (courseKey(a.imported) ?? '').localeCompare(courseKey(b.imported) ?? '') || a.room.name.localeCompare(b.room.name, undefined, { numeric: true })
   return groupRooms.value.filter(matches).sort(byCourse)
 })
-// Für Studierende in My Models: der Rundgang startet beim ersten Öffnen, sobald es ein Modell in einem Raum gibt.
+// Für Studierende in My Models: die Tour startet nicht von selbst; der blaue Punkt an der Liste (ViewModels) zeigt sie an, sobald es ein Modell in einem Raum gibt.
 if (!props.imported) {
   useTours().register({ ...groupModelsTour, available: () => (shown.value[0]?.models.length ? true : 'Available once you are in a group room with a model.') })
-  autoStartTour(groupModelsTour.id)
 }
 
 /** The imported rooms shown, per course, in the order of `shown`. */

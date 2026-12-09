@@ -62,10 +62,9 @@ export function useShareTours() {
   // Besucher kommen über den Link und nicht über den Tab „Collab“: der Rundgang startet einmal nach dem Beitreten.
   autoStartTour(shareVisitTour.id)
 
-  // Im Gruppenraum, wie in der ModeBar: das Modell liegt in einem Raum einer Gruppe. Startet beim ersten Öffnen eines Gruppenmodells.
+  // Im Gruppenraum, wie in der ModeBar: das Modell liegt in einem Raum einer Gruppe. Startet nicht von selbst, der Punkt am Fragezeichen der Seitenleiste zeigt sie an.
   const inGroup = () => (linkedWorkpieceId.value && roomRole.value?.kind === 'group' ? true : 'Available in a group model.')
   register({ ...groupRoomTour, available: inGroup, prepare: () => openSidebarTab('sync') })
-  autoStartTour(groupRoomTour.id)
 }
 
 /**
