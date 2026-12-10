@@ -31,9 +31,9 @@ export interface GroupWorkCsv {
   people: number
 }
 
-/** The columns of the participant list from Moodle; the import needs the first three. */
-const COLUMNS = { username: 'Anmeldename', group: 'Gruppen', caseStudy: 'Fallstudie', firstName: 'Vorname', lastName: 'Nachname' } as const
-const REQUIRED = ['username', 'group', 'caseStudy'] as const
+/** The columns of the participant list from Moodle; the import needs group, case study and login name or email. */
+const COLUMNS = { username: 'Anmeldename', email: 'E-Mail-Adresse', group: 'Gruppen', caseStudy: 'Fallstudie', firstName: 'Vorname', lastName: 'Nachname' } as const
+const REQUIRED = ['group', 'caseStudy'] as const
 
 /** Moodle writes UTF-8, a CSV saved in Excel Windows-1252; a BOM is dropped on decoding. */
 export const decodeCsv = (buffer: ArrayBuffer) => {
@@ -89,12 +89,13 @@ const caseStudiesOf = (cell: string) =>
     .filter((number): number is string => Boolean(number))
     .map((number) => String(Number(number)))
 
-/** Reads the participant list: Anmeldename becomes the person, Gruppen the room, Fallstudie the task. */
+/** Reads the participant list: Anmeldename (or else E-Mail-Adresse) becomes the person, Gruppen the room, Fallstudie the task. */
 export const parseGroupWorkCsv = (text: string): GroupWorkCsv => {
   const [header = [], ...rows] = rowsOf(text, delimiterOf(text))
   const titles = header.map((title) => title.trim())
   const column = Object.fromEntries(Object.entries(COLUMNS).map(([key, title]) => [key, titles.indexOf(title)])) as Record<keyof typeof COLUMNS, number>
   const missing = REQUIRED.filter((key) => column[key] < 0).map((key) => `"${COLUMNS[key]}"`)
+  if (column.username < 0 && column.email < 0) missing.unshift(`"${COLUMNS.username}" or "${COLUMNS.email}"`)
   if (missing.length) throw new Error(`The CSV has no column ${missing.join(', ')}.`)
 
   const groups = new Map<string, CsvGroup>()
@@ -105,12 +106,13 @@ export const parseGroupWorkCsv = (text: string): GroupWorkCsv => {
     const row = index + 2
     const value = (key: keyof typeof COLUMNS) => (column[key] < 0 ? '' : cells[column[key]]?.trim() ?? '')
     if (cells.every((cell) => !cell.trim())) return
-    const username = value('username')
+    // Without a login name the email finds the person; the backend compares it in lower case.
+    const username = value('username') || value('email').toLowerCase()
     const group = value('group')
     const name = `${value('firstName')} ${value('lastName')}`.trim()
     const first = seen.get(username)
     // Moodle separates several groups of a person with commas; which one is meant, the tutor decides in Moodle.
-    const reason = !username ? 'No login name' : first ? `Listed twice, first in row ${first}` : !group ? 'No group' : group.includes(',') ? 'In several groups' : null
+    const reason = !username ? 'No login name or email' : first ? `Listed twice, first in row ${first}` : !group ? 'No group' : group.includes(',') ? 'In several groups' : null
     if (reason) {
       skipped.push({ row, name, username, group, reason })
       return

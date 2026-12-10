@@ -6,7 +6,7 @@ from pydantic import Field
 
 from modeling_api.schemas.common import ApiSchema, Name, TaskVersionReference
 
-Username = Annotated[str, Field(min_length=1, max_length=128, description="Login name in the Feedbacksystem.")]
+Username = Annotated[str, Field(min_length=1, max_length=128, description="Login name in the Feedbacksystem, or else its email in lower case.")]
 
 # Each group costs three calls to CK and each task three more; this keeps a request short.
 # The browser sends more groups in several requests, one after another.
@@ -19,7 +19,7 @@ class GroupWorkGroup(ApiSchema):
     """One group of the list: it becomes a room with one model per task."""
 
     name: Name = Field(description="Name of the room and of its group.")
-    usernames: list[Username] = Field(max_length=MAX_MEMBERS, description="Members by their login name.")
+    usernames: list[Username] = Field(max_length=MAX_MEMBERS, description="Members by their login name or email.")
     tasks: list[TaskVersionReference] = Field(min_length=1, max_length=MAX_TASKS, description="Released tasks, one model each.")
 
 

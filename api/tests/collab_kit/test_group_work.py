@@ -160,6 +160,12 @@ def test_the_fbs_list_maps_login_names_to_ids_with_the_tutors_token(monkeypatch)
     assert seen == ["Bearer secret"]
 
 
+def test_without_login_name_the_email_in_lower_case_finds_the_person(monkeypatch):
+    fbs_answering(monkeypatch, 200, [{"id": 2254, "username": "malb76", "email": " Max.Albach@MNI.thm.de "}, {"id": 7, "username": "erika", "email": ""}])
+
+    assert asyncio.run(fbs_users.ids_by_username("secret")) == {"malb76": "2254", "max.albach@mni.thm.de": "2254", "erika": "7"}
+
+
 def test_an_fbs_that_refuses_the_list_is_a_403(monkeypatch):
     fbs_answering(monkeypatch, 403, {})
 

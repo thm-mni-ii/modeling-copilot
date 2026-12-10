@@ -5,12 +5,13 @@
       <v-expansion-panel-text>
         <p class="mb-2">One row per person. Moodle's participant export works as it is.</p>
         <ul class="ml-4 mb-3">
-          <li><b>Required columns:</b> "Anmeldename", "Gruppen", "Fallstudie". The header must use exactly these names.</li>
+          <li><b>Required columns:</b> "Anmeldename" or "E-Mail-Adresse", "Gruppen", "Fallstudie". The header must use exactly these names.</li>
+          <li><b>Login name or email:</b> a person is found by the login name; if it is empty or missing, by the email they have in the Feedbacksystem.</li>
           <li><b>Optional:</b> "Vorname" and "Nachname" are shown in the preview. Other columns are ignored.</li>
           <li><b>Separator:</b> semicolon, comma or tab, detected from the header.</li>
           <li><b>Groups:</b> the same course and group name is one room. A person in several groups (comma in "Gruppen") is skipped.</li>
           <li><b>Case study:</b> "1", "F1" and "Fallstudie 1" all mean case study 1. A group works on the case studies of all its members. Several numbers go in one cell, like "2, 3"; in a comma-separated file the cell needs quotes.</li>
-          <li><b>Skipped rows:</b> empty login name, no group, or the same login name twice. These rows are listed after loading.</li>
+          <li><b>Skipped rows:</b> neither login name nor email, no group, or the same person twice. These rows are listed after loading.</li>
         </ul>
         <v-btn variant="tonal" size="small" prepend-icon="mdi-eye-outline" @click="showExample = true">Show example CSV</v-btn>
       </v-expansion-panel-text>

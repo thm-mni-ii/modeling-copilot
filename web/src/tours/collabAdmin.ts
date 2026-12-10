@@ -37,7 +37,7 @@ export const groupWorkImportTour: TourDefinition = {
   keepPendingOnLeave: true,
   steps: [
     { id: 'course', element: target('group-work-course'), title: 'The course', description: 'Enter the course, such as "DBS WS 26", or click one used before. The same course and group name always mean the same room.', side: 'bottom' },
-    { id: 'file', element: target('group-work-file'), title: 'The participant list', description: 'Drop the CSV exported from Moodle here, with the columns "Anmeldename", "Gruppen" and "Fallstudie".', side: 'bottom' },
+    { id: 'file', element: target('group-work-file'), title: 'The participant list', description: 'Drop the CSV exported from Moodle here, with the columns "Anmeldename" (or "E-Mail-Adresse"), "Gruppen" and "Fallstudie".', side: 'bottom' },
     { id: 'example', element: target('group-work-example'), title: 'What the file looks like', description: '<b>CSV format</b> explains the columns and rules and shows an example file.', side: 'bottom' },
     { id: 'after', title: 'After loading the file', description: 'You match each case study to a task and its release, check the groups and click <b>Apply</b>. Importing again only adds what is missing and never removes anyone.' }
   ]
