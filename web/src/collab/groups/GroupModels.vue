@@ -24,14 +24,15 @@
       <v-table density="compact" class="border rounded-lg mb-4">
         <thead>
           <tr>
-            <th v-if="mark.course" class="choose"><v-checkbox-btn :model-value="chosenIn(rooms).length === rooms.length" :indeterminate="!!chosenIn(rooms).length && chosenIn(rooms).length < rooms.length" density="compact" aria-label="All groups" @update:model-value="chooseAll(rooms, $event)" /></th>
+            <th v-if="mark.course" class="choose" :data-tour="key === tourCourse ? 'group-work-choose' : undefined"><v-checkbox-btn :model-value="chosenIn(rooms).length === rooms.length" :indeterminate="!!chosenIn(rooms).length && chosenIn(rooms).length < rooms.length" density="compact" aria-label="All groups" @update:model-value="chooseAll(rooms, $event)" /></th>
             <th>Group</th>
             <th>Tasks</th>
             <th>Members</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="{ room, models, members } in rooms" :key="room._id">
+          <!-- The tour "Groups after the import" shows the first row of the first course with a name. -->
+          <tr v-for="({ room, models, members }, row) in rooms" :key="room._id" :data-tour="key === tourCourse && row === 0 ? 'group-work-row' : undefined">
             <td v-if="mark.course" class="choose"><v-checkbox-btn v-model="chosen" :value="room._id" density="compact" :aria-label="room.name" /></td>
             <td>{{ room.name }}</td>
             <td>
@@ -48,7 +49,7 @@
                   @click.stop="askRemove({ kind: 'model', room: room.name, roomId: room._id, id: model.workpiece._id, label: model.task ?? model.workpiece.name })"
                   @keydown.enter.stop="askRemove({ kind: 'model', room: room.name, roomId: room._id, id: model.workpiece._id, label: model.task ?? model.workpiece.name })"
               /></v-chip>
-              <v-chip v-if="mark.course" size="small" variant="outlined" color="primary" prepend-icon="mdi-plus" class="add my-1" @click="open('task', mark.course, [{ room }])">Task</v-chip>
+              <v-chip v-if="mark.course" size="small" variant="outlined" color="primary" prepend-icon="mdi-plus" class="add my-1" :data-tour="key === tourCourse && row === 0 ? 'group-work-add-task' : undefined" @click="open('task', mark.course, [{ room }])">Task</v-chip>
               <span v-else-if="!models.length" class="text-medium-emphasis">—</span>
             </td>
             <td>
@@ -57,7 +58,7 @@
                 >{{ member.name }}
                 <v-icon v-if="mark.course" icon="mdi-close-circle" size="16" class="chip-action ml-1" role="button" tabindex="0" aria-label="Remove from the group" @click.stop="askRemove({ kind: 'member', room: room.name, roomId: room._id, id: member.id, label: member.name })" @keydown.enter.stop="askRemove({ kind: 'member', room: room.name, roomId: room._id, id: member.id, label: member.name })"
               /></v-chip>
-              <v-chip v-if="mark.course" size="small" variant="outlined" color="primary" class="add my-1" title="Add member" aria-label="Add member" @click="open('member', mark.course, [{ room }])"><v-icon icon="mdi-account-plus-outline" size="16" /></v-chip>
+              <v-chip v-if="mark.course" size="small" variant="outlined" color="primary" class="add my-1" title="Add member" aria-label="Add member" :data-tour="key === tourCourse && row === 0 ? 'group-work-add-member' : undefined" @click="open('member', mark.course, [{ room }])"><v-icon icon="mdi-account-plus-outline" size="16" /></v-chip>
               <span v-else-if="!members?.length" class="text-medium-emphasis">—</span>
             </td>
           </tr>
@@ -192,6 +193,8 @@ const byCourse = computed(() => {
   }
   return blocks
 })
+/** The first course with a name; only such courses can get tasks and people, the tour shows its table. */
+const tourCourse = computed(() => byCourse.value.find((block) => block.mark.course)?.key)
 const roomsPerCourse = computed(() => {
   const counts = new Map<string | null, number>()
   for (const { imported } of shown.value) if (imported) counts.set(courseKey(imported), (counts.get(courseKey(imported)) ?? 0) + 1)
@@ -310,6 +313,11 @@ onMounted(reload)
   .removable .chip-action {
     opacity: 0.7;
   }
+}
+
+/* While a tour step highlights the row, the icons show without hovering; scoped CSS marks only the last part, so the class of driver.js above still counts. */
+.driver-active-element .removable .chip-action {
+  opacity: 0.7;
 }
 
 .choose {

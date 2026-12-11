@@ -53,7 +53,7 @@ import GroupWorkImport from './GroupWorkImport.vue'
 import TourBeacon from '@/components/tours/TourBeacon.vue'
 import { useTours } from '@/composables/useTours'
 import { useShownInCk } from '@/composables/useShareTours'
-import { groupWorkImportTour, groupWorkOverviewTour } from '@/tours/collabAdmin'
+import { groupWorkGroupsTour, groupWorkImportTour, groupWorkOverviewTour } from '@/tours/collabAdmin'
 
 /** Reports that rooms were created or archived, so <ck-management> reloads too. */
 const emit = defineEmits<{ created: [] }>()
@@ -71,6 +71,8 @@ const visible = () => shown.value || 'Open the Group work tab.'
 const { register } = useTours()
 register({ ...groupWorkOverviewTour, available: visible })
 register({ ...groupWorkImportTour, available: visible, prepare: () => void (importing.value = true) })
+// Needs a course with a name in the overview, otherwise its targets are missing.
+register({ ...groupWorkGroupsTour, available: () => (shown.value ? !!root.value?.querySelector('[data-tour="group-work-row"]') || 'Available once a course is imported.' : visible()) })
 
 const created = () => {
   void overview.value?.reload()

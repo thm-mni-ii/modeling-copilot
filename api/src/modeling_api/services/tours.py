@@ -123,17 +123,23 @@ TOURS = {
             ("models", "Models of the room"),
             ("open", "Open a model"),
         )),
-        Tour("group-work-overview", "Group work tab: overview", 1, (
+        Tour("group-work-overview", "Group work tab: overview", 2, (
             ("search", "Search"),
             ("info", "Rules in short"),
             ("import", "Import CSV"),
             ("rooms", "Imported rooms"),
         )),
-        Tour("group-work-import", "Group work tab: import", 1, (
+        Tour("group-work-import", "Group work tab: import", 2, (
             ("course", "Course"),
             ("file", "Participant list"),
             ("example", "Example CSV"),
             ("after", "After loading"),
+        )),
+        Tour("group-work-groups", "Group work tab: groups after the import", 1, (
+            ("choose", "Several groups at once"),
+            ("task", "A task for one group"),
+            ("member", "A person for one group"),
+            ("remove", "Remove again"),
         )),
         Tour("collab-settings", "Collab settings tab: overview", 1, (
             ("about", "Applies to all"),

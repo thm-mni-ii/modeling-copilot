@@ -22,7 +22,7 @@ export const groupWorkOverviewTour: TourDefinition = {
     { id: 'search', element: target('group-work-search'), title: 'Find a room', description: 'Search rooms, people or models of all imported courses.', side: 'bottom' },
     { id: 'info', element: target('group-work-info'), title: 'The rules in short', description: 'Groups and rooms, course names, importing again and people who are not in the Feedbacksystem yet.', side: 'bottom' },
     { id: 'import', element: target('group-work-import-button'), title: 'Import a participant list', description: 'The CSV from Moodle gives each group a room of the same name, with a model for each of its case studies, if the CSV has them.', side: 'left' },
-    { id: 'rooms', element: target('group-work-rooms'), title: 'The imported rooms', description: 'One table per course with its rooms, tasks and members. <b>+</b> adds a task or person to a group, the bar to all ticked ones; hover a name or model to remove it. Dashed names have not opened the Modeling Copilot yet.', side: 'top' }
+    { id: 'rooms', element: target('group-work-rooms'), title: 'The imported rooms', description: 'One table per course with its rooms, tasks and members. Dashed names have not opened the Modeling Copilot yet. The tour <b>Groups after the import</b> shows what you can change there.', side: 'top' }
   ]
 }
 
@@ -39,7 +39,24 @@ export const groupWorkImportTour: TourDefinition = {
     { id: 'course', element: target('group-work-course'), title: 'The course', description: 'Enter the course, such as "DBS WS 26", or click one used before. The same course and group name always mean the same room.', side: 'bottom' },
     { id: 'file', element: target('group-work-file'), title: 'The participant list', description: 'Drop the CSV exported from Moodle here, with the columns "Anmeldename" (or "E-Mail-Adresse") and "Gruppen". "Fallstudie" is optional.', side: 'bottom' },
     { id: 'example', element: target('group-work-example'), title: 'What the file looks like', description: '<b>CSV format</b> explains the columns and rules and shows an example file.', side: 'bottom' },
-    { id: 'after', title: 'After loading the file', description: 'You match each case study, if there are any, to a task and its release, check the groups and click <b>Apply</b>. Importing again only adds what is missing and never removes anyone.' }
+    { id: 'after', title: 'After loading the file', description: 'The chips on top sum up the file. You match each case study, if there are any, to a task, look at <b>To clarify</b> and click <b>Apply</b>. Importing again only adds what is missing.' }
+  ]
+}
+
+/** Was sich nach dem Import an den Gruppen ändern lässt; zeigt die erste Zeile des ersten Kurses mit Namen (GroupModels.vue). */
+export const groupWorkGroupsTour: TourDefinition = {
+  id: 'group-work-groups',
+  number: 3,
+  title: 'Groups after the import',
+  description: 'Add tasks and people, and remove them again.',
+  locale: 'en',
+  options: lookAround,
+  keepPendingOnLeave: true,
+  steps: [
+    { id: 'choose', element: target('group-work-choose'), title: 'Several groups at once', description: 'Tick groups, or all of them here. A bar appears above the table with <b>Add task</b> and <b>Add member</b> for all ticked groups.', side: 'right' },
+    { id: 'task', element: target('group-work-add-task'), title: 'A task for one group', description: 'Any task with a release, also long after the import. The group gets its own model; a group that has the task already is skipped.', side: 'bottom' },
+    { id: 'member', element: target('group-work-add-member'), title: 'A person for one group', description: 'By login name or email. Only people who have signed in to the Feedbacksystem once can be added.', side: 'left' },
+    { id: 'remove', element: target('group-work-row'), title: 'Remove again', description: 'Hover a name for <b>×</b>: the person leaves the group, their work stays. Hover a model for the archive icon: it goes to the Archive tab with its task.', side: 'top' }
   ]
 }
 
@@ -127,7 +144,7 @@ export const collabTabTours: Record<string, string[]> = {
   Groups: ['collab-groups', 'collab-group'],
   Workpieces: ['collab-workpieces', 'collab-workpiece'],
   Archive: ['collab-archive', 'collab-archive-entry'],
-  'Group work': ['group-work-overview', 'group-work-import'],
+  'Group work': ['group-work-overview', 'group-work-import', 'group-work-groups'],
   'Collab settings': ['collab-settings']
 }
 
