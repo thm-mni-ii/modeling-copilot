@@ -30,6 +30,10 @@
       <p class="text-medium-emphasis mb-4">
         {{ csv.people }} people · {{ csv.groups.length }} groups<template v-if="csv.caseStudies.length"> · {{ csv.caseStudies.length }} case studies</template>
       </p>
+      <!-- What the import would do and what needs a look, at a glance; a problem chip jumps to its box below. -->
+      <div v-if="summary.length" class="d-flex flex-wrap ga-2 mb-4">
+        <v-chip v-for="item in summary" :key="item.label" size="small" variant="tonal" :color="item.color" :prepend-icon="item.icon" @click="item.target && jumpTo(item.target)">{{ item.label }}</v-chip>
+      </div>
 
       <!-- Without case studies there is nothing to match; the rooms get only their members. -->
       <h3 v-if="csv.caseStudies.length" class="text-subtitle-1 font-weight-medium mb-2">Case study → task</h3>
@@ -39,8 +43,48 @@
         <v-select v-model="choices[caseStudy].versionId" :items="versions[choices[caseStudy].taskId ?? ''] ?? []" :item-title="releaseLabel" item-value="id" label="Release" density="compact" hide-details :disabled="!choices[caseStudy].taskId" class="release" />
       </div>
 
-      <h3 class="text-subtitle-1 font-weight-medium mb-2" :class="{ 'mt-6': csv.caseStudies.length }">Groups</h3>
-      <v-table density="compact">
+      <!-- Each problem once, with what to do; the table below shows only what applying does. -->
+      <template v-if="blocked.length || csv.skipped.length || missingPeopleInFile.length || nameless.length">
+        <h3 class="text-subtitle-1 font-weight-medium mb-2" :class="{ 'mt-6': csv.caseStudies.length }">To clarify</h3>
+        <v-alert v-if="blocked.length" id="group-work-blocked" type="error" variant="tonal" density="compact" class="mb-2" :title="`${blocked.length} ${blocked.length === 1 ? 'group can\'t' : 'groups can\'t'} be created`" text='Choose a task for the case study under "Case study → task".'>
+          <ul class="ml-4 mt-1">
+            <li v-for="group in blocked" :key="group.name">{{ group.name }}: {{ problemOf(group) }}</li>
+          </ul>
+        </v-alert>
+        <v-alert v-if="csv.skipped.length" id="group-work-skipped" type="warning" variant="tonal" density="compact" class="mb-2" :title="`${csv.skipped.length} ${csv.skipped.length === 1 ? 'row was' : 'rows were'} skipped and get no room`" text="Fix them in the CSV and load it again.">
+          <v-btn size="small" variant="text" class="mt-1 px-1" :append-icon="showSkipped ? 'mdi-chevron-up' : 'mdi-chevron-down'" @click="showSkipped = !showSkipped">{{ showSkipped ? 'Hide rows' : `Show rows ${csv.skipped.map((entry) => entry.row).join(', ')}` }}</v-btn>
+          <v-table v-if="showSkipped" density="compact" class="skipped mt-1">
+            <thead>
+              <tr>
+                <th>Row</th>
+                <th>Person</th>
+                <th>Login name / email</th>
+                <th>Group</th>
+                <th>Reason</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="entry in csv.skipped" :key="entry.row">
+                <td>{{ entry.row }}</td>
+                <td>{{ entry.name || '—' }}</td>
+                <td class="login">{{ entry.username || '—' }}</td>
+                <td>{{ entry.group || '—' }}</td>
+                <td>{{ entry.reason }}</td>
+              </tr>
+            </tbody>
+          </v-table>
+        </v-alert>
+        <v-alert v-if="missingPeopleInFile.length" id="group-work-missing" type="warning" icon="mdi-account-off-outline" variant="tonal" density="compact" class="mb-2" :title="`${missingPeopleInFile.length} ${missingPeopleInFile.length === 1 ? 'person is' : 'people are'} not in the Feedbacksystem yet`" text="They get access once they've signed in and the CSV is applied again.">
+          <p class="mt-1 mb-0">{{ missingPeopleInFile.map((entry) => `${entry.name} (${entry.group})`).join(', ') }}</p>
+        </v-alert>
+        <v-alert v-if="nameless.length" id="group-work-nameless" color="grey" icon="mdi-card-account-details-outline" variant="tonal" density="compact" class="mb-2" :title="`${nameless.length} ${nameless.length === 1 ? 'person has' : 'people have'} no name in the CSV`" text='Without "Vorname" and "Nachname" the preview shows the login name or email.'>
+          <p class="mt-1 mb-0">{{ nameless.map((entry) => `${entry.username} (${entry.group})`).join(', ') }}</p>
+        </v-alert>
+      </template>
+
+      <h3 class="text-subtitle-1 font-weight-medium mb-2 mt-6">Groups</h3>
+      <p v-if="!valid.length" class="text-medium-emphasis">No group can be created yet.</p>
+      <v-table v-else density="compact">
         <thead>
           <tr>
             <th>Room</th>
@@ -50,7 +94,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="group in csv.groups" :key="group.name">
+          <tr v-for="group in valid" :key="group.name">
             <td>{{ group.name }}</td>
             <td>{{ group.caseStudies.map(taskLabel).join(', ') || '—' }}</td>
             <td>
@@ -60,7 +104,7 @@
                 :key="member.username"
                 size="small"
                 class="mr-1 my-1"
-                :class="{ 'member--missing': isMissing(group, member.username) }"
+                :class="{ 'member--missing': isMissing(group, member.username), 'member--nameless': member.name === member.username }"
                 :variant="isMissing(group, member.username) ? 'outlined' : 'tonal'"
                 :prepend-icon="isMissing(group, member.username) ? 'mdi-account-off-outline' : undefined"
                 :title="isMissing(group, member.username) ? `${member.username}: not in the Feedbacksystem yet – they need to sign in once` : member.username"
@@ -69,42 +113,18 @@
             </td>
             <td>
               <div :class="statusOf(group).tone">{{ statusOf(group).text }}</div>
-              <div v-if="missingOf(group).length" class="text-caption text-warning"><v-icon icon="mdi-alert-outline" size="14" /> {{ missingOf(group).length }} not in FBS</div>
             </td>
           </tr>
         </tbody>
       </v-table>
 
-      <v-alert v-if="csv.skipped.length" type="warning" variant="tonal" density="compact" class="mt-4" :title="`${csv.skipped.length} ${csv.skipped.length === 1 ? 'row was' : 'rows were'} skipped and get no room`" text="Fix them in the CSV and load it again.">
-        <v-table density="compact" class="skipped mt-2">
-          <thead>
-            <tr>
-              <th>Row</th>
-              <th>Person</th>
-              <th>Login name</th>
-              <th>Group</th>
-              <th>Reason</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="entry in csv.skipped" :key="entry.row">
-              <td>{{ entry.row }}</td>
-              <td>{{ entry.name || '—' }}</td>
-              <td class="login">{{ entry.username || '—' }}</td>
-              <td>{{ entry.group || '—' }}</td>
-              <td>{{ entry.reason }}</td>
-            </tr>
-          </tbody>
-        </v-table>
-      </v-alert>
-
       <v-alert v-if="planFailure" type="error" variant="tonal" density="compact" class="mt-4">The check against the existing rooms failed: {{ planFailure }}</v-alert>
       <v-alert v-if="createFailure" type="error" variant="tonal" density="compact" class="mt-4">{{ createFailure }} What was applied before stays; applying again sends only what is still missing.</v-alert>
 
-      <v-alert v-if="missingTotal" type="warning" variant="tonal" density="compact" class="mt-4"> {{ missingTotal }} {{ missingTotal === 1 ? 'person is' : 'people are' }} not in the Feedbacksystem yet. They get no access until they've signed in once and the CSV is applied again. </v-alert>
       <div class="d-flex align-center justify-end ga-3 mt-4">
         <span v-if="creating" class="text-caption text-medium-emphasis">{{ progress }} of {{ progressTotal }} groups done</span>
         <span v-else-if="!course?.trim()" class="text-caption text-medium-emphasis">Enter the course first.</span>
+        <span v-else-if="blocked.length" class="text-caption text-error">{{ blocked.length }} {{ blocked.length === 1 ? 'group' : 'groups' }} blocked, not applied</span>
         <v-btn color="primary" variant="flat" :disabled="!changes.length || planning || !course?.trim()" :loading="creating" @click="create">{{ changes.length ? `Apply ${changes.length} ${changes.length === 1 ? 'change' : 'changes'}` : 'Nothing to apply' }}</v-btn>
       </div>
     </template>
@@ -252,7 +272,29 @@ const additionsOf = (plan: PlannedRoom) => plan.newMembers.length + plan.newTask
 /** Who has no FBS account according to the check; nobody without a check. */
 const missingOf = (group: CsvGroup) => plans.value[group.name]?.missing ?? []
 const isMissing = (group: CsvGroup, username: string) => missingOf(group).includes(username)
-const missingTotal = computed(() => valid.value.reduce((total, group) => total + missingOf(group).length, 0))
+/** The groups the file keeps from being created, such as a case study without a task. */
+const blocked = computed(() => csv.value?.groups.filter((group) => problemOf(group)) ?? [])
+/** Who the check found no FBS account for, with their group. */
+const missingPeopleInFile = computed(() => valid.value.flatMap((group) => group.members.filter((member) => isMissing(group, member.username)).map((member) => ({ name: member.name, group: group.name }))))
+/** Who has neither "Vorname" nor "Nachname": the parser then uses the login name or email as the name. */
+const nameless = computed(() => csv.value?.groups.flatMap((group) => group.members.filter((member) => member.name === member.username).map((member) => ({ username: member.username, group: group.name }))) ?? [])
+const showSkipped = ref(false)
+
+/** The chips above: what applying does (once the check knows) and what needs a look, only what occurs. */
+const summary = computed(() => {
+  const planned = valid.value.map((group) => plans.value[group.name]).filter(Boolean)
+  const items: { label: string; color: string; icon: string; target?: string }[] = []
+  const add = (n: number, label: string, color: string, icon: string, target?: string) => n && items.push({ label: `${n} ${label}`, color, icon, target })
+  add(planned.filter((plan) => !plan.roomId).length, 'new', 'success', 'mdi-plus')
+  add(planned.filter((plan) => plan.roomId && additionsOf(plan)).length, 'to complete', 'warning', 'mdi-arrow-up')
+  add(planned.filter((plan) => plan.roomId && !additionsOf(plan)).length, 'up to date', 'grey', 'mdi-check')
+  add(blocked.value.length, 'blocked', 'error', 'mdi-cancel', 'group-work-blocked')
+  add(csv.value?.skipped.length ?? 0, csv.value?.skipped.length === 1 ? 'row skipped' : 'rows skipped', 'warning', 'mdi-table-row-remove', 'group-work-skipped')
+  add(missingPeopleInFile.value.length, 'not in FBS', 'warning', 'mdi-account-off-outline', 'group-work-missing')
+  add(nameless.value.length, 'without name', 'grey', 'mdi-card-account-details-outline', 'group-work-nameless')
+  return items
+})
+const jumpTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 const changes = computed(() => valid.value.filter((group) => plans.value[group.name] && (!plans.value[group.name].roomId || additionsOf(plans.value[group.name]))))
 
 const count = (n: number, one: string, many: string) => `+${n} ${n === 1 ? one : many}`
@@ -397,6 +439,11 @@ onMounted(async () => {
 .skipped {
   background: transparent;
   color: inherit;
+}
+
+/* Without a name the login name or email shows; set apart so it doesn't pass for a name. */
+.member--nameless {
+  font-family: monospace;
 }
 
 .member--missing {
