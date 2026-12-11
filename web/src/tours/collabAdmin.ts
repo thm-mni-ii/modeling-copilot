@@ -22,7 +22,7 @@ export const groupWorkOverviewTour: TourDefinition = {
     { id: 'search', element: target('group-work-search'), title: 'Find a room', description: 'Search rooms, people or models of all imported courses.', side: 'bottom' },
     { id: 'info', element: target('group-work-info'), title: 'The rules in short', description: 'Groups and rooms, course names, importing again and people who are not in the Feedbacksystem yet.', side: 'bottom' },
     { id: 'import', element: target('group-work-import-button'), title: 'Import a participant list', description: 'The CSV from Moodle gives each group a room of the same name, with a model for each of its case studies, if the CSV has them.', side: 'left' },
-    { id: 'rooms', element: target('group-work-rooms'), title: 'The imported rooms', description: 'One table per course with its rooms, tasks and members. Tick groups and click <b>Add task</b> to give them another task. Dashed names have not opened the Modeling Copilot yet.', side: 'top' }
+    { id: 'rooms', element: target('group-work-rooms'), title: 'The imported rooms', description: 'One table per course with its rooms, tasks and members. The <b>+</b> in a row adds a task or a person to that group; tick several and the bar above the table adds to all of them. Dashed names have not opened the Modeling Copilot yet.', side: 'top' }
   ]
 }
 

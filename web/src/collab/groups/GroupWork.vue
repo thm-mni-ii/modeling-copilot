@@ -21,8 +21,8 @@
             <p>Always enter one, such as "DBS WS 26". The same course and group name mean the same group. A new semester gets a new course name, and with it new groups.</p>
             <h4>Importing again</h4>
             <p>You can load the same or an updated CSV as often as you like. Only what's missing is added: new people and models for new tasks. Nobody is removed, and existing models stay as they are.</p>
-            <h4>Adding tasks</h4>
-            <p>Tick groups of a course and click "Add task" to give them any task with a release, also long after the import. Each group gets its own model; groups that already have the task are skipped.</p>
+            <h4>Adding tasks and people</h4>
+            <p>The "+" in a row adds to that group, the bar above the table to all groups you ticked; also long after the import. A task can be any one with a release, each group gets its own model, groups that already have it are skipped. People are added by login name or email.</p>
           </div>
           <div>
             <h4>The CSV</h4>

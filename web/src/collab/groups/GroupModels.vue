@@ -10,8 +10,16 @@
           {{ mark.course || 'Without course' }} <span class="text-medium-emphasis font-weight-regular">· {{ rooms.length }} {{ rooms.length === 1 ? 'room' : 'rooms' }} · last import {{ formattedDate(lastImport.get(key) ?? mark.importedAt) }}</span>
         </p>
         <v-spacer />
-        <v-btn v-if="mark.course" size="small" variant="text" prepend-icon="mdi-plus" :disabled="!chosenIn(rooms).length" :title="chosenIn(rooms).length ? undefined : 'Choose the groups first'" @click="adding = { course: mark.course, rooms: chosenIn(rooms).map((group) => group.room.name) }">Add task{{ chosenIn(rooms).length ? ` (${chosenIn(rooms).length})` : '' }}</v-btn>
         <v-btn v-if="archiveOffered() && mark.course" size="small" variant="text" prepend-icon="mdi-archive-arrow-down-outline" @click="askArchive(key, mark.course)">Archive course</v-btn>
+      </div>
+      <!-- Appears once groups of the course are ticked; what it adds goes to exactly those. -->
+      <div v-if="mark.course && chosenIn(rooms).length" class="selection d-flex align-center ga-2 px-3 py-1 mb-2 rounded">
+        <v-icon icon="mdi-checkbox-multiple-marked-outline" size="18" />
+        <span class="text-body-2 font-weight-medium">{{ chosenIn(rooms).length }} {{ chosenIn(rooms).length === 1 ? 'group' : 'groups' }} selected</span>
+        <v-spacer />
+        <v-btn size="small" variant="text" color="primary" prepend-icon="mdi-clipboard-plus-outline" @click="open('task', mark.course, chosenIn(rooms))">Add task</v-btn>
+        <v-btn size="small" variant="text" color="primary" prepend-icon="mdi-account-plus-outline" @click="open('member', mark.course, chosenIn(rooms))">Add member</v-btn>
+        <v-btn size="small" variant="text" icon="mdi-close" aria-label="Clear the selection" @click="chooseAll(rooms, false)" />
       </div>
       <v-table density="compact" class="border rounded-lg mb-4">
         <thead>
@@ -28,14 +36,16 @@
             <td>{{ room.name }}</td>
             <td>
               <v-chip v-for="model in models" :key="model.workpiece._id" size="small" variant="outlined" prepend-icon="mdi-clipboard-text-outline" class="mr-1 my-1">{{ model.task ?? model.workpiece.name }}</v-chip>
-              <span v-if="!models.length" class="text-medium-emphasis">—</span>
+              <v-chip v-if="mark.course" size="small" variant="outlined" color="primary" prepend-icon="mdi-plus" class="add my-1" @click="open('task', mark.course, [{ room }])">Task</v-chip>
+              <span v-else-if="!models.length" class="text-medium-emphasis">—</span>
             </td>
             <td>
               <!-- Whoever has never been there shows with the name from the list, faded and dashed. -->
               <v-chip v-for="member in members" :key="member.name" size="small" class="mr-1 my-1" :class="{ 'member--new': !member.visited }" :variant="member.visited ? 'tonal' : 'outlined'" :prepend-icon="member.visited ? undefined : 'mdi-account-clock-outline'" :title="member.visited ? undefined : 'Hasn\'t opened the Modeling Copilot yet – the name is the one from the participant list'">{{
                 member.name
               }}</v-chip>
-              <span v-if="!members?.length" class="text-medium-emphasis">—</span>
+              <v-chip v-if="mark.course" size="small" variant="outlined" color="primary" class="add my-1" title="Add member" aria-label="Add member" @click="open('member', mark.course, [{ room }])"><v-icon icon="mdi-account-plus-outline" size="16" /></v-chip>
+              <span v-else-if="!members?.length" class="text-medium-emphasis">—</span>
             </td>
           </tr>
         </tbody>
@@ -69,7 +79,7 @@
       </v-card>
     </template>
   </template>
-  <GroupWorkAddTask v-if="imported" :target="adding" @close="adding = null" @added="added" />
+  <GroupWorkAdd v-if="imported" :target="adding" @close="adding = null" @added="added" />
   <v-dialog :model-value="asked !== null" width="440" persistent>
     <v-card v-if="asked" :title="`Archive ${asked.course}?`">
       <v-card-text class="pt-0">{{ asked.rooms }} {{ asked.rooms === 1 ? 'room with its group' : 'rooms with their groups' }} and {{ asked.models }} {{ asked.models === 1 ? 'model' : 'models' }} go to the archive, the tasks along with them. Nobody can open them meanwhile. You restore them one by one in the Archive tab.</v-card-text>
@@ -92,16 +102,17 @@ import { archiveOffered } from '@/collab/settings/collabSettings'
 import { loadGroupRooms, type GroupRoom, type GroupWorkMark } from '@/collab/groups/groupRooms'
 import { useTours } from '@/composables/useTours'
 import { groupModelsTour } from '@/tours/groups'
-import GroupWorkAddTask from './GroupWorkAddTask.vue'
+import GroupWorkAdd, { type AddTarget } from './GroupWorkAdd.vue'
 
 /** `imported`: only the rooms from a participant list, with import and members, as the "Group work" tab shows them. */
 const props = withDefaults(defineProps<{ imported?: boolean; search?: string }>(), { imported: false, search: '' })
 /** Reports that a course went to the archive or rooms got models, so <ck-management> reloads too. */
 const emit = defineEmits<{ archived: []; added: [] }>()
 
-/** The rooms chosen for "Add task", by ID; the course whose rooms get the task, while the dialog is open. */
+/** The rooms ticked, by ID; what the dialog adds where, while it is open. */
 const chosen = ref<string[]>([])
-const adding = ref<{ course: string; rooms: string[] } | null>(null)
+const adding = ref<AddTarget | null>(null)
+const open = (kind: AddTarget['kind'], course: string, rooms: Pick<GroupRoom, 'room'>[]) => (adding.value = { kind, course, rooms: rooms.map((group) => group.room.name) })
 const chosenIn = (rooms: GroupRoom[]) => rooms.filter((group) => chosen.value.includes(group.room._id))
 /** The box in the header: all rooms of the course shown, or none of them. */
 const chooseAll = (rooms: GroupRoom[], all: boolean) => {
@@ -207,7 +218,7 @@ const archiveCourse = async () => {
   }
 }
 
-/** After "Add task": the choice is done, the new models show. */
+/** After adding: the choice is done, the new models and people show. */
 const added = async () => {
   chosen.value = []
   await reload()
@@ -221,6 +232,16 @@ onMounted(reload)
 </script>
 
 <style scoped>
+.selection {
+  background: rgba(var(--v-theme-primary), 0.1);
+  color: rgb(var(--v-theme-primary));
+}
+
+/* Dashed like the people still missing: here something can still be added. */
+.add {
+  border-style: dashed;
+}
+
 .choose {
   width: 40px;
   padding-right: 0 !important;
