@@ -10,11 +10,13 @@
           {{ mark.course || 'Without course' }} <span class="text-medium-emphasis font-weight-regular">· {{ rooms.length }} {{ rooms.length === 1 ? 'room' : 'rooms' }} · last import {{ formattedDate(lastImport.get(key) ?? mark.importedAt) }}</span>
         </p>
         <v-spacer />
+        <v-btn v-if="mark.course" size="small" variant="text" prepend-icon="mdi-plus" :disabled="!chosenIn(rooms).length" :title="chosenIn(rooms).length ? undefined : 'Choose the groups first'" @click="adding = { course: mark.course, rooms: chosenIn(rooms).map((group) => group.room.name) }">Add task{{ chosenIn(rooms).length ? ` (${chosenIn(rooms).length})` : '' }}</v-btn>
         <v-btn v-if="archiveOffered() && mark.course" size="small" variant="text" prepend-icon="mdi-archive-arrow-down-outline" @click="askArchive(key, mark.course)">Archive course</v-btn>
       </div>
       <v-table density="compact" class="border rounded-lg mb-4">
         <thead>
           <tr>
+            <th v-if="mark.course" class="choose"><v-checkbox-btn :model-value="chosenIn(rooms).length === rooms.length" :indeterminate="!!chosenIn(rooms).length && chosenIn(rooms).length < rooms.length" density="compact" aria-label="All groups" @update:model-value="chooseAll(rooms, $event)" /></th>
             <th>Group</th>
             <th>Tasks</th>
             <th>Members</th>
@@ -22,6 +24,7 @@
         </thead>
         <tbody>
           <tr v-for="{ room, models, members } in rooms" :key="room._id">
+            <td v-if="mark.course" class="choose"><v-checkbox-btn v-model="chosen" :value="room._id" density="compact" :aria-label="room.name" /></td>
             <td>{{ room.name }}</td>
             <td>
               <v-chip v-for="model in models" :key="model.workpiece._id" size="small" variant="outlined" prepend-icon="mdi-clipboard-text-outline" class="mr-1 my-1">{{ model.task ?? model.workpiece.name }}</v-chip>
@@ -66,6 +69,7 @@
       </v-card>
     </template>
   </template>
+  <GroupWorkAddTask v-if="imported" :target="adding" @close="adding = null" @added="added" />
   <v-dialog :model-value="asked !== null" width="440" persistent>
     <v-card v-if="asked" :title="`Archive ${asked.course}?`">
       <v-card-text class="pt-0">{{ asked.rooms }} {{ asked.rooms === 1 ? 'room with its group' : 'rooms with their groups' }} and {{ asked.models }} {{ asked.models === 1 ? 'model' : 'models' }} go to the archive, the tasks along with them. Nobody can open them meanwhile. You restore them one by one in the Archive tab.</v-card-text>
@@ -88,11 +92,22 @@ import { archiveOffered } from '@/collab/settings/collabSettings'
 import { loadGroupRooms, type GroupRoom, type GroupWorkMark } from '@/collab/groups/groupRooms'
 import { useTours } from '@/composables/useTours'
 import { groupModelsTour } from '@/tours/groups'
+import GroupWorkAddTask from './GroupWorkAddTask.vue'
 
 /** `imported`: only the rooms from a participant list, with import and members, as the "Group work" tab shows them. */
 const props = withDefaults(defineProps<{ imported?: boolean; search?: string }>(), { imported: false, search: '' })
-/** Reports that a course went to the archive, so <ck-management> reloads too. */
-const emit = defineEmits<{ archived: [] }>()
+/** Reports that a course went to the archive or rooms got models, so <ck-management> reloads too. */
+const emit = defineEmits<{ archived: []; added: [] }>()
+
+/** The rooms chosen for "Add task", by ID; the course whose rooms get the task, while the dialog is open. */
+const chosen = ref<string[]>([])
+const adding = ref<{ course: string; rooms: string[] } | null>(null)
+const chosenIn = (rooms: GroupRoom[]) => rooms.filter((group) => chosen.value.includes(group.room._id))
+/** The box in the header: all rooms of the course shown, or none of them. */
+const chooseAll = (rooms: GroupRoom[], all: boolean) => {
+  const ids = rooms.map((group) => group.room._id)
+  chosen.value = all ? [...new Set([...chosen.value, ...ids])] : chosen.value.filter((id) => !ids.includes(id))
+}
 
 const headers = [
   { title: 'Task', key: 'task', sortable: false },
@@ -192,6 +207,13 @@ const archiveCourse = async () => {
   }
 }
 
+/** After "Add task": the choice is done, the new models show. */
+const added = async () => {
+  chosen.value = []
+  await reload()
+  emit('added')
+}
+
 defineExpose({ reload, courses })
 
 // The tab reloads on every opening; who works on what holds for that moment.
@@ -199,6 +221,11 @@ onMounted(reload)
 </script>
 
 <style scoped>
+.choose {
+  width: 40px;
+  padding-right: 0 !important;
+}
+
 .member--new {
   border-style: dashed;
   opacity: 0.6;

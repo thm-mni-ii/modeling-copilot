@@ -40,7 +40,7 @@
       <v-sheet v-show="importing" border rounded="lg" class="pa-4 mb-6"><GroupWorkImport :courses="overview?.courses ?? []" @created="created" /></v-sheet>
     </v-expand-transition>
     <!-- Umschließt die Übersicht, damit die Tour sie als Ganzes zeigt; GroupModels hat mehrere Wurzeln. -->
-    <div data-tour="group-work-rooms"><GroupModels ref="overview" imported :search="search ?? ''" @archived="emit('created')" /></div>
+    <div data-tour="group-work-rooms"><GroupModels ref="overview" imported :search="search ?? ''" @archived="emit('created')" @added="emit('created')" /></div>
   </div>
 </template>
 
