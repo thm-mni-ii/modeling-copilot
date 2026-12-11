@@ -1,12 +1,13 @@
 <template>
   <Teleport v-if="container && visible" :to="container">
     <div class="mode-frame" :class="{ 'mode-frame--group': group }" :style="{ borderColor: color, '--mode-color': color }">
-      <div class="mode-bar">
-        <div class="mode-chip" :style="{ background: color }">
+      <div class="mode-bar" data-tour="share-mode-bar">
+        <div class="mode-chip" data-tour="share-mode" :style="{ background: color }">
           <v-icon :icon="chip.icon" size="16" />
           {{ chip.text }}
         </div>
-        <button v-for="button in buttons" :key="button.key" type="button" class="mode-button" :class="{ 'mode-button--on': button.on, 'mode-button--present': button.key === 'present', 'mode-button--info': button.kind === 'info' }" :title="button.title" :aria-label="button.title" :disabled="isHost && locked" @click="button.toggle()">
+        <TourBeacon v-if="shared" :tour-id="isHost ? 'share-host' : 'share-visit'" />
+        <button v-for="button in buttons" :key="button.key" type="button" class="mode-button" :data-tour="`share-mode-${button.key}`" :class="{ 'mode-button--on': button.on, 'mode-button--present': button.key === 'present', 'mode-button--info': button.kind === 'info' }" :title="button.title" :aria-label="button.title" :disabled="isHost && locked" @click="button.toggle()">
           <v-icon :icon="button.icon" size="18" />
         </button>
         <!-- A release by someone else shows here for a moment; the event log in the "Collab" tab keeps it. -->
@@ -34,6 +35,7 @@ import { useGraphContext } from '@/composables/useGraphContext'
 import { roomRole } from '@/collab/rooms/roomRole'
 import { collabSettings } from '@/collab/settings/collabSettings'
 import { showAuthors } from '@/collab/graph/authorMarks'
+import TourBeacon from '@/components/tours/TourBeacon.vue'
 import { liveSession } from '@/collab/kit/liveSession'
 import { COMMENTS_ENABLED, announcedRights, currentShare, hostAway, hostPresenting, hostToggles, isSharedModel, loadShareSettings, presenting, shareDialog, shareSettingsBusy, visitorRights } from './shareModel'
 

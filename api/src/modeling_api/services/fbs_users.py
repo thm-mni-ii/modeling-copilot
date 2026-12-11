@@ -43,7 +43,7 @@ def _headers(token: str | None) -> dict[str, str]:
 
 
 async def ids_by_username(token: str | None) -> dict[str, str]:
-    """Username → ID of all FBS accounts, with the caller's token; the FBS lists them only for admins, moderators and lecturers."""
+    """Username and email (lower case) → ID of all FBS accounts, with the caller's token; the FBS lists them only for admins, moderators and lecturers."""
     try:
         async with httpx.AsyncClient(timeout=10, headers=_headers(token), follow_redirects=False) as http:
             response = await http.get(users_uri())
@@ -53,11 +53,11 @@ async def ids_by_username(token: str | None) -> dict[str, str]:
         raise ApiError(403, "FBS_FORBIDDEN", "The Feedbacksystem does not list its users for you.")
     if response.status_code != 200:
         raise ApiError(502, "FBS_UNAVAILABLE", "The Feedbacksystem did not list its users.")
-    return {
-        str(user["username"]): str(user["id"])
-        for user in response.json()
-        if isinstance(user, dict) and user.get("username") and user.get("id") is not None
-    }
+    users = [user for user in response.json() if isinstance(user, dict) and user.get("username") and user.get("id") is not None]
+    # The email is the fallback of a CSV without login names; a login name of the same text wins.
+    ids = {str(user["email"]).strip().lower(): str(user["id"]) for user in users if user.get("email")}
+    ids.update({str(user["username"]): str(user["id"]) for user in users})
+    return ids
 
 
 async def resolve_names(

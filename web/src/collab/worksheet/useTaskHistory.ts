@@ -12,6 +12,8 @@ export const useTaskHistory = () => {
   return reactive({
     /** Whether there is a task with a history to show. */
     active: computed(() => Boolean(workspace.taskVersion || room.value)),
+    /** Whether the task is the one of a room, whose edits are live and not saved with the model. */
+    shared: computed(() => Boolean(room.value)),
     baseHtml: computed(() => workspace.taskVersion?.data.contentHtml ?? room.value?.contentHtml ?? ''),
     baseDocument: computed(() => workspace.taskVersion?.data.contentDocument ?? room.value?.contentDocument ?? null),
     /** The task edits as they are now; a room model has none of its own. */

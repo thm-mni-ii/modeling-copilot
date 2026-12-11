@@ -1,6 +1,6 @@
 <template>
   <v-tabs :model-value="modelValue" density="compact" height="34" color="primary" :show-arrows="!iconsOnly" :grow="iconsOnly" :class="['sidebar-tabs', { 'sidebar-tabs--icons': iconsOnly }]" :aria-label="ariaLabel" @update:model-value="updateValue">
-    <v-tab v-for="tab in tabs" :key="tab.value" :value="tab.value" :prepend-icon="iconsOnly ? undefined : tab.icon" :title="describe(tab)" :aria-label="describe(tab)">
+    <v-tab v-for="tab in tabs" :key="tab.value" :value="tab.value" :prepend-icon="iconsOnly ? undefined : tab.icon" :title="describe(tab)" :aria-label="describe(tab)" :data-tour="`sidebar-tab-${tab.value}`" min-width="0">
       <v-badge v-if="iconsOnly && tab.notice" content="!" color="warning"><v-icon :icon="tab.icon" /></v-badge>
       <v-icon v-else-if="iconsOnly" :icon="tab.icon" />
       <template v-else>{{ tab.label }}</template>
@@ -44,8 +44,8 @@ const updateValue = (value: unknown) => {
   min-width: 0;
 }
 
+/* min-width steht als Prop am v-tab: inline gewinnt gegen ".v-tab.v-tab.v-btn { min-width: 90px }", gleich in welcher Reihenfolge die Stylesheets laden. */
 .sidebar-tabs :deep(.v-tab) {
-  min-width: 0;
   padding: 0 9px;
   font-size: 11px;
   font-weight: 600;

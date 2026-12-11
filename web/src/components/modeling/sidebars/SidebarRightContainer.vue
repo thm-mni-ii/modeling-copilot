@@ -23,6 +23,10 @@ import { ref } from 'vue'
 
 // Neben der Komponente gehalten, damit der Tab beim Teilen (Neuaufbau der Ansicht) erhalten bleibt.
 const activeTab = ref<'feedback' | 'persistence' | 'sync' | 'languages' | 'task' | 'evaluations'>('languages')
+/** Wählt einen Tab von außen, z. B. für eine Tour, deren Schritte in diesem Tab liegen. */
+export const openSidebarTab = (tab: typeof activeTab.value) => {
+  activeTab.value = tab
+}
 </script>
 
 <script setup lang="ts">
@@ -80,6 +84,8 @@ const foreignShare = computed(() => Boolean(currentShare.value) && !share.value)
 // In a room only the host evaluates, on the private model; otherwise the open model needs a task with a sample solution.
 const canEvaluate = computed(() => Boolean(share.value ? share.value.privateModelId && sharedTaskSettings.value?.evaluationAvailable : workspace.taskVersion?.evaluationAvailable))
 const evaluationModelId = computed(() => share.value?.privateModelId ?? props.modelId ?? null)
+// Guests of a shared model neither import nor set up languages: that stays with the host, who holds the private model.
+const isGuest = computed(() => Boolean(share.value && !share.value.privateModelId))
 
 // One rule for every tab: it shows while it has something to work with (`active`) or something to report (`notice`).
 // Both come from state, not from the panel: a hidden panel is not mounted and could not report anything.
@@ -89,9 +95,9 @@ const tabs = computed(() => {
   const all: Array<SidebarTabItem & { active: boolean }> = [
     { value: 'task', icon: 'mdi-clipboard-edit-outline', label: 'Task', active: Boolean(props.taskActive) },
     { value: 'evaluations', icon: 'mdi-chart-timeline-variant', label: 'Auswertungen', active: Boolean(props.openEvaluationId || props.hintRequest || (props.taskActive && canEvaluate.value)) },
-    { value: 'persistence', icon: 'mdi-import', label: 'Import/Export', active: freeModeling },
+    { value: 'persistence', icon: 'mdi-import', label: 'Import/Export', active: freeModeling && !isGuest.value },
     { value: 'sync', icon: 'mdi-sync', label: 'Collab', active: freeModeling, notice: foreignShare.value ? 'Another model is still shared in this browser' : undefined },
-    { value: 'languages', icon: 'mdi-bookshelf', label: 'Languages', active: freeModeling }
+    { value: 'languages', icon: 'mdi-bookshelf', label: 'Languages', active: freeModeling && !isGuest.value }
   ]
   return all.filter((tab) => tab.active || tab.notice)
 })
@@ -103,7 +109,7 @@ const sidebarWidth = ref(DEFAULT_WIDTH)
 const maxWidth = computed(() => (props.hasJourney ? 484 : 347))
 const languageLibrary = ref<InstanceType<typeof SidebarLibrary> | null>(null)
 const openLanguages = async () => {
-  if (props.hasJourney) return
+  if (props.hasJourney || isGuest.value) return
   activeTab.value = 'languages'
   await nextTick()
   void languageLibrary.value?.openGuidedDialog()

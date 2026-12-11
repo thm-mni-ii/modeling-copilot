@@ -205,3 +205,41 @@ async def archive_course(user: User, course: str) -> dict[str, Any]:
             logger.warning("Room %s of course %s could not be archived.", room["_id"], course, exc_info=True)
             done["failed"].append(room["name"])
     return done
+
+
+async def _imported_room(room_id: str) -> dict[str, Any]:
+    """The room, if an import created it; otherwise 404, so these calls touch no other room."""
+    room = next((room for room in await client.list_rooms() if room["_id"] == room_id), None)
+    if room is None or not _mark(room):
+        raise ApiError(404, "GROUP_ROOM_NOT_FOUND", "This room does not come from group work.")
+    return room
+
+
+async def remove_member(user: User, room_id: str, member_id: str) -> None:
+    """Takes one person out of the group of an imported room; what they did in the room stays.
+    The member list at the room keeps them, so the others keep their colors and they get theirs back on return."""
+    require(is_moderator(user))
+    await _imported_room(room_id)
+    group = next((group for group in await client.list_groups() if _mark(group).get("roomId") == room_id), None)
+    if group is None or member_id not in group.get("members", []):
+        raise ApiError(404, "GROUP_MEMBER_NOT_FOUND", "This person is not in the group of the room.")
+    await client.remove_member(group["_id"], member_id)
+
+
+async def archive_model(user: User, room_id: str, workpiece_id: str) -> int:
+    """Puts one model of an imported room into the CK archive, with the workpiece of its task, so the task can be
+    added again; both are restored on their own in the archive, back into the room. Returns how many went."""
+    require(is_moderator(user))
+    if not await archive.enabled():
+        raise archive_disabled()
+    room = await _imported_room(room_id)
+    if workpiece_id not in room.get("workpieces", []):
+        raise ApiError(404, "GROUP_MODEL_NOT_FOUND", "This model is not in the room.")
+    workpiece = next((item for item in await client.list_workpieces() if item["_id"] == workpiece_id), {})
+    task_workpiece_id = ((workpiece.get("contract") or {}).get("task") or {}).get("workpieceId")
+    reason = "removed from group work"
+    await client.archive_workpiece(workpiece_id, reason)
+    if task_workpiece_id in room.get("workpieces", []):
+        await client.archive_workpiece(task_workpiece_id, reason)
+        return 2
+    return 1
