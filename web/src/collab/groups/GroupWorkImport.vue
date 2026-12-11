@@ -127,6 +127,8 @@
         <span v-else-if="blocked.length" class="text-caption text-error">{{ blocked.length }} {{ blocked.length === 1 ? 'group' : 'groups' }} blocked, not applied</span>
         <v-btn color="primary" variant="flat" :disabled="!changes.length || planning || !course?.trim()" :loading="creating" @click="create">{{ changes.length ? `Apply ${changes.length} ${changes.length === 1 ? 'change' : 'changes'}` : 'Nothing to apply' }}</v-btn>
       </div>
+      <!-- The preview is not edited: changes would be lost on the next import of the file. Single cases are fixed in the overview. -->
+      <p class="text-caption text-medium-emphasis text-right mt-2 mb-0"><v-icon icon="mdi-information-outline" size="14" /> Afterwards you can add or remove tasks and people per group in the overview below.</p>
     </template>
   </div>
 </template>
