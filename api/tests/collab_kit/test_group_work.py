@@ -86,6 +86,19 @@ def test_each_group_gets_a_room_its_group_and_a_model_per_task(ck, fbs, tasks):
     assert tasks[0]["detail"]["contentHtml"] == "<p>Case 1</p>" and "workspaceLanguages" not in tasks[0]["detail"]
 
 
+def test_a_group_without_tasks_gets_its_room_and_group_but_no_model(ck, fbs):
+    rooms, groups, grants, workpieces = ck
+
+    created = asyncio.run(group_work.create(TUTOR, COURSE, [{"name": "Gruppe 01", "usernames": ["malb76"], "tasks": []}], "token"))
+
+    room_id = created[0]["roomId"]
+    assert created[0]["created"] and created[0]["workpieceIds"] == []
+    assert rooms[room_id]["name"] == "Gruppe 01"
+    (group,) = groups.values()
+    assert group["members"] == ["2254"]
+    assert len(grants) == 1 and not workpieces and not fbs
+
+
 def test_a_task_is_read_once_for_all_groups(ck, fbs):
     groups_in = [
         {"name": "Gruppe 01", "usernames": ["malb76"], "tasks": [ref(1)]},
@@ -179,12 +192,13 @@ def test_a_request_stays_small():
     task = {"taskId": "00000000-0000-0000-0000-000000000001", "versionId": "00000000-0000-0000-0000-000000000002"}
     group = {"name": "G", "usernames": ["a"], "tasks": [task]}
     CreateGroupWork.model_validate({"course": COURSE, "groups": [group] * MAX_GROUPS})
+    # Ohne Fallstudie: ein Raum nur mit Mitgliedern.
+    CreateGroupWork.model_validate({"course": COURSE, "groups": [{**group, "tasks": []}]})
 
     for too_much in (
         {"course": COURSE, "groups": [group] * (MAX_GROUPS + 1)},
         {"course": COURSE, "groups": [{**group, "tasks": [task] * (MAX_TASKS + 1)}]},
         {"course": COURSE, "groups": [{**group, "usernames": ["a"] * (MAX_MEMBERS + 1)}]},
-        {"course": COURSE, "groups": [{**group, "tasks": []}]},
         {"course": " ", "groups": [group]},
         {"groups": [group]},
     ):

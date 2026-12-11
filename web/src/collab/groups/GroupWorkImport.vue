@@ -27,17 +27,19 @@
     </v-alert>
 
     <template v-if="csv">
-      <p class="text-medium-emphasis mb-4">{{ csv.people }} people · {{ csv.groups.length }} groups · {{ csv.caseStudies.length }} case studies</p>
+      <p class="text-medium-emphasis mb-4">
+        {{ csv.people }} people · {{ csv.groups.length }} groups<template v-if="csv.caseStudies.length"> · {{ csv.caseStudies.length }} case studies</template>
+      </p>
 
-      <h3 class="text-subtitle-1 font-weight-medium mb-2">Case study → task</h3>
-      <p v-if="!csv.caseStudies.length" class="text-medium-emphasis">The column "Fallstudie" is empty.</p>
+      <!-- Without case studies there is nothing to match; the rooms get only their members. -->
+      <h3 v-if="csv.caseStudies.length" class="text-subtitle-1 font-weight-medium mb-2">Case study → task</h3>
       <div v-for="caseStudy in csv.caseStudies" :key="caseStudy" class="d-flex align-center ga-3 mb-2">
         <span class="case-study">F{{ caseStudy }}</span>
         <v-select :model-value="choices[caseStudy].taskId" :items="tasks" item-title="name" item-value="id" label="Task" density="compact" hide-details :loading="loadingTasks" @update:model-value="chooseTask(caseStudy, $event)" />
         <v-select v-model="choices[caseStudy].versionId" :items="versions[choices[caseStudy].taskId ?? ''] ?? []" :item-title="releaseLabel" item-value="id" label="Release" density="compact" hide-details :disabled="!choices[caseStudy].taskId" class="release" />
       </div>
 
-      <h3 class="text-subtitle-1 font-weight-medium mt-6 mb-2">Groups</h3>
+      <h3 class="text-subtitle-1 font-weight-medium mb-2" :class="{ 'mt-6': csv.caseStudies.length }">Groups</h3>
       <v-table density="compact">
         <thead>
           <tr>
@@ -213,9 +215,8 @@ const assignByNumber = () => {
 
 const taskLabel = (caseStudy: string) => tasks.value.find((task) => task.id === choices[caseStudy]?.taskId)?.name ?? `F${caseStudy}`
 
-/** What still keeps a group from being created; null when it is ready. Any number of case studies is fine. */
+/** What still keeps a group from being created; null when it is ready. Any number of case studies is fine, none too. */
 const problemOf = (group: CsvGroup) => {
-  if (!group.caseStudies.length) return 'no case study'
   const missing = group.caseStudies.filter((caseStudy) => !choices[caseStudy]?.versionId)
   return missing.length ? `no task for ${missing.map((caseStudy) => `F${caseStudy}`).join(', ')}` : null
 }

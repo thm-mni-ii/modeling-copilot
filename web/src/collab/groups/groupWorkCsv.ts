@@ -31,9 +31,9 @@ export interface GroupWorkCsv {
   people: number
 }
 
-/** The columns of the participant list from Moodle; the import needs group, case study and login name or email. */
+/** The columns of the participant list from Moodle; the import needs group and login name or email. Without case studies the rooms get no models. */
 const COLUMNS = { username: 'Anmeldename', email: 'E-Mail-Adresse', group: 'Gruppen', caseStudy: 'Fallstudie', firstName: 'Vorname', lastName: 'Nachname' } as const
-const REQUIRED = ['group', 'caseStudy'] as const
+const REQUIRED = ['group'] as const
 
 /** Moodle writes UTF-8, a CSV saved in Excel Windows-1252; a BOM is dropped on decoding. */
 export const decodeCsv = (buffer: ArrayBuffer) => {

@@ -20,7 +20,7 @@ class GroupWorkGroup(ApiSchema):
 
     name: Name = Field(description="Name of the room and of its group.")
     usernames: list[Username] = Field(max_length=MAX_MEMBERS, description="Members by their login name or email.")
-    tasks: list[TaskVersionReference] = Field(min_length=1, max_length=MAX_TASKS, description="Released tasks, one model each.")
+    tasks: list[TaskVersionReference] = Field(max_length=MAX_TASKS, description="Released tasks, one model each; none gives a room with members only.")
 
 
 class CreateGroupWork(ApiSchema):
