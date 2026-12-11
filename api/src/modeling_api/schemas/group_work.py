@@ -74,3 +74,21 @@ class GroupWorkArchived(ApiSchema):
     groups: int = Field(description="Groups archived.")
     workpieces: int = Field(description="Models and tasks archived; one that also lies in a room outside the course stays.")
     failed: list[str] = Field(description="Rooms left live because Collab-Kit refused one of their parts; another call finishes them.")
+
+
+class RemoveGroupMember(ApiSchema):
+    """One person to take out of the group of an imported room."""
+
+    room_id: str = Field(min_length=1, max_length=128, description="The room from group work.")
+    member_id: str = Field(min_length=1, max_length=128, description="The FBS ID of the person, as in the CK group.")
+
+
+class ArchiveGroupModel(ApiSchema):
+    """One model of an imported room that goes into the archive with the workpiece of its task."""
+
+    room_id: str = Field(min_length=1, max_length=128, description="The room from group work.")
+    workpiece_id: str = Field(min_length=1, max_length=128, description="The model in that room.")
+
+
+class GroupModelArchived(ApiSchema):
+    workpieces: int = Field(description="Workpieces archived: the model and, if there is one, the workpiece of its task.")

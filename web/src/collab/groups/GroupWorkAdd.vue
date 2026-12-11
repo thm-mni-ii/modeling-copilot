@@ -12,7 +12,7 @@
         <template v-else>
           <p class="text-medium-emphasis mb-4">To {{ roomsLabel }} in {{ target.course }}.</p>
           <v-text-field v-model="people" label="Login name or email" hint="Several separated by commas" persistent-hint density="compact" autofocus @keyup.enter="add" />
-          <p class="text-caption text-medium-emphasis mt-2 mb-0"><v-icon icon="mdi-information-outline" size="14" /> Only people who have signed in to the Feedbacksystem once can be added. Remove people under "Groups".</p>
+          <p class="text-caption text-medium-emphasis mt-2 mb-0"><v-icon icon="mdi-information-outline" size="14" /> Only people who have signed in to the Feedbacksystem once can be added. Remove people with the × on their name.</p>
         </template>
       </v-card-text>
       <v-card-actions>

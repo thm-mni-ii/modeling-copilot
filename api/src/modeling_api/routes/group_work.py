@@ -3,7 +3,16 @@
 from fastapi import APIRouter
 
 from modeling_api.routes.deps import CurrentBearer, CurrentUser
-from modeling_api.schemas.group_work import ArchiveGroupWork, CreateGroupWork, GroupWorkArchived, GroupWorkPlan, GroupWorkResult
+from modeling_api.schemas.group_work import (
+    ArchiveGroupModel,
+    ArchiveGroupWork,
+    CreateGroupWork,
+    GroupModelArchived,
+    GroupWorkArchived,
+    GroupWorkPlan,
+    GroupWorkResult,
+    RemoveGroupMember,
+)
 from modeling_api.services.collab_kit import group_work as service
 
 router = APIRouter(prefix="/group-work", tags=["Group work"])
@@ -61,3 +70,30 @@ async def create_group_work(body: CreateGroupWork, user: CurrentUser, token: Cur
 )
 async def archive_group_work(body: ArchiveGroupWork, user: CurrentUser) -> GroupWorkArchived:
     return GroupWorkArchived.model_validate(await service.archive_course(user, body.course))
+
+
+@router.post(
+    "/remove-member",
+    summary="Remove a person from a group room",
+    description=(
+        "Takes one person out of the Collab-Kit group of a room from group work. What they did in the room "
+        "stays; the member list at the room keeps them, so colors do not shift. Only moderators may call it."
+    ),
+    status_code=204,
+)
+async def remove_group_member(body: RemoveGroupMember, user: CurrentUser) -> None:
+    await service.remove_member(user, body.room_id, body.member_id)
+
+
+@router.post(
+    "/archive-model",
+    summary="Archive a model of a group room",
+    description=(
+        "Moves one model of a room from group work into the archive of Collab-Kit, with the workpiece of its "
+        "task, so the task can be added to the room again. Both are restored in the archive, back into the room. "
+        "Only moderators may call it, and only while the archive is on in the collab settings."
+    ),
+    response_description="How many workpieces went to the archive.",
+)
+async def archive_group_model(body: ArchiveGroupModel, user: CurrentUser) -> GroupModelArchived:
+    return GroupModelArchived(workpieces=await service.archive_model(user, body.room_id, body.workpiece_id))

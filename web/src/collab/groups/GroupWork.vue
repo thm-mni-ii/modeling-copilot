@@ -31,8 +31,8 @@
             <p>Anyone who has never signed in to the Feedbacksystem can't be added yet. Ask them to sign in once, then import the CSV again.</p>
             <h4>Dashed names</h4>
             <p>The person hasn't opened the Modeling Copilot yet. Until then, their name comes from the CSV.</p>
-            <h4>Removing people</h4>
-            <p>The import never removes anyone. Do that by hand under "Groups".</p>
+            <h4>Removing</h4>
+            <p>The import never removes anyone. Hover over a person and click × to take them out of the group; what they did stays. A model's archive icon puts it into the archive with its task; you restore it in the Archive tab.</p>
           </div>
         </div>
       </v-sheet>
@@ -42,7 +42,7 @@
       <v-sheet v-show="importing" border rounded="lg" class="pa-4 mb-6"><GroupWorkImport :courses="overview?.courses ?? []" @created="created" /></v-sheet>
     </v-expand-transition>
     <!-- Umschließt die Übersicht, damit die Tour sie als Ganzes zeigt; GroupModels hat mehrere Wurzeln. -->
-    <div data-tour="group-work-rooms"><GroupModels ref="overview" imported :search="search ?? ''" @archived="emit('created')" @added="emit('created')" /></div>
+    <div data-tour="group-work-rooms"><GroupModels ref="overview" imported :search="search ?? ''" @archived="emit('created')" @changed="emit('created')" /></div>
   </div>
 </template>
 
