@@ -1,10 +1,12 @@
 import type { Task } from '@/services/api/types/task'
 
-/** A person from the CSV; row is the line in the file, the header is 1. */
+/** A person from the CSV; row is the line in the file, the header is 1, and 0 for someone added in the preview. */
 export interface CsvPerson {
   row: number
   username: string
   name: string
+  firstName: string
+  lastName: string
 }
 
 /** A group of the CSV, which becomes a room. */
@@ -122,7 +124,7 @@ export const parseGroupWorkCsv = (text: string): GroupWorkCsv => {
     groups.set(group, entry)
     // Mostly one number per person; the group works on the case studies of all its members.
     for (const caseStudy of caseStudiesOf(value('caseStudy'))) if (!entry.caseStudies.includes(caseStudy)) entry.caseStudies.push(caseStudy)
-    entry.members.push({ row, username, name: name || username })
+    entry.members.push({ row, username, name: name || username, firstName: value('firstName'), lastName: value('lastName') })
   })
 
   const sorted = [...groups.values()].sort((a, b) => naturally(a.name, b.name))
@@ -144,4 +146,20 @@ export const currentSemester = (date = new Date()) => {
 export const numberOf = (task: Task) => {
   const number = task.name.match(/^\s*F\s*(\d+)/i)?.[1]
   return number ? String(Number(number)) : null
+}
+
+/** A cell for a semicolon file: quoted when it holds a separator, a quote or a line break. */
+const cellOf = (value: string) => (/[;,"\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value)
+
+/** The participant list as the preview shows it, in the format of the import: one row per person, emails in their own column.
+ *  The BOM lets Excel read the umlauts. */
+export const toGroupWorkCsv = (groups: { name: string; caseStudies: string[]; members: CsvPerson[] }[]) => {
+  const header = ['Vorname', 'Nachname', 'Anmeldename', 'E-Mail-Adresse', 'Gruppen', 'Fallstudie']
+  const rows = groups.flatMap((group) =>
+    group.members.map((member) => {
+      const email = member.username.includes('@')
+      return [member.firstName, member.lastName, email ? '' : member.username, email ? member.username : '', group.name, group.caseStudies.join(', ')]
+    })
+  )
+  return '\ufeff' + [header, ...rows].map((row) => row.map(cellOf).join(';')).join('\r\n') + '\r\n'
 }

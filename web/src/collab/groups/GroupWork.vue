@@ -27,6 +27,8 @@
           <div>
             <h4>The CSV</h4>
             <p>The participant list exported from Moodle with the columns "Anmeldename" (or "E-Mail-Adresse") and "Gruppen", and optionally "Fallstudie". A case study number is matched to the task whose name starts with it, such as F1; any other task can be chosen instead.</p>
+            <h4>Changing before applying</h4>
+            <p>Change tasks and people in the preview. Download the corrected CSV to keep the changes for the next import.</p>
             <h4>People not in the Feedbacksystem</h4>
             <p>Anyone who has never signed in to the Feedbacksystem can't be added yet. Ask them to sign in once, then import the CSV again.</p>
             <h4>Dashed names</h4>

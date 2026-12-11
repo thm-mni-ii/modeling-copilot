@@ -39,7 +39,7 @@ export const groupWorkImportTour: TourDefinition = {
     { id: 'course', element: target('group-work-course'), title: 'The course', description: 'Enter the course, such as "DBS WS 26", or click one used before. The same course and group name always mean the same room.', side: 'bottom' },
     { id: 'file', element: target('group-work-file'), title: 'The participant list', description: 'Drop the CSV exported from Moodle here, with the columns "Anmeldename" (or "E-Mail-Adresse") and "Gruppen". "Fallstudie" is optional.', side: 'bottom' },
     { id: 'example', element: target('group-work-example'), title: 'What the file looks like', description: '<b>CSV format</b> explains the columns and rules and shows an example file.', side: 'bottom' },
-    { id: 'after', title: 'After loading the file', description: 'The chips on top sum up the file. You match each case study, if there are any, to a task, look at <b>To clarify</b> and click <b>Apply</b>. Importing again only adds what is missing.' }
+    { id: 'after', title: 'After loading the file', description: 'The chips on top sum up the file. You match each case study, if there are any, to a task, look at <b>To clarify</b>, fix groups in the table if needed and click <b>Apply</b>.' }
   ]
 }
 

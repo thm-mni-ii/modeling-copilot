@@ -4,13 +4,13 @@
     <v-card v-if="target" :title="target.kind === 'task' ? 'Add task' : 'Add member'">
       <v-card-text class="pt-0">
         <template v-if="target.kind === 'task'">
-          <p class="text-medium-emphasis mb-4">To {{ roomsLabel }} in {{ target.course }}. Each group gets its own model.</p>
+          <p class="text-medium-emphasis mb-4">To {{ roomsLabel }}{{ target.course ? ` in ${target.course}` : '' }}. Each group gets its own model.</p>
           <v-select :model-value="taskId" :items="tasks" item-title="name" item-value="id" label="Task" density="compact" :loading="loadingTasks" class="mb-2" @update:model-value="chooseTask" />
           <v-select v-model="versionId" :items="versions[taskId ?? ''] ?? []" :item-title="releaseLabel" item-value="id" label="Release" density="compact" :disabled="!taskId" />
           <p class="text-caption text-medium-emphasis mb-0"><v-icon icon="mdi-information-outline" size="14" /> Groups that already have this task are skipped.</p>
         </template>
         <template v-else>
-          <p class="text-medium-emphasis mb-4">To {{ roomsLabel }} in {{ target.course }}.</p>
+          <p class="text-medium-emphasis mb-4">To {{ roomsLabel }}{{ target.course ? ` in ${target.course}` : '' }}.</p>
           <v-text-field v-model="people" label="Login name or email" hint="Several separated by commas" persistent-hint density="compact" autofocus @keyup.enter="add" />
           <p class="text-caption text-medium-emphasis mt-2 mb-0"><v-icon icon="mdi-information-outline" size="14" /> Only people who have signed in to the Feedbacksystem once can be added. Remove people with the × on their name.</p>
         </template>
@@ -39,10 +39,13 @@ export interface AddTarget {
   rooms: string[]
 }
 
-/** `target`: null keeps the dialog closed. */
-const props = defineProps<{ target: AddTarget | null }>()
-/** `added`: models or people were added, so the overview and <ck-management> reload. */
-const emit = defineEmits<{ close: []; added: [] }>()
+/** What the dialog chose, for `local`: the import preview adds it itself instead of sending it. */
+export type AddChoice = { kind: 'task'; taskId: string; versionId: string; label: string } | { kind: 'member'; usernames: string[] }
+
+/** `target`: null keeps the dialog closed. `local`: only hand back the choice, as in the import preview before applying. */
+const props = defineProps<{ target: AddTarget | null; local?: boolean }>()
+/** `added`: models or people were added, so the overview and <ck-management> reload; `chosen`: the choice in local mode. */
+const emit = defineEmits<{ close: []; added: []; chosen: [AddChoice] }>()
 
 /** As in the import: how many groups one request takes at most (MAX_GROUPS in api/…/schemas/group_work.py). */
 const BATCH = 10
@@ -107,6 +110,11 @@ const report = (kind: AddTarget['kind'], rooms: AppliedRoom[]) => {
 const add = async () => {
   const target = props.target
   if (!target || (target.kind === 'task' ? !taskId.value || !versionId.value : !usernames.value.length)) return
+  if (props.local) {
+    emit('chosen', target.kind === 'task' ? { kind: 'task', taskId: taskId.value!, versionId: versionId.value!, label: tasks.value.find((task) => task.id === taskId.value)?.name ?? 'Task' } : { kind: 'member', usernames: usernames.value })
+    emit('close')
+    return
+  }
   const request = target.kind === 'task' ? { usernames: [], tasks: [{ taskId: taskId.value, versionId: versionId.value }] } : { usernames: usernames.value, tasks: [] }
   adding.value = true
   const applied: AppliedRoom[] = []
