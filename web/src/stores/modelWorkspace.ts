@@ -604,6 +604,7 @@ export const useModelWorkspaceStore = defineStore('modelWorkspace', () => {
     syncTaskEdit,
     adoptTaskEditSnapshot,
     setData,
+    markDirty,
     save,
     release,
     getRecoveryDraft,

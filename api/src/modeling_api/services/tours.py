@@ -16,7 +16,7 @@ class Tour:
     steps: tuple[tuple[str, str], ...]  # ordered (step id, English title)
 
 
-# Step order and ids must match the steps in web/src/tours/learningPath.ts and tasks.ts.
+# Step order and ids must match the steps in web/src/tours/learningPath.ts, tasks.ts, sharing.ts, groups.ts and collabAdmin.ts.
 TOURS = {
     tour.id: tour
     for tour in (
@@ -77,6 +77,130 @@ TOURS = {
             ("canvas", "Canvas and later steps"),
             ("preview", "Pirate preview"),
             ("keep", "Save and release"),
+        )),
+        Tour("share-overview", "Sharing: overview", 1, (
+            ("collab-tab", "Collab tab"),
+            ("status", "Sharing status"),
+            ("share", "Share button"),
+            ("tours", "Collab tours"),
+        )),
+        Tour("share-start", "Sharing: share a model", 1, (
+            ("open", "Click Share"),
+            ("visitors", "Visitor rights"),
+            ("history", "Share history"),
+            ("share", "Share it"),
+        )),
+        Tour("share-host", "Sharing: while you share", 1, (
+            ("mode", "Sharing bar"),
+            ("mode-buttons", "Quick switches"),
+            ("link", "Copy the link"),
+            ("settings", "Settings"),
+            ("people", "People"),
+            ("log", "Event log"),
+            ("quit", "Quit sharing"),
+        )),
+        Tour("share-visit", "Sharing: as a visitor", 1, (
+            ("mode", "Sharing bar"),
+            ("rights", "Your rights"),
+            ("people", "People"),
+            ("leave", "Leave sharing"),
+        )),
+        Tour("share-present", "Sharing: presenting", 1, (
+            ("presenting", "Presentation mode"),
+            ("rights", "Rights stay the same"),
+            ("stop", "Stop presenting"),
+        )),
+        Tour("group-room", "Group work: group room", 1, (
+            ("mode", "Group model"),
+            ("rights", "Everyone may edit"),
+            ("authors", "Show authors"),
+            ("room", "Group room"),
+            ("people", "People"),
+            ("log", "Event log"),
+        )),
+        Tour("group-models", "Group work: group models", 1, (
+            ("room", "Group room card"),
+            ("models", "Models of the room"),
+            ("open", "Open a model"),
+        )),
+        Tour("group-work-overview", "Group work tab: overview", 2, (
+            ("search", "Search"),
+            ("info", "Rules in short"),
+            ("import", "Import CSV"),
+            ("rooms", "Imported rooms"),
+        )),
+        Tour("group-work-import", "Group work tab: import", 2, (
+            ("course", "Course"),
+            ("file", "Participant list"),
+            ("example", "Example CSV"),
+            ("after", "After loading"),
+        )),
+        Tour("group-work-groups", "Group work tab: groups after the import", 1, (
+            ("choose", "Several groups at once"),
+            ("task", "A task for one group"),
+            ("member", "A person for one group"),
+            ("remove", "Remove again"),
+        )),
+        Tour("collab-settings", "Collab settings tab: overview", 1, (
+            ("about", "Applies to all"),
+            ("tabs", "Areas"),
+            ("card", "Area card"),
+            ("advanced", "Advanced settings"),
+            ("reset", "Reset to defaults"),
+            ("filter", "All or changed"),
+            ("save", "Save all"),
+        )),
+        Tour("collab-rooms", "Rooms tab: overview", 1, (
+            ("list", "List"),
+            ("search", "Search"),
+            ("columns", "Sort and filter"),
+            ("create", "Create"),
+            ("open", "Open an entry"),
+        )),
+        Tour("collab-groups", "Groups tab: overview", 1, (
+            ("list", "List"),
+            ("search", "Search"),
+            ("columns", "Sort and filter"),
+            ("create", "Create"),
+            ("open", "Open an entry"),
+        )),
+        Tour("collab-workpieces", "Workpieces tab: overview", 1, (
+            ("list", "List"),
+            ("search", "Search"),
+            ("columns", "Sort and filter"),
+            ("create", "Create"),
+            ("open", "Open an entry"),
+        )),
+        Tour("collab-archive", "Archive tab: overview", 1, (
+            ("list", "List"),
+            ("search", "Search"),
+            ("columns", "Sort and filter"),
+            ("open", "Open an entry"),
+        )),
+        Tour("collab-group", "Group page: overview", 2, (
+            ("members", "Members"),
+            ("add", "Add a member"),
+            ("everywhere", "Rights in all rooms"),
+            ("access", "Single rooms"),
+        )),
+        Tour("collab-workpiece", "Workpiece page: overview", 2, (
+            ("lies", "In rooms"),
+            ("put", "Put into room"),
+            ("reach", "Groups through these rooms"),
+            ("activity", "Last activity"),
+        )),
+        Tour("collab-archive-entry", "Archive entry: overview", 2, (
+            ("what", "What it was"),
+            ("restore", "Restore"),
+            ("delete", "Delete for good"),
+        )),
+        Tour("collab-room", "Room page: overview", 2, (
+            ("workpieces", "Workpieces"),
+            ("create", "Create a workpiece"),
+            ("access", "Group access"),
+            ("rights", "Rights"),
+            ("shown", "Members shown"),
+            ("give", "Give access"),
         )),
     )
 }

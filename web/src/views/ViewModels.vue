@@ -7,7 +7,14 @@
       </div>
       <v-spacer /><v-btn variant="tonal" prepend-icon="mdi-clipboard-text-outline" @click="taskDialog = true">From task</v-btn><v-btn color="primary" prepend-icon="mdi-plus" :loading="creating" @click="createModel">New Model</v-btn>
     </div>
-    <v-tabs v-model="viewTab" class="mb-3"><v-tab value="free">My Models</v-tab><v-tab value="tasks">Tasks</v-tab><v-tab value="groups">Group Models</v-tab><v-tab value="archive">Archive</v-tab></v-tabs>
+    <!-- Rechts neben den Reitern die Touren zu Gruppenmodellen; nur dort ist die Tour angemeldet. -->
+    <div class="d-flex align-center mb-3">
+      <v-tabs v-model="viewTab"><v-tab value="free">My Models</v-tab><v-tab value="tasks">Tasks</v-tab><v-tab value="groups">Group Models</v-tab><v-tab value="archive">Archive</v-tab></v-tabs>
+      <v-spacer />
+      <!-- Der blaue Punkt zeigt die Tour an, solange sie nicht gemacht ist; sie startet nicht von selbst. -->
+      <TourBeacon v-for="id in viewTab === 'groups' ? [groupModelsTour.id] : []" :key="id" :tour-id="id" class="mr-2" />
+      <TourList v-if="viewTab === 'groups'" :tour-ids="[groupModelsTour.id]" locale="en" title="Group tours" subtitle="Click a tour to start it." label="Open the group tours" :show-badge="false" />
+    </div>
     <GroupModels v-if="viewTab === 'groups'" />
     <v-text-field v-show="viewTab !== 'groups'" v-model="query" label="Search models" density="compact" prepend-inner-icon="mdi-magnify" clearable class="mb-3" @update:model-value="searchModels" />
     <v-data-table-server v-show="viewTab !== 'groups'" v-model:items-per-page="itemsPerPage" v-model:expanded="expanded" :headers="headers" :items="models" :items-length="total" :loading="loading" item-value="id" show-expand hover @click:row="toggleExpanded" @update:options="loadModels" @update:expanded="setExpanded">
@@ -37,7 +44,11 @@
       ><v-card
         ><v-card-title class="d-flex align-center">Preview · {{ previewTitle }}<v-spacer /><v-btn icon="mdi-chevron-left" :disabled="previewIndex <= 0" @click="movePreview(-1)" /><v-btn icon="mdi-chevron-right" :disabled="previewIndex >= previewEntries.length - 1" @click="movePreview(1)" /></v-card-title
         ><v-card-subtitle v-if="previewEntries[previewIndex]">{{ snapshotLabel(previewEntries[previewIndex]) }}</v-card-subtitle
-        ><v-card-text><ModelSnapshotPreview :data="previewData" :height="600" /><v-expansion-panels v-if="previewTaskEdit && previewTaskHtml" class="mt-3" variant="accordion"><v-expansion-panel title="Edits in this model state"><v-expansion-panel-text><TaskEditEditor :base-html="previewTaskHtml" :model-value="previewTaskEdit.document" mode="read" class="preview-task-edits" /></v-expansion-panel-text></v-expansion-panel></v-expansion-panels></v-card-text><v-card-actions><v-spacer /><v-btn @click="previewDialog = false">Close</v-btn></v-card-actions></v-card
+        ><v-card-text
+          ><ModelSnapshotPreview :data="previewData" :height="600" /><v-expansion-panels v-if="previewTaskEdit && previewTaskHtml" class="mt-3" variant="accordion"
+            ><v-expansion-panel title="Edits in this model state"
+              ><v-expansion-panel-text><TaskEditEditor :base-html="previewTaskHtml" :model-value="previewTaskEdit.document" mode="read" class="preview-task-edits" /></v-expansion-panel-text></v-expansion-panel></v-expansion-panels></v-card-text
+        ><v-card-actions><v-spacer /><v-btn @click="previewDialog = false">Close</v-btn></v-card-actions></v-card
       ></v-dialog
     >
     <CreateModelFromTaskDialog v-model="taskDialog" />
@@ -58,6 +69,9 @@ import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
 import type { JsonObject } from '@/services/api/types/common'
 import type { Model, ModelSortField, ModelVersionInfo, SortOrder, TaskEditDocument } from '@/services/api/types/model'
 import { notifyError } from '@/composables/useNotifications'
+import TourBeacon from '@/components/tours/TourBeacon.vue'
+import TourList from '@/components/tours/TourList.vue'
+import { groupModelsTour } from '@/tours/groups'
 
 interface ModelTableOptions {
   page: number

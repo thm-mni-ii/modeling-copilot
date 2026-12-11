@@ -1,20 +1,31 @@
 <template>
   <v-container fluid class="pa-3">
-    <!-- Properties of the element, set as they are named there; a hyphen would name another one. -->
-    <!-- eslint-disable-next-line vue/attribute-hyphenation -->
-    <ck-management v-if="ck" ref="management" lang="en" theme="light" class="collab-view" .ck="ck" .newWorkpiece="createWorkpiece" .archive="archiveOffered()" .archiveDelete="deleteOffered()" .extraTabs="extraTabs" @ck-open="open">
-      <!-- The "Group work" tab shows this slot; the content stays in the light DOM, so with Vuetify. -->
-      <!-- The native slot of the web component, not the old slot of Vue 2. -->
-      <!-- eslint-disable-next-line vue/no-deprecated-slot-attribute -->
-      <GroupWork slot="group-work" @created="reload" />
-      <!-- eslint-disable-next-line vue/no-deprecated-slot-attribute -->
-      <CollabSettings v-if="manager" slot="collab-settings" :ck="ck" />
-    </ck-management>
+    <div v-if="ck" class="collab-frame">
+      <!-- A dot for every tour not done, and the list; level with the info button of collab-kit, which sits inside its shadow DOM. -->
+      <div class="tour-actions">
+        <TourBeacon v-for="id in tabTours.filter((each) => !beaconAtTarget.includes(each))" :key="id" :tour-id="id" />
+        <TourList :tour-ids="tabTours" :show-badge="false" locale="en" :title="`${tab} tours`" subtitle="Click a tour to start it." label="Open the tours of this tab" />
+      </div>
+      <!-- Properties of the element, set as they are named there; a hyphen would name another one. -->
+      <!-- eslint-disable-next-line vue/attribute-hyphenation -->
+      <ck-management v-if="ck" ref="management" lang="en" theme="light" class="collab-view" .ck="ck" .newWorkpiece="createWorkpiece" .archive="archiveOffered()" .archiveDelete="deleteOffered()" .extraTabs="extraTabs" @ck-open="open">
+        <!-- The "Group work" tab shows this slot; the content stays in the light DOM, so with Vuetify. -->
+        <!-- The native slot of the web component, not the old slot of Vue 2. -->
+        <!-- eslint-disable-next-line vue/no-deprecated-slot-attribute -->
+        <GroupWork slot="group-work" @created="reload" />
+        <!-- eslint-disable-next-line vue/no-deprecated-slot-attribute -->
+        <CollabSettings v-if="manager" slot="collab-settings" :ck="ck" />
+      </ck-management>
+    </div>
   </v-container>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import TourBeacon from '@/components/tours/TourBeacon.vue'
+import TourList from '@/components/tours/TourList.vue'
+import { useTours } from '@/composables/useTours'
+import { beaconAtTarget, collabArchiveEntryTour, collabArchiveTour, collabGroupsTour, collabGroupTour, collabRoomsTour, collabRoomTour, collabTabTours, collabWorkpiecesTour, collabWorkpieceTour, readCollabState } from '@/tours/collabAdmin'
 import { notifyError } from '@/composables/useNotifications'
 import { collabErrorMessage, loadCollabKit } from '@/collab/kit/collabKit'
 import type { CollabKitApi, ManagementElement, ManagementOpen, ManagementTab, Room } from '@/collab/kit/collabKitV1'
@@ -51,6 +62,26 @@ const open = async ({ detail }: CustomEvent<ManagementOpen>) => {
   notifyError('This is the task of a shared model, and the model is no longer in this room.')
 }
 
+// The tabs and the room page live in the shadow DOM and report nothing, so a look every half second tells which tab is open and what the tours there may start on.
+const tab = ref('Rooms')
+const state = ref(readCollabState())
+const look = () => {
+  const now = readCollabState()
+  if (JSON.stringify(now) !== JSON.stringify(state.value)) state.value = now
+  if (now.tab) tab.value = now.tab
+}
+const lookAtTabs = window.setInterval(look, 500)
+onBeforeUnmount(() => window.clearInterval(lookAtTabs))
+const tabTours = computed(() => collabTabTours[tab.value] ?? [])
+
+const { register } = useTours()
+const tableTours = { Rooms: collabRoomsTour, Groups: collabGroupsTour, Workpieces: collabWorkpiecesTour, Archive: collabArchiveTour }
+for (const [label, tour] of Object.entries(tableTours)) register({ ...tour, available: () => (state.value.tab !== label ? `Open the ${label} tab.` : state.value.table || 'Go back to the list first.') })
+register({ ...collabRoomTour, available: () => state.value.room || 'Open a room you manage first.' })
+register({ ...collabGroupTour, available: () => state.value.group || 'Open a group you manage first.' })
+register({ ...collabWorkpieceTour, available: () => state.value.workpiece || 'Open a workpiece first.' })
+register({ ...collabArchiveEntryTour, available: () => state.value.entry || 'Open an archived entry first.' })
+
 // The element is defined once collab-kit is loaded, and shows nothing before ck; what each one may do there, collab-kit decides.
 onMounted(async () => {
   try {
@@ -74,6 +105,20 @@ const onVisible = () => {
 </script>
 
 <style scoped>
+.collab-frame {
+  position: relative;
+}
+.tour-actions {
+  position: absolute;
+  z-index: 1;
+  /* Beside the info button of collab-kit: it is 28px high, 17px below the top and 16px from the right edge. */
+  top: 17px;
+  right: 52px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .collab-view {
   /* Down to the footer: window height without header and footer and without the padding of the container (pa-3). */
   --ck-height: calc(100dvh - var(--v-layout-top) - var(--v-layout-bottom) - 24px);

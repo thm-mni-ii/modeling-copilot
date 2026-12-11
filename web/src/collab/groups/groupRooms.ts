@@ -17,8 +17,9 @@ export interface GroupRoom {
   members?: GroupMember[]
 }
 
-/** A member of an imported room; `visited`: CK knows the person, so they have been there before. */
+/** A member of an imported room; `id`: the FBS ID as in the CK group; `visited`: CK knows the person, so they have been there before. */
 export interface GroupMember {
+  id: string
   name: string
   visited: boolean
 }
@@ -49,7 +50,7 @@ const membersByRoom = async (ck: CollabKitApi) => {
       if (typeof mark?.roomId === 'string')
         members.set(
           mark.roomId,
-          group.members.map((id) => (group.names?.[id] ? { name: group.names[id], visited: true } : { name: `ID ${id}`, visited: false }))
+          group.members.map((id) => (group.names?.[id] ? { id, name: group.names[id], visited: true } : { id, name: `ID ${id}`, visited: false }))
         )
     }
   } catch {

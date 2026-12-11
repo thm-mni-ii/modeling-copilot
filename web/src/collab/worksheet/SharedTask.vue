@@ -207,6 +207,8 @@ onMounted(async () => {
       opened.units.onChange((_, remote) => {
         // Own marks are in the editor already; loading them again would only move the selection.
         if (remote && !sameMarks(Object.fromEntries(opened.units.entries()), shown)) show()
+        // Like a change of the model, own or of others: unsaved until someone in the room saves.
+        workspace.markDirty()
         refreshHistory()
       })
     )

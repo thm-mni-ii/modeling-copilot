@@ -24,7 +24,7 @@
               <p class="text-caption text-medium-emphasis mt-2 mb-0">Enter or ✓ to release. Leave empty for V1, V2, …</p>
             </v-card>
           </v-menu>
-          <v-btn icon="mdi-timeline-clock-outline" :color="workspace.pendingPatches.length ? 'warning' : 'medium-gray'" :disabled="!workspace.model" title="Version timeline" aria-label="Open version timeline" @click="timelineDialog = true" />
+          <v-btn icon="mdi-timeline-clock-outline" :color="workspace.pendingPatches.length || workspace.taskEditDirty || (task.shared && workspace.dirty) ? 'warning' : 'medium-gray'" :disabled="!workspace.model" title="Version timeline" aria-label="Open version timeline" @click="timelineDialog = true" />
           <slot name="save-tools" />
         </v-btn-group>
       </ModelingToolbarGroup>
@@ -60,8 +60,11 @@ import { exportModelAsXml } from '@/utils/modelPersistence'
 import ModelTimelineDialog from '@/components/modeling/versions/ModelTimelineDialog.vue'
 import ModelingToolbarGroup from './ModelingToolbarGroup.vue'
 import { notifyError } from '@/composables/useNotifications'
+import { useTaskHistory } from '@/collab/worksheet/useTaskHistory'
 
 const workspace = useModelWorkspaceStore()
+// Im Raum ist eine Aufgabenänderung ungespeichert, ohne Patch; die Uhr soll dann wie der Slider orange sein.
+const task = useTaskHistory()
 const { graph } = useGraphContext()
 const modelName = computed(() => workspace.model?.name ?? workspace.data.name)
 const renameDialog = ref(false)

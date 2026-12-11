@@ -9,8 +9,9 @@ export type TourStatus = 'new' | 'seen' | 'completed' | 'skipped'
 export interface TourStep {
   /** Muss zur Step-ID im Tour-Register der API (services/tours.py) passen. */
   id: string
-  /** CSS-Selektor des hervorgehobenen Elements, bevorzugt [data-tour="..."]. Ohne Angabe erscheint der Schritt mittig, z. B. als Begrüßung. */
-  element?: string
+  /** CSS-Selektor des hervorgehobenen Elements, bevorzugt [data-tour="..."]. Ohne Angabe erscheint der Schritt mittig, z. B. als Begrüßung.
+   *  Eine Funktion liefert das Element selbst, z. B. aus einem Shadow-DOM, das ein Selektor nicht erreicht (driver.js ruft sie beim Anzeigen des Schritts auf). */
+  element?: string | (() => Element | null | undefined)
   title: string
   description: string
   side?: Side

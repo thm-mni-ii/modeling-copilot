@@ -2,8 +2,13 @@
   <div class="sidebar-sync">
     <SidebarPanelHeader v-if="showHeader" title="Collab" />
     <div class="sidebar-sync__content">
-      <div class="sync-status-row">
+      <div class="sync-status-row" data-tour="share-status">
         <span class="sync-status-label">{{ group ? 'Group room' : 'Sharing' }}</span>
+        <span class="sync-tours" data-tour="share-tours">
+          <!-- Im Gruppenraum die Touren zu Gruppen, sonst die zum Teilen. Die Gruppentour startet nicht von selbst: der blaue Punkt zeigt sie an, solange sie nicht gemacht ist. -->
+          <TourBeacon v-for="id in group ? [groupRoomTour.id] : []" :key="id" :tour-id="id" class="sync-tours__beacon" />
+          <TourList :tour-ids="group ? [groupRoomTour.id] : shareTourIds" locale="en" :title="group ? 'Group tours' : 'Sharing tours'" subtitle="Click a tour to start it." :label="group ? 'Open the group tours' : 'Open the sharing tours'" :show-badge="false" density="comfortable" />
+        </span>
         <div class="sync-status-pills">
           <div v-if="isConnected && anonymous" class="sync-status sync-status--anonymous" title="Others see a pseudonym instead of your name">
             <v-icon icon="mdi-incognito" size="12" />
@@ -16,7 +21,10 @@
         </div>
       </div>
 
-      <v-btn v-if="!share && !group" color="primary" variant="flat" size="small" prepend-icon="mdi-share-variant" :disabled="Boolean(linkedWorkpieceId)" @click="shareDialog = 'ask'">Share</v-btn>
+      <div v-if="!share && !group" class="sync-share">
+        <v-btn data-tour="share-button" color="primary" variant="flat" size="small" prepend-icon="mdi-share-variant" :disabled="Boolean(linkedWorkpieceId)" @click="shareDialog = 'ask'">Share</v-btn>
+        <TourBeacon tour-id="share-start" class="sync-share__beacon" />
+      </div>
       <div v-if="!share && !group && linkedWorkpieceId" class="sync-hint">This model is part of a shared room.</div>
 
       <!-- Ein anderes Modell wird in diesem Browser geteilt; beenden lässt es sich nur dort. -->
@@ -29,20 +37,20 @@
 
       <template v-if="inShare">
         <template v-if="isHost">
-          <ShareCopyCard :link="link" hint="Send it to visitors" class="sync-link" />
-          <v-btn color="error" variant="flat" size="small" prepend-icon="mdi-logout" :loading="quitting" @click="quit">Quit sharing</v-btn>
-          <ShareSettings />
+          <ShareCopyCard :link="link" hint="Send it to visitors" class="sync-link" data-tour="share-link" />
+          <v-btn color="error" variant="flat" size="small" prepend-icon="mdi-logout" data-tour="share-quit" :loading="quitting" @click="quit">Quit sharing</v-btn>
+          <ShareSettings data-tour="share-settings" />
         </template>
         <template v-else>
           <div class="sync-hint">You joined a model shared by someone else.</div>
-          <v-btn variant="outlined" size="small" prepend-icon="mdi-logout" @click="shareDialog = 'leave'">Leave sharing</v-btn>
+          <v-btn variant="outlined" size="small" prepend-icon="mdi-logout" data-tour="share-leave" @click="shareDialog = 'leave'">Leave sharing</v-btn>
         </template>
       </template>
       <!-- Im Gruppenraum dürfen alle dasselbe: nur der Raum, ohne Schalter. -->
-      <div v-if="group" class="sync-room"><v-icon icon="mdi-account-group-outline" size="16" />{{ roomRole?.name }}</div>
+      <div v-if="group" class="sync-room" data-tour="group-room-name"><v-icon icon="mdi-account-group-outline" size="16" />{{ roomRole?.name }}</div>
       <template v-if="group || inShare">
-        <CollabPeople :people="people" />
-        <CollabLog :entries="logEntries" />
+        <CollabPeople :people="people" data-tour="share-people" />
+        <CollabLog :entries="logEntries" data-tour="share-log" />
       </template>
     </div>
   </div>
@@ -62,6 +70,10 @@ import { roomRole } from '@/collab/rooms/roomRole'
 import { useGraphContext } from '@/composables/useGraphContext'
 import { exportModelAsJson, exportModelAsXml, importModelFromJson, importModelFromXml } from '@/utils/modelPersistence'
 import SidebarPanelHeader from './SidebarPanelHeader.vue'
+import TourBeacon from '@/components/tours/TourBeacon.vue'
+import TourList from '@/components/tours/TourList.vue'
+import { autoStartTour, shareTourIds } from '@/composables/useShareTours'
+import { groupRoomTour } from '@/tours/groups'
 
 withDefaults(defineProps<{ showHeader?: boolean }>(), { showHeader: true })
 
@@ -77,6 +89,8 @@ const modelIo = {
 defineExpose({ graph, modelIo })
 
 const router = useRouter()
+// Der Tab ist nur eingebunden, solange er offen ist: der Rundgang startet beim ersten Öffnen.
+autoStartTour(shareTourIds[0])
 const { isConnected, linkedWorkpieceId, logEntries, people, anonymous } = useCollabConnection()
 
 const route = useRoute()
@@ -216,6 +230,26 @@ const quit = async () => {
   font-weight: 600;
 }
 
+/* Der Tour-Punkt sitzt an der Ecke des Share-Buttons. */
+.sync-share {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.sync-tours {
+  position: relative;
+  display: inline-flex;
+}
+.sync-tours__beacon {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+}
+.sync-share__beacon {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+}
 .sync-hint {
   font-size: 12px;
   color: rgba(var(--v-theme-on-surface), 0.6);

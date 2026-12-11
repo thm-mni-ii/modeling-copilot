@@ -6,7 +6,7 @@ from pydantic import Field
 
 from modeling_api.schemas.common import ApiSchema, Name, TaskVersionReference
 
-Username = Annotated[str, Field(min_length=1, max_length=128, description="Login name in the Feedbacksystem.")]
+Username = Annotated[str, Field(min_length=1, max_length=128, description="Login name in the Feedbacksystem, or else its email in lower case.")]
 
 # Each group costs three calls to CK and each task three more; this keeps a request short.
 # The browser sends more groups in several requests, one after another.
@@ -19,8 +19,8 @@ class GroupWorkGroup(ApiSchema):
     """One group of the list: it becomes a room with one model per task."""
 
     name: Name = Field(description="Name of the room and of its group.")
-    usernames: list[Username] = Field(max_length=MAX_MEMBERS, description="Members by their login name.")
-    tasks: list[TaskVersionReference] = Field(min_length=1, max_length=MAX_TASKS, description="Released tasks, one model each.")
+    usernames: list[Username] = Field(max_length=MAX_MEMBERS, description="Members by their login name or email.")
+    tasks: list[TaskVersionReference] = Field(max_length=MAX_TASKS, description="Released tasks, one model each; none gives a room with members only.")
 
 
 class CreateGroupWork(ApiSchema):
@@ -74,3 +74,21 @@ class GroupWorkArchived(ApiSchema):
     groups: int = Field(description="Groups archived.")
     workpieces: int = Field(description="Models and tasks archived; one that also lies in a room outside the course stays.")
     failed: list[str] = Field(description="Rooms left live because Collab-Kit refused one of their parts; another call finishes them.")
+
+
+class RemoveGroupMember(ApiSchema):
+    """One person to take out of the group of an imported room."""
+
+    room_id: str = Field(min_length=1, max_length=128, description="The room from group work.")
+    member_id: str = Field(min_length=1, max_length=128, description="The FBS ID of the person, as in the CK group.")
+
+
+class ArchiveGroupModel(ApiSchema):
+    """One model of an imported room that goes into the archive with the workpiece of its task."""
+
+    room_id: str = Field(min_length=1, max_length=128, description="The room from group work.")
+    workpiece_id: str = Field(min_length=1, max_length=128, description="The model in that room.")
+
+
+class GroupModelArchived(ApiSchema):
+    workpieces: int = Field(description="Workpieces archived: the model and, if there is one, the workpiece of its task.")

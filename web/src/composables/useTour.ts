@@ -8,7 +8,8 @@ import { notifyError } from '@/composables/useNotifications'
 import type { TourDefinition, TourEvent, TourStatus, TourStep } from '@/tours/types'
 
 const toDriveStep = (step: TourStep, index: number): DriveStep => ({
-  element: step.element,
+  // Eine Funktion ohne Treffer gilt für driver.js als fehlendes Element.
+  element: typeof step.element === 'function' ? (step.element as () => Element) : step.element,
   allowedElements: step.allowedElements,
   popover: {
     title: step.title,

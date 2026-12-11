@@ -86,6 +86,19 @@ def test_each_group_gets_a_room_its_group_and_a_model_per_task(ck, fbs, tasks):
     assert tasks[0]["detail"]["contentHtml"] == "<p>Case 1</p>" and "workspaceLanguages" not in tasks[0]["detail"]
 
 
+def test_a_group_without_tasks_gets_its_room_and_group_but_no_model(ck, fbs):
+    rooms, groups, grants, workpieces = ck
+
+    created = asyncio.run(group_work.create(TUTOR, COURSE, [{"name": "Gruppe 01", "usernames": ["malb76"], "tasks": []}], "token"))
+
+    room_id = created[0]["roomId"]
+    assert created[0]["created"] and created[0]["workpieceIds"] == []
+    assert rooms[room_id]["name"] == "Gruppe 01"
+    (group,) = groups.values()
+    assert group["members"] == ["2254"]
+    assert len(grants) == 1 and not workpieces and not fbs
+
+
 def test_a_task_is_read_once_for_all_groups(ck, fbs):
     groups_in = [
         {"name": "Gruppe 01", "usernames": ["malb76"], "tasks": [ref(1)]},
@@ -160,6 +173,12 @@ def test_the_fbs_list_maps_login_names_to_ids_with_the_tutors_token(monkeypatch)
     assert seen == ["Bearer secret"]
 
 
+def test_without_login_name_the_email_in_lower_case_finds_the_person(monkeypatch):
+    fbs_answering(monkeypatch, 200, [{"id": 2254, "username": "malb76", "email": " Max.Albach@MNI.thm.de "}, {"id": 7, "username": "erika", "email": ""}])
+
+    assert asyncio.run(fbs_users.ids_by_username("secret")) == {"malb76": "2254", "max.albach@mni.thm.de": "2254", "erika": "7"}
+
+
 def test_an_fbs_that_refuses_the_list_is_a_403(monkeypatch):
     fbs_answering(monkeypatch, 403, {})
 
@@ -173,12 +192,13 @@ def test_a_request_stays_small():
     task = {"taskId": "00000000-0000-0000-0000-000000000001", "versionId": "00000000-0000-0000-0000-000000000002"}
     group = {"name": "G", "usernames": ["a"], "tasks": [task]}
     CreateGroupWork.model_validate({"course": COURSE, "groups": [group] * MAX_GROUPS})
+    # Ohne Fallstudie: ein Raum nur mit Mitgliedern.
+    CreateGroupWork.model_validate({"course": COURSE, "groups": [{**group, "tasks": []}]})
 
     for too_much in (
         {"course": COURSE, "groups": [group] * (MAX_GROUPS + 1)},
         {"course": COURSE, "groups": [{**group, "tasks": [task] * (MAX_TASKS + 1)}]},
         {"course": COURSE, "groups": [{**group, "usernames": ["a"] * (MAX_MEMBERS + 1)}]},
-        {"course": COURSE, "groups": [{**group, "tasks": []}]},
         {"course": " ", "groups": [group]},
         {"groups": [group]},
     ):
@@ -389,3 +409,57 @@ def test_the_archive_route_answers_with_what_went_to_the_archive(ck, fbs, archiv
 
     assert response.status_code == 200
     assert response.json() == {"rooms": 1, "groups": 1, "workpieces": 2, "failed": []}
+
+
+def test_removing_a_member_takes_them_out_of_the_group_and_keeps_the_list_at_the_room(ck, fbs):
+    rooms, groups, _, _ = ck
+    (room,) = asyncio.run(group_work.create(TUTOR, COURSE, [{"name": "Gruppe 01", "usernames": ["malb76", "bobb12"], "tasks": [ref(1)]}], "token"))
+
+    asyncio.run(group_work.remove_member(TUTOR, room["roomId"], "17"))
+
+    (group,) = groups.values()
+    assert group["members"] == ["2254"]
+    # Die Farben hängen an der Liste am Raum; wer geht, behält seinen Platz.
+    assert rooms[room["roomId"]]["settings"]["groupWork"]["members"] == ["2254", "17"]
+
+
+def test_only_moderators_remove_members_and_only_from_imported_rooms(ck, fbs):
+    rooms, groups, _, _ = ck
+    (room,) = asyncio.run(group_work.create(TUTOR, COURSE, [{"name": "Gruppe 01", "usernames": ["malb76"], "tasks": [ref(1)]}], "token"))
+    rooms["R9"] = {"_id": "R9", "name": "Geteilt", "workpieces": [], "settings": {}}
+
+    errors = []
+    for user, room_id, member in ((User(id="5", global_role="USER"), room["roomId"], "2254"), (TUTOR, room["roomId"], "17"), (TUTOR, "R9", "2254")):
+        with pytest.raises(ApiError) as error:
+            asyncio.run(group_work.remove_member(user, room_id, member))
+        errors.append((error.value.status, error.value.code))
+
+    assert errors == [(403, "FORBIDDEN"), (404, "GROUP_MEMBER_NOT_FOUND"), (404, "GROUP_ROOM_NOT_FOUND")]
+    assert next(iter(groups.values()))["members"] == ["2254"]
+
+
+def test_archiving_a_model_takes_its_task_along_so_the_task_can_be_added_again(ck, fbs, archiving, archived):
+    rooms, _, _, _ = ck
+    archiving["enabled"] = True
+    (room,) = asyncio.run(group_work.create(TUTOR, COURSE, [{"name": "Gruppe 01", "usernames": ["malb76"], "tasks": [ref(1), ref(2)]}], "token"))
+    model = room["workpieceIds"][0]
+
+    assert asyncio.run(group_work.archive_model(TUTOR, room["roomId"], model)) == 2
+
+    assert [(entry["_id"], entry["reason"]) for entry in archived] == [(model, "removed from group work"), ("W0", "removed from group work")]
+    assert rooms[room["roomId"]]["workpieces"] == ["W2", "W3"]
+    (planned,) = asyncio.run(group_work.plan(TUTOR, COURSE, [{"name": "Gruppe 01", "usernames": [], "tasks": [ref(1), ref(2)]}], "token"))
+    assert planned["newTasks"] == [ref(1)]
+
+
+def test_archiving_a_model_needs_the_archive_and_a_model_of_that_room(ck, fbs, archiving, archived):
+    (room,) = asyncio.run(group_work.create(TUTOR, COURSE, [{"name": "Gruppe 01", "usernames": ["malb76"], "tasks": [ref(1)]}], "token"))
+
+    with pytest.raises(ApiError) as off:
+        asyncio.run(group_work.archive_model(TUTOR, room["roomId"], room["workpieceIds"][0]))
+    archiving["enabled"] = True
+    with pytest.raises(ApiError) as elsewhere:
+        asyncio.run(group_work.archive_model(TUTOR, room["roomId"], "W99"))
+
+    assert (off.value.code, elsewhere.value.status, elsewhere.value.code) == ("ARCHIVE_DISABLED", 404, "GROUP_MODEL_NOT_FOUND")
+    assert archived == []

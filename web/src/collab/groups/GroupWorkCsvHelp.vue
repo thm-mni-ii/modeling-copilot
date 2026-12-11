@@ -1,16 +1,17 @@
 <template>
   <!-- Example file and rules of the import; the rules match parseGroupWorkCsv in groupWorkCsv.ts. -->
-  <v-expansion-panels variant="accordion" class="mb-4">
+  <v-expansion-panels variant="accordion" class="mb-4" data-tour="group-work-example">
     <v-expansion-panel title="CSV format">
       <v-expansion-panel-text>
         <p class="mb-2">One row per person. Moodle's participant export works as it is.</p>
         <ul class="ml-4 mb-3">
-          <li><b>Required columns:</b> "Anmeldename", "Gruppen", "Fallstudie". The header must use exactly these names.</li>
-          <li><b>Optional:</b> "Vorname" and "Nachname" are shown in the preview. Other columns are ignored.</li>
+          <li><b>Required columns:</b> "Anmeldename" or "E-Mail-Adresse", and "Gruppen". The header must use exactly these names.</li>
+          <li><b>Login name or email:</b> a person is found by the login name; if it is empty or missing, by the email they have in the Feedbacksystem.</li>
+          <li><b>Optional:</b> "Fallstudie" gives the rooms their models; without it the rooms get only their members, and tasks come later with "Add task". "Vorname" and "Nachname" are shown in the preview. Other columns are ignored.</li>
           <li><b>Separator:</b> semicolon, comma or tab, detected from the header.</li>
           <li><b>Groups:</b> the same course and group name is one room. A person in several groups (comma in "Gruppen") is skipped.</li>
           <li><b>Case study:</b> "1", "F1" and "Fallstudie 1" all mean case study 1. A group works on the case studies of all its members. Several numbers go in one cell, like "2, 3"; in a comma-separated file the cell needs quotes.</li>
-          <li><b>Skipped rows:</b> empty login name, no group, or the same login name twice. These rows are listed after loading.</li>
+          <li><b>Skipped rows:</b> neither login name nor email, no group, or the same person twice. These rows are listed after loading.</li>
         </ul>
         <v-btn variant="tonal" size="small" prepend-icon="mdi-eye-outline" @click="showExample = true">Show example CSV</v-btn>
       </v-expansion-panel-text>
@@ -57,7 +58,7 @@ import { ref } from 'vue'
 const EXAMPLE_CSV = ['Vorname;Nachname;Anmeldename;E-Mail-Adresse;Gruppen;Fallstudie', 'Alice;Beispiel;alice;alice@example.org;GW 01;1', 'Bob;Beispiel;bob;bob@example.org;GW 01;F1', 'Max;Mustermann;max;max@example.org;GW 02;Fallstudie 2', 'Erika;Musterfrau;erika;erika@example.org;GW 02;2, 3', 'Tom;Test;tom;tom@example.org;GW 01, GW 02;1'].join('\n')
 // The table in the dialog comes from the same text, so both stay the same.
 const EXAMPLE_ROWS = EXAMPLE_CSV.split('\n').map((line) => line.split(';'))
-const EXAMPLE_REQUIRED = ['Anmeldename', 'Gruppen', 'Fallstudie']
+const EXAMPLE_REQUIRED = ['Anmeldename', 'Gruppen']
 const showExample = ref(false)
 </script>
 
