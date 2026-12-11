@@ -21,10 +21,12 @@
             <p>Always enter one, such as "DBS WS 26". The same course and group name mean the same group. A new semester gets a new course name, and with it new groups.</p>
             <h4>Importing again</h4>
             <p>You can load the same or an updated CSV as often as you like. Only what's missing is added: new people and models for new tasks. Nobody is removed, and existing models stay as they are.</p>
+            <h4>Adding tasks</h4>
+            <p>Tick groups of a course and click "Add task" to give them any task with a release, also long after the import. Each group gets its own model; groups that already have the task are skipped.</p>
           </div>
           <div>
             <h4>The CSV</h4>
-            <p>The participant list exported from Moodle with the columns "Anmeldename" (or "E-Mail-Adresse"), "Gruppen" and "Fallstudie". A case study number is matched to the task whose name starts with it, such as F1.</p>
+            <p>The participant list exported from Moodle with the columns "Anmeldename" (or "E-Mail-Adresse") and "Gruppen", and optionally "Fallstudie". A case study number is matched to the task whose name starts with it, such as F1; any other task can be chosen instead.</p>
             <h4>People not in the Feedbacksystem</h4>
             <p>Anyone who has never signed in to the Feedbacksystem can't be added yet. Ask them to sign in once, then import the CSV again.</p>
             <h4>Dashed names</h4>

@@ -21,8 +21,8 @@ export const groupWorkOverviewTour: TourDefinition = {
   steps: [
     { id: 'search', element: target('group-work-search'), title: 'Find a room', description: 'Search rooms, people or models of all imported courses.', side: 'bottom' },
     { id: 'info', element: target('group-work-info'), title: 'The rules in short', description: 'Groups and rooms, course names, importing again and people who are not in the Feedbacksystem yet.', side: 'bottom' },
-    { id: 'import', element: target('group-work-import-button'), title: 'Import a participant list', description: 'The CSV from Moodle gives each group a room of the same name, with a model for each of its tasks.', side: 'left' },
-    { id: 'rooms', element: target('group-work-rooms'), title: 'The imported rooms', description: 'One table per course with its rooms, tasks and members. Dashed names have not opened the Modeling Copilot yet.', side: 'top' }
+    { id: 'import', element: target('group-work-import-button'), title: 'Import a participant list', description: 'The CSV from Moodle gives each group a room of the same name, with a model for each of its case studies, if the CSV has them.', side: 'left' },
+    { id: 'rooms', element: target('group-work-rooms'), title: 'The imported rooms', description: 'One table per course with its rooms, tasks and members. Tick groups and click <b>Add task</b> to give them another task. Dashed names have not opened the Modeling Copilot yet.', side: 'top' }
   ]
 }
 
@@ -37,9 +37,9 @@ export const groupWorkImportTour: TourDefinition = {
   keepPendingOnLeave: true,
   steps: [
     { id: 'course', element: target('group-work-course'), title: 'The course', description: 'Enter the course, such as "DBS WS 26", or click one used before. The same course and group name always mean the same room.', side: 'bottom' },
-    { id: 'file', element: target('group-work-file'), title: 'The participant list', description: 'Drop the CSV exported from Moodle here, with the columns "Anmeldename" (or "E-Mail-Adresse"), "Gruppen" and "Fallstudie".', side: 'bottom' },
+    { id: 'file', element: target('group-work-file'), title: 'The participant list', description: 'Drop the CSV exported from Moodle here, with the columns "Anmeldename" (or "E-Mail-Adresse") and "Gruppen". "Fallstudie" is optional.', side: 'bottom' },
     { id: 'example', element: target('group-work-example'), title: 'What the file looks like', description: '<b>CSV format</b> explains the columns and rules and shows an example file.', side: 'bottom' },
-    { id: 'after', title: 'After loading the file', description: 'You match each case study to a task and its release, check the groups and click <b>Apply</b>. Importing again only adds what is missing and never removes anyone.' }
+    { id: 'after', title: 'After loading the file', description: 'You match each case study, if there are any, to a task and its release, check the groups and click <b>Apply</b>. Importing again only adds what is missing and never removes anyone.' }
   ]
 }
 
