@@ -154,4 +154,9 @@ MIGRATIONS = (
         "modeling_api.db.migrations.versions.v27_task_collections.migration",
         ("26_epk_treasure_hunt",),
     ),
+    Migration(
+        "28_lecture_scenarios",
+        "modeling_api.db.migrations.versions.v28_lecture_scenarios.migration",
+        ("27_task_collections",),
+    ),
 )
