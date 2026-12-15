@@ -1,3 +1,4 @@
+import { shallowRef } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { useBearerToken } from '@/composables/useBearerToken'
 import authService from '@/services/auth/auth.service'
@@ -6,8 +7,16 @@ import { useUserStore } from '@/stores/userStore'
 import learningPaths from '@/services/learningPaths'
 import { isFeedbacksystemCallback, completeFeedbacksystemSignIn, renewFeedbacksystemToken } from '@/services/auth/fbsOidc'
 
+export const modelsScroll = shallowRef<{ left: number; top: number } | null>(null)
+
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
+  scrollBehavior(to, from, savedPosition) {
+    // The models overview restores scrolling after its server-side list has rendered.
+    modelsScroll.value = to.name === 'Models' ? savedPosition : null
+    if (to.name === 'Models') return from.name !== 'Models' && !savedPosition ? { top: 0 } : false
+    return savedPosition ?? false
+  },
   routes: [
     {
       path: '/submissions/:assignmentId?',

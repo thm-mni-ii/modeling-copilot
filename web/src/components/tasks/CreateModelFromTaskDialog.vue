@@ -1,5 +1,5 @@
 <template>
-  <v-dialog :model-value="modelValue" max-width="1440" :persistent="creating" @update:model-value="emit('update:modelValue', $event)">
+  <v-dialog :model-value="modelValue" max-width="1440" :persistent="creating" :close-on-back="creating" @update:model-value="emit('update:modelValue', $event)">
     <v-card class="from-task">
       <v-card-title class="d-flex align-center">New model from a task<v-spacer /><v-btn v-if="isAdmin" variant="tonal" size="small" class="mr-2" :prepend-icon="userPreview ? 'mdi-shield-account-outline' : 'mdi-account-eye-outline'" :aria-pressed="userPreview" :disabled="creating" @click="toggleUserPreview">{{ userPreview ? 'Back to admin view' : 'Preview user view' }}</v-btn><v-btn icon="mdi-close" variant="text" aria-label="Close" :disabled="creating" @click="emit('update:modelValue', false)" /></v-card-title>
       <v-alert v-if="collectionsFailed" type="warning" variant="tonal" density="compact" class="mx-4 mb-2 flex-grow-0" role="alert">
@@ -60,7 +60,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import TaskRichEditor from './TaskRichEditor.vue'
 import TaskScopeList, { tasksInScope } from './TaskScopeList.vue'
 import { useTaskCollections } from '@/composables/useTaskCollections'
@@ -76,6 +76,7 @@ const props = defineProps<{ modelValue: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 
 const router = useRouter()
+const route = useRoute()
 const workspace = useModelWorkspaceStore()
 const userStore = useUserStore()
 const { collections, favorites, loadError: collectionsFailed, load: loadCollections } = useTaskCollections()
@@ -147,11 +148,11 @@ const loadPreview = async () => {
     if (request === previewRequest) previewLoading.value = false
   }
 }
-const selectTask = async (task: Task) => {
+const selectTask = async (task: Task, restoredRelease?: string) => {
   if (task.id === selectedTask.value?.id) return
   modelName.value = `${task.name} – Solution`
   selectedTask.value = task
-  releaseId.value = task.latestReleaseId
+  releaseId.value = restoredRelease ?? task.latestReleaseId
   releases.value = []
   void loadPreview()
   try {
@@ -169,8 +170,15 @@ const create = async () => {
   try {
     await workspace.startNew(modelName.value.trim(), release.workspaceLanguages, { taskId: task.id, versionId: release.id })
     await workspace.save()
-    emit('update:modelValue', false)
-    await router.push(`/modeling/${workspace.model!.id}`)
+    const modelId = workspace.model!.id
+    await router.replace({ query: {
+      ...route.query,
+      taskSearch: query.value || undefined,
+      taskScope: scope.value === 'all' ? undefined : scope.value,
+      task: task.id,
+      taskRelease: release.id
+    } })
+    await router.push({ name: 'Modeling', params: { modelId } })
   } catch {
     notifyError('The task model could not be created.')
   } finally {
@@ -182,15 +190,19 @@ watch(
   async (open) => {
     if (!open) return
     previewRequest += 1
-    scope.value = 'all'
+    scope.value = typeof route.query.taskScope === 'string' ? route.query.taskScope : 'all'
     userPreview.value = false
-    query.value = ''
+    query.value = typeof route.query.taskSearch === 'string' ? route.query.taskSearch : ''
     selectedTask.value = null
     version.value = null
-    void loadTasks()
-    await userStore.ensureGlobalRole()
-    await loadCollections()
-  }
+    const taskId = route.query.task
+    const releaseId = typeof route.query.taskRelease === 'string' ? route.query.taskRelease : undefined
+    await Promise.all([loadTasks(), userStore.ensureGlobalRole().then(loadCollections)])
+    if (!props.modelValue || route.query.task !== taskId || selectedTask.value) return
+    const task = tasks.value.find((task) => task.id === taskId)
+    if (task) await selectTask(task, releaseId)
+  },
+  { immediate: true }
 )
 </script>
 

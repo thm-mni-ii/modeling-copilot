@@ -3,8 +3,18 @@
     <div class="modeling-header__main">
       <ModelingToolbarGroup title="Model" class="modeling-header__identity">
         <div class="modeling-header__identity-actions">
+          <slot v-if="backPlacement === 'title'" name="model-back" />
           <span class="modeling-header__name" :title="modelName">{{ modelName }}</span>
           <v-btn icon="mdi-pencil-outline" size="x-small" variant="text" color="dark-gray" aria-label="Change model name" @click="openRename" />
+          <v-menu v-if="$slots['model-back']" location="bottom end">
+            <template #activator="{ props }">
+              <v-btn v-bind="props" icon="mdi-dock-window" size="x-small" variant="text" color="dark-gray" aria-label="Back button position" title="Back button position" />
+            </template>
+            <v-list density="compact" aria-label="Back button position">
+              <v-list-item title="Next to model name" role="menuitemradio" :aria-checked="backPlacement === 'title'" :active="backPlacement === 'title'" :append-icon="backPlacement === 'title' ? 'mdi-check' : undefined" @click="backPlacement = 'title'" />
+              <v-list-item title="Right end of toolbar" role="menuitemradio" :aria-checked="backPlacement === 'right'" :active="backPlacement === 'right'" :append-icon="backPlacement === 'right' ? 'mdi-check' : undefined" @click="backPlacement = 'right'" />
+            </v-list>
+          </v-menu>
         </div>
       </ModelingToolbarGroup>
 
@@ -36,6 +46,7 @@
     <div class="modeling-header__right">
       <slot name="autonomy" />
       <slot name="sidebar-toggle" />
+      <slot v-if="backPlacement === 'right'" name="model-back" />
     </div>
 
     <v-dialog v-model="renameDialog" max-width="460">
@@ -54,6 +65,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useLocalStorage } from '@vueuse/core'
 import { useGraphContext } from '@/composables/useGraphContext'
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
 import { exportModelAsXml } from '@/utils/modelPersistence'
@@ -63,6 +75,7 @@ import { notifyError } from '@/composables/useNotifications'
 import { useTaskHistory } from '@/collab/worksheet/useTaskHistory'
 
 const workspace = useModelWorkspaceStore()
+const backPlacement = useLocalStorage<'title' | 'right'>('modeling-back-button-position', 'title')
 // Im Raum ist eine Aufgabenänderung ungespeichert, ohne Patch; die Uhr soll dann wie der Slider orange sein.
 const task = useTaskHistory()
 const { graph } = useGraphContext()
