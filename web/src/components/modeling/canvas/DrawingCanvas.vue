@@ -2,6 +2,9 @@
   <v-card class="px-2 py-1" height="100%" width="100%">
     <v-card-text class="pa-1 canvas-content">
       <ModelingHeader v-if="props.showToolbar && props.modelManagement" class="mb-1" :inert="props.helpSelectionMode || undefined">
+        <template v-if="$slots['model-back']" #model-back>
+          <slot name="model-back" />
+        </template>
         <template #controls>
           <CanvasToolbar
             ref="canvasToolbar"

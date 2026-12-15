@@ -15,9 +15,9 @@
       <TourBeacon v-for="id in viewTab === 'groups' ? [groupModelsTour.id] : []" :key="id" :tour-id="id" class="mr-2" />
       <TourList v-if="viewTab === 'groups'" :tour-ids="[groupModelsTour.id]" locale="en" title="Group tours" subtitle="Click a tour to start it." label="Open the group tours" :show-badge="false" />
     </div>
-    <GroupModels v-if="viewTab === 'groups'" />
-    <v-text-field v-show="viewTab !== 'groups'" v-model="query" label="Search models" density="compact" prepend-inner-icon="mdi-magnify" clearable class="mb-3" @update:model-value="searchModels" />
-    <v-data-table-server v-show="viewTab !== 'groups'" v-model:items-per-page="itemsPerPage" v-model:expanded="expanded" :headers="headers" :items="models" :items-length="total" :loading="loading" item-value="id" show-expand hover @click:row="toggleExpanded" @update:options="loadModels" @update:expanded="setExpanded">
+    <GroupModels v-if="viewTab === 'groups'" @loaded="groupsReady = true" />
+    <v-text-field v-show="viewTab !== 'groups'" :model-value="query" label="Search models" density="compact" prepend-inner-icon="mdi-magnify" clearable class="mb-3" @update:model-value="searchModels" />
+    <v-data-table-server v-if="viewTab !== 'groups'" v-model:page="page" v-model:items-per-page="itemsPerPage" v-model:sort-by="sortBy" :expanded="expanded" :headers="headers" :items="models" :items-length="tableTotal" :loading="loading" item-value="id" show-expand hover must-sort @click:row="toggleExpanded" @update:options="updateTableOptions" @update:expanded="setExpanded">
       <template #[`item.updatedAt`]="{ item }">{{ formattedDate(asModel(item).updatedAt) }}</template>
       <template #[`item.taskVersion`]="{ item }">{{ taskName(asModel(item)) }}</template>
       <template #[`item.actions`]="{ item }"
@@ -26,8 +26,8 @@
       <template #expanded-row="{ columns, item }"
         ><tr>
           <td :colspan="columns.length" class="pa-4">
-            <v-tabs v-model="expandedTabs[asModel(item).id]" density="compact"><v-tab value="versions">Releases</v-tab><v-tab value="saves">All Saves</v-tab></v-tabs
-            ><v-window v-model="expandedTabs[asModel(item).id]" class="pt-2"
+            <v-tabs v-model="expandedTab" density="compact"><v-tab value="versions">Releases</v-tab><v-tab value="saves">All Saves</v-tab></v-tabs
+            ><v-window v-model="expandedTab" class="pt-2"
               ><v-window-item value="versions"><ModelSnapshotList :entries="releaseVersions(asModel(item).id)" empty-text="No releases yet." @preview="openPreview(asModel(item), $event)" @branch="branch(asModel(item), $event)" /></v-window-item
               ><v-window-item value="saves"><ModelSnapshotList :entries="versions[asModel(item).id] ?? []" @preview="openPreview(asModel(item), $event)" @branch="branch(asModel(item), $event)" /></v-window-item
             ></v-window>
@@ -56,8 +56,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
+import { modelsScroll } from '@/router'
 import ModelSnapshotPreview from '@/components/modeling/versions/ModelSnapshotPreview.vue'
 import ModelSnapshotList from '@/components/modeling/versions/ModelSnapshotList.vue'
 import TaskEditEditor from '@/components/tasks/TaskEditEditor.vue'
@@ -67,7 +68,7 @@ import modelService from '@/services/model/model.service'
 import taskService from '@/services/task/task.service'
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
 import type { JsonObject } from '@/services/api/types/common'
-import type { Model, ModelSortField, ModelVersionInfo, SortOrder, TaskEditDocument } from '@/services/api/types/model'
+import type { Model, ModelVersionInfo, SortOrder, TaskEditDocument } from '@/services/api/types/model'
 import { notifyError } from '@/composables/useNotifications'
 import TourBeacon from '@/components/tours/TourBeacon.vue'
 import TourList from '@/components/tours/TourList.vue'
@@ -76,26 +77,61 @@ import { groupModelsTour } from '@/tours/groups'
 interface ModelTableOptions {
   page: number
   itemsPerPage: number
-  sortBy: Array<{ key: ModelSortField; order: SortOrder }>
+  sortBy: Array<{ key: string; order?: boolean | SortOrder }>
 }
 
 const router = useRouter()
+const route = useRoute()
 const workspace = useModelWorkspaceStore()
+const tabs = ['free', 'tasks', 'groups', 'archive'] as const
+const routeTab = computed(() => tabs.find((tab) => tab === route.query.tab) ?? 'free')
+const routeSearch = computed(() => typeof route.query.q === 'string' ? route.query.q : '')
+const routePage = computed(() => {
+  const page = Number(route.query.page)
+  return routeSize.value !== -1 && Number.isSafeInteger(page) && page > 0 && page <= Math.floor(Number.MAX_SAFE_INTEGER / 100) ? page : 1
+})
+const routeSize = computed(() => [10, 25, 50, 100, -1].find((size) => String(size) === route.query.size) ?? 10)
+const routeSort = computed(() => route.query.sort === 'name' ? 'name' : 'updatedAt')
+const routeOrder = computed(() => route.query.order === 'asc' ? 'asc' : 'desc')
+const updateOverview = (query: LocationQueryRaw, replace = false) => router.push({
+  name: 'Models',
+  query: { ...route.query, ...query },
+  replace
+})
+const resetRow = { row: undefined, saves: undefined }
+const viewTab = computed({
+  get: () => routeTab.value,
+  set: (tab: typeof tabs[number]) => {
+    clearTimeout(searchTimer)
+    void updateOverview({ tab: tab === 'free' ? undefined : tab, q: query.value || undefined, page: undefined, ...resetRow })
+  }
+})
 const models = ref<Model[]>([])
 const versions = ref<Record<string, ModelVersionInfo[]>>({})
-const expandedTabs = ref<Record<string, 'versions' | 'saves'>>({})
-const expanded = ref<string[]>([])
+const expanded = computed(() => typeof route.query.row === 'string' ? [route.query.row] : [])
+const expandedTab = computed({
+  get: (): string => route.query.saves === '1' ? 'saves' : 'versions',
+  set: (tab: string) => { void updateOverview({ saves: tab === 'saves' ? '1' : undefined }) }
+})
 const total = ref(0)
-const itemsPerPage = ref(10)
-const page = ref(1)
-const sortBy = ref<ModelTableOptions['sortBy']>([{ key: 'updatedAt', order: 'desc' }])
-const query = ref('')
-const viewTab = ref<'free' | 'tasks' | 'groups' | 'archive'>('free')
+const itemsPerPage = ref(routeSize.value)
+const page = ref(routePage.value)
+const sortBy = ref<ModelTableOptions['sortBy']>([{ key: routeSort.value, order: routeOrder.value }])
+const query = ref(routeSearch.value)
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+const commitSearch = () => {
+  clearTimeout(searchTimer)
+  if (query.value !== routeSearch.value) return updateOverview({ q: query.value || undefined, page: undefined, ...resetRow })
+}
 const creating = ref(false)
 const renameDialog = ref(false)
 const selectedModel = ref<Model | null>(null)
 const editedName = ref('')
 const loading = ref(false)
+const groupsReady = ref(false)
+const versionsLoading = ref(false)
+// Keep Vuetify from resetting a restored page before the server confirms the total.
+const tableTotal = computed(() => Math.max(total.value, page.value === 1 ? 0 : (page.value - 1) * itemsPerPage.value + 1))
 const previewDialog = ref(false)
 const previewData = ref<JsonObject | null>(null)
 const previewEntries = ref<ModelVersionInfo[]>([])
@@ -103,7 +139,19 @@ const previewModel = ref<Model | null>(null)
 const previewIndex = ref(0)
 const previewTaskEdit = ref<TaskEditDocument | null>(null)
 const previewTaskHtml = ref('')
-const taskDialog = ref(false)
+const taskDialog = computed({
+  get: () => route.query.picker === '1',
+  set: async (open: boolean) => {
+    if (open) {
+      if (await commitSearch()) return
+      await updateOverview({ picker: '1' })
+      return
+    }
+    const destination = { name: 'Models', query: { ...route.query, picker: undefined, taskSearch: undefined, taskScope: undefined, task: undefined, taskRelease: undefined } }
+    if (router.options.history.state.back === router.resolve(destination).fullPath) router.back()
+    else void router.replace(destination)
+  }
+})
 const taskNames = ref<Record<string, string>>({})
 const headers = [
   { title: 'Model', key: 'name', sortable: true },
@@ -117,17 +165,19 @@ const previewTitle = computed(() => previewModel.value?.name ?? '')
 const releaseVersions = (modelId: string) => (versions.value[modelId] ?? []).filter((entry) => entry.kind === 'release')
 const taskName = (model: Model) => (model.taskVersion ? taskNames.value[model.taskVersion.taskId] ?? 'Task' : '—')
 
-const loadModels = async (options?: ModelTableOptions) => {
-  if (options) {
-    page.value = options.page
-    itemsPerPage.value = options.itemsPerPage
-    sortBy.value = options.sortBy.length ? options.sortBy : [{ key: 'updatedAt', order: 'desc' }]
-  }
-  const limit = itemsPerPage.value === -1 ? 100 : itemsPerPage.value
+let modelsRequest = 0
+const loadModels = async () => {
+  const request = ++modelsRequest
+  const limit = routeSize.value === -1 ? 100 : routeSize.value
   loading.value = true
   try {
-    const sort = sortBy.value[0]
-    const result = await modelService.list((page.value - 1) * limit, limit, { q: query.value || undefined, archived: viewTab.value === 'archive', linked: false, ...(viewTab.value === 'archive' ? {} : { taskBound: viewTab.value === 'tasks' }), sort: sort.key, order: sort.order })
+    const result = await modelService.list((routePage.value - 1) * limit, limit, { q: routeSearch.value || undefined, archived: viewTab.value === 'archive', linked: false, ...(viewTab.value === 'archive' ? {} : { taskBound: viewTab.value === 'tasks' }), sort: routeSort.value, order: routeOrder.value })
+    if (request !== modelsRequest) return
+    const lastPage = routeSize.value === -1 ? 1 : Math.max(1, Math.ceil(result.data.total / limit))
+    if (routePage.value > lastPage) {
+      await updateOverview({ page: lastPage === 1 ? undefined : String(lastPage), ...resetRow }, true)
+      return
+    }
     models.value = result.data.items
     total.value = result.data.total
     await Promise.all(
@@ -138,21 +188,21 @@ const loadModels = async (options?: ModelTableOptions) => {
       })
     )
   } catch {
-    notifyError('Models could not be loaded.')
+    if (request === modelsRequest) notifyError('Models could not be loaded.')
   } finally {
-    loading.value = false
+    if (request === modelsRequest) loading.value = false
   }
 }
-let searchTimer: ReturnType<typeof setTimeout> | undefined
-const searchModels = () => {
-  if (searchTimer) clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => void loadModels({ page: 1, itemsPerPage: itemsPerPage.value, sortBy: sortBy.value }), 250)
+const searchModels = (value: string | null) => {
+  query.value = value ?? ''
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(commitSearch, 250)
 }
-const loadVersions = async (modelId: string) => {
-  const model = models.value.find((item) => item.id === modelId)
-  if (versions.value[modelId] || !model) return
-  versions.value[modelId] = (await modelService.listVersions(model, 0, 100)).data.items
-  expandedTabs.value[modelId] = 'versions'
+const updateTableOptions = ({ page, itemsPerPage, sortBy }: ModelTableOptions) => {
+  const sort = sortBy[0]?.key === 'name' ? 'name' : 'updatedAt'
+  const order = sortBy[0]?.order === 'asc' ? 'asc' : 'desc'
+  if (page === routePage.value && itemsPerPage === routeSize.value && sort === routeSort.value && order === routeOrder.value) return
+  void updateOverview({ page: page === 1 ? undefined : String(page), size: itemsPerPage === 10 ? undefined : String(itemsPerPage), sort: sort === 'updatedAt' ? undefined : sort, order: order === 'desc' ? undefined : order, ...resetRow })
 }
 const expandedId = (entry: unknown) => {
   if (typeof entry === 'string') return entry
@@ -161,8 +211,7 @@ const expandedId = (entry: unknown) => {
 }
 const setExpanded = (entries: unknown[]) => {
   const id = expandedId(entries[entries.length - 1])
-  expanded.value = id ? [id] : []
-  if (id) void loadVersions(id)
+  void updateOverview({ row: id, saves: undefined })
 }
 const toggleExpanded = (_event: MouseEvent, { item }: { item: Model }) => {
   const id = item.id
@@ -173,18 +222,21 @@ const createModel = async () => {
   try {
     await workspace.startNew('Untitled model', [])
     await workspace.save()
-    await router.push(`/modeling/${workspace.model!.id}`)
+    await openModel(workspace.model!.id)
   } catch {
     notifyError('The initial model save could not be created.')
   } finally {
     creating.value = false
   }
 }
-const openModel = (id: string) => router.push(`/modeling/${id}`)
+const openModel = async (id: string) => {
+  if (await commitSearch()) return
+  await router.push({ name: 'Modeling', params: { modelId: id } })
+}
 const setArchived = async (item: Model, archived: boolean) => {
   try {
     await modelService.update(item.id, { archived })
-    expanded.value = []
+    if (expanded.value.length) await updateOverview(resetRow, true)
     await loadModels()
   } catch {
     notifyError(archived ? 'The model could not be archived.' : 'The model could not be restored.')
@@ -228,17 +280,51 @@ const branch = async (model: Model, entry: ModelVersionInfo) => {
   try {
     await workspace.branchVersion(model, entry.id, `${model.name} – ${snapshotLabel(entry)}`)
     await workspace.save()
-    await router.push(`/modeling/${workspace.model!.id}`)
+    await openModel(workspace.model!.id)
   } catch {
     notifyError('The save could not be continued as a new model.')
   }
 }
 const snapshotLabel = (entry: ModelVersionInfo) => (entry.kind === 'release' && entry.releaseName ? `${entry.releaseName} · v${entry.versionNumber}` : `v${entry.versionNumber}`)
-// Die Gruppenmodelle kommen aus collab-kit, nicht aus den eigenen Modellen.
-watch(viewTab, (tab) => {
-  if (tab !== 'groups') void loadModels({ page: 1, itemsPerPage: itemsPerPage.value, sortBy: sortBy.value })
-})
-onMounted(() => {
-  void loadModels()
+watch([routeTab, routeSearch, routePage, routeSize, routeSort, routeOrder], ([tab, search, currentPage, size, sort, order]) => {
+  if (route.name !== 'Models') return
+  clearTimeout(searchTimer)
+  query.value = search
+  page.value = currentPage
+  itemsPerPage.value = size
+  sortBy.value = [{ key: sort, order }]
+  if (tab === 'groups') {
+    modelsRequest += 1
+    loading.value = false
+  } else {
+    groupsReady.value = false
+    void loadModels()
+  }
+}, { immediate: true })
+
+watch(() => models.value.find((model) => model.id === expanded.value[0]), async (model, _previous, onCleanup) => {
+  versionsLoading.value = Boolean(model && !versions.value[model.id])
+  if (!model || !versionsLoading.value) return
+  let active = true
+  onCleanup(() => { active = false })
+  try {
+    versions.value[model.id] = (await modelService.listVersions(model, 0, 100)).data.items
+  } catch {
+    if (active) notifyError('The model versions could not be loaded.')
+  } finally {
+    if (active) versionsLoading.value = false
+  }
+}, { immediate: true })
+
+watch([modelsScroll, loading, versionsLoading, groupsReady], ([position]) => {
+  if (!position || route.name !== 'Models') return
+  if (viewTab.value === 'groups' ? !groupsReady.value : loading.value || versionsLoading.value) return
+  window.scrollTo(position)
+  modelsScroll.value = null
+}, { flush: 'post', immediate: true })
+
+onUnmounted(() => {
+  clearTimeout(searchTimer)
+  modelsRequest += 1
 })
 </script>

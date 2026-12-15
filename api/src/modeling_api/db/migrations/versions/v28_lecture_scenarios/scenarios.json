@@ -1,0 +1,52 @@
+{
+  "tasks": [
+    {
+      "id": "fdfad935-c49c-4a0d-bcee-af082855599e",
+      "releaseId": "3f5196fc-f9f6-43a1-af6e-b7adb5a47116",
+      "name": "Bibliothek",
+      "contentHtml": "<h2>Bibliothek</h2><p>In einer Bibliothek einer Hochschule gibt es eine Vielzahl von Büchern, die inventarisiert sind. Studenten und andere Mitglieder der Hochschule können sich registrieren lassen und anschließend Bücher für eine gewisse Zeit ausleihen.</p>"
+    },
+    {
+      "id": "59bb6661-a88c-4bee-a5dd-61d7e768c8b2",
+      "releaseId": "d7bdf065-e8fd-4c23-9076-8be6977ecf0b",
+      "name": "Flugreservierungssystem",
+      "contentHtml": "<h2>Flugreservierungssystem</h2><p>Ein Reservierungssystem für Flugreisen, wie es in Reisebüros heute üblich ist, kann Auskunft geben über Flugverbindungen, Preise in unterschiedlichen Kategorien und die Verfügbarkeit von Plätzen. Man kann über ein solches System ferner Buchungen sowie Stornierungen vornehmen, Flugmeilen gutschreiben lassen sowie Platzreservierungen durchführen.</p>"
+    },
+    {
+      "id": "3b9f235a-2727-4ed8-9781-847f10b362b3",
+      "releaseId": "c8cef7e6-bef7-47fe-afde-e6770946efad",
+      "name": "Medienhändler",
+      "contentHtml": "<h2>Medienhändler</h2><p>Ein Medienhandel für Bücher, Filme und Musik nimmt von Kunden (privat oder gewerblich) Bestellungen entgegen und wickelt diese Aufträge ab, indem die Bestellungen aus dem Lager versandt werden und den Kunden dafür eine Rechnung gestellt wird.</p>"
+    },
+    {
+      "id": "4b5fe600-e318-4270-ae27-93b1af2b38ef",
+      "releaseId": "11532d23-918b-4de7-b007-c05294fadf67",
+      "name": "THMCard",
+      "contentHtml": "<h2>THMCard</h2><p>Da die THMCard als Zugangsberechtigung zu verschiedenen Räumen der Hochschule gelten soll, müssen die folgenden, die Organisationsstruktur der Hochschule betreffenden Informationen abgebildet werden. Die Abteilungen (Dezernate, Fakultäten, Institute etc.) der Hochschule sind hierarchisch organisiert. Jede Abteilung verfügt über bestimmte Planstellen, die von den Mitarbeitern besetzt werden. Einzelne Mitarbeiter können mehrere Planstellen besetzen, wie z.B. Sekretärinnen, die für unterschiedliche Abteilungen tätig sind. Eine Planstelle kann auch auf verschiedene Mitarbeiter aufgeteilt werden. Die Zugangsberechtigungen, die ein Mitarbeiter nun zu verschiedenen Räumen erhält, hängt von den Arbeitsplätzen ab, an denen ein Mitarbeiter arbeitet.</p>"
+    },
+    {
+      "id": "d7a9cc76-6de1-48c2-b6bf-bd7c11211731",
+      "releaseId": "45c90857-53da-40c4-afdb-5b8654f85c52",
+      "name": "Bank",
+      "contentHtml": "<h2>Bank</h2><p>Eine Bank verfügt über mehrere Filialen in unterschiedlichen Städten. Die Bankfilialen führen Konten unterschiedlichen Typs (Giro, Festgeld, Spar) für Bankkunden. Jedem Kunden ist dabei für ein Konto ein fester Mitarbeiter zugeordnet, der sich am besten mit dem entsprechenden Kontotyp auskennt. An die Kunden werden zudem Darlehen unterschiedlichen Typs vergeben, welche durch eine bankweit eindeutige Darlehensnummer identifiziert werden. Es gibt verschiedene Typen von Darlehen.</p><p><br></p><p><strong>Zusatz:</strong> Für ein Konto können außer dem Inhaber noch mehrere Kunden eingetragen werden, die über das Konto verfügen dürfen.</p><p>Wie ändert sich das Modell?</p>"
+    },
+    {
+      "id": "ea5f3df7-c851-4281-b963-e33c84697287",
+      "releaseId": "db43af3b-8c9f-426c-abb4-5ef4be9f8805",
+      "name": "Online Shop",
+      "contentHtml": "<h2>Online Shop</h2><p>Ein Kunde gibt im Online-Shop eine Bestellung über mehrere Artikel auf. Die vorhandenen Artikel werden im Lager zu einer Lieferung zusammengestellt und an den Kunden geschickt. Fehlende Artikel werden, soweit noch im Sortiment, nachgeliefert. 14 Tage nach Erhalt der letzten Artikel werden dem Kunden die Artikel in Rechnung gestellt.</p>"
+    },
+    {
+      "id": "032e66ba-15a8-400d-a3f5-e1e3bbc2a96c",
+      "releaseId": "3c4f0ac2-17b6-4574-94ec-1850b73eb3dd",
+      "name": "Produktherstellung",
+      "contentHtml": "<h2>Produktherstellung</h2><p>Die Einkaufsabteilung eines Unternehmens benötigt zur Unterstützung eine Datenbank. Alle selbst hergestellten Produkte setzen sich aus eingekauften Materialien zusammen. Es soll daher festgehalten werden, welches Produkt aus welchen Materialien besteht und in welcher Menge diese jeweils in das Produkt eingehen. Außerdem soll jedes Material einer Materialgruppe sowie einer bestimmten Klasse (entweder A, B oder C) zugeordnet werden können. Die Lieferanten der Materialien schicken monatlich eine Preisliste, in der verzeichnet ist, welche der vom Unternehmen benötigten Materialien von ihnen zu welchem Preis geliefert werden können. Auch die Daten der jeweils aktuellen Preislisten sollen in der Datenbank erfasst werden.</p>"
+    },
+    {
+      "id": "b087aa41-0462-4f7c-953d-7263705d44b9",
+      "releaseId": "5d362f7b-9936-44b3-9e20-a9d19634eadc",
+      "name": "Projektmanagement",
+      "contentHtml": "<h2>Projektmanagement</h2><p>Es sollen Projekte der unterschiedlichsten Art verwaltet werden. Diese Projekte können eigenständig sein, sie können sich jedoch auf bereits bestehende Projekte beziehen. Bei Anlage von Projekten werden potentiell mehrere Mitarbeiter zugeteilt. Ein wichtiger Punkt besteht in der Verwaltung der Weisungsbefugnis bzgl. eines Projektes: Für die an einem Projekt arbeitenden Mitarbeiter wird eine Weisungshierarchie neu festgelegt, d.h. ein Mitarbeiter A, der in Projekt 1 der Vorgesetzte von Mitarbeiter B ist, kann bzgl. Projekt 2 der Untergebene von Mitarbeiter B sein. Dabei wird für das Projekt eine komplette Hierarchie vom Projektleiter bis zum Kaffeekocher festgelegt.</p>"
+    }
+  ]
+}
