@@ -52,6 +52,9 @@
       @update-task-edit-document="workspace.updateTaskEditDocument"
       @focus-task-edit="focusTaskEdit"
     >
+      <template v-if="!evaluationLab && !stepRun" #model-back>
+        <v-btn icon="mdi-arrow-left" size="x-small" variant="text" color="dark-gray" aria-label="Go back" title="Go back" @click="goBack" />
+      </template>
       <template v-if="stepRun" #sidebar-top>
         <LearningJourneyDock v-show="!currentHelp" v-model:completion-dialog="completionDialog" :coins="stepRun.coins ?? 0" :completed="Boolean(stepRun.completedAt)" :complete-disabled="loading || Boolean(activeSurvey) || stepRun.removed || stepRun.guide?.completed === false" :busy="pathBusy || helpBusy" :evaluation-required="stepRun.minimumScorePercent != null" :feature-tour-enabled="helpEnabled" :feedback-available="Boolean(workspace.taskVersion?.evaluationAvailable)" :help-request="currentHelp" :help-question="currentHelpQuestion" :help-answer="currentHelpAnswer" :help-usage="stepRun.helpUsage" @leave="returnToPath(false)" @complete="returnToPath(true)">
           <template #pulse
@@ -179,6 +182,10 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ 'learning-path-model': [modelId: string | null] }>()
 const router = useRouter()
 const route = useRoute()
+const goBack = () => {
+  if (typeof router.options.history.state.back === 'string') router.back()
+  else void router.replace({ name: 'Models' })
+}
 const workspace = useModelWorkspaceStore()
 const activityReady = ref(false)
 useModelActivity(activityReady)

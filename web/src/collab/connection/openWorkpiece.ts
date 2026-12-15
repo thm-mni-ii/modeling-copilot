@@ -19,14 +19,14 @@ const findLinkedModel = async (workpieceId: string): Promise<Model | null> => {
 
 /**
  * Opens the own model of the workpiece, creating and linking it on first use. The editor only
- * loads a model when it mounts, and it writes its canvas into the workspace store meanwhile, so it
- * is left first; the new model is set up in between. Gives back the ID of the opened model: the store
+ * loads a model when it mounts, and it writes its canvas into the workspace store meanwhile, so
+ * editor and sharing flows keep their intermediate navigation. Gives back the ID of the opened model: the store
  * knows it only once the editor has loaded.
  */
 export const openWorkpiece = async (router: Router, room: Room, workpiece: Workpiece, host?: HostLink): Promise<string | null> => {
   const workspace = useModelWorkspaceStore()
   const existing = await findLinkedModel(workpiece._id)
-  await router.replace('/')
+  if (router.currentRoute.value.name !== 'Models') await router.replace('/')
   if (existing) {
     await router.push(`/modeling/${existing.id}`)
     return existing.id

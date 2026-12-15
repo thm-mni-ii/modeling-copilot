@@ -132,7 +132,7 @@ import GroupWorkAdd, { type AddTarget } from './GroupWorkAdd.vue'
 /** `imported`: only the rooms from a participant list, with import and members, as the "Group work" tab shows them. */
 const props = withDefaults(defineProps<{ imported?: boolean; search?: string }>(), { imported: false, search: '' })
 /** Reports that a course went to the archive or rooms got models, so <ck-management> reloads too. */
-const emit = defineEmits<{ archived: []; changed: [] }>()
+const emit = defineEmits<{ archived: []; changed: []; loaded: [] }>()
 
 /** The rooms ticked, by ID; what the dialog adds where, while it is open. */
 const chosen = ref<string[]>([])
@@ -215,6 +215,7 @@ const reload = async () => {
     notifyError(`The group models could not be loaded: ${collabErrorMessage(error)}`)
   } finally {
     loading.value = false
+    emit('loaded')
   }
 }
 
