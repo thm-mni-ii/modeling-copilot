@@ -8,7 +8,7 @@
       </div>
       <!-- Properties of the element, set as they are named there; a hyphen would name another one. -->
       <!-- eslint-disable-next-line vue/attribute-hyphenation -->
-      <ck-management v-if="ck" ref="management" lang="en" theme="light" class="collab-view" .ck="ck" .newWorkpiece="createWorkpiece" .archive="archiveOffered()" .archiveDelete="deleteOffered()" .tabs="[]" .extraTabs="extraTabs" @ck-open="open">
+      <ck-management v-if="ck" ref="management" lang="en" theme="light" class="collab-view" .ck="ck" .newWorkpiece="createWorkpiece" .archive="archiveOffered()" .archiveDelete="deleteOffered()" .tabs="[]" .info="false" .intro="''" .extraTabs="extraTabs" @ck-open="open">
         <!-- The "Group work" tab shows this slot; the content stays in the light DOM, so with Vuetify. -->
         <!-- The native slot of the web component, not the old slot of Vue 2. -->
         <!-- eslint-disable-next-line vue/no-deprecated-slot-attribute -->
