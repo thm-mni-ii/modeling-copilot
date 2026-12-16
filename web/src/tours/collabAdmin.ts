@@ -113,4 +113,4 @@ export const collabTabTours: Record<string, string[]> = {
 }
 
 /** Touren, deren Punkt an ihrem Ziel sitzt und nicht in der Zeile neben dem „i“. */
-export const beaconAtTarget = ['group-work-import']
+export const beaconAtTarget = ['group-work-overview', 'group-work-import', 'group-work-groups', 'group-work-archive']

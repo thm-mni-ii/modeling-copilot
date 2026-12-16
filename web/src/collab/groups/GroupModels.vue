@@ -14,6 +14,7 @@
             <v-chip size="x-small" label>{{ rooms.length }} {{ rooms.length === 1 ? 'group' : 'groups' }}</v-chip>
             <span class="course__date">last import {{ formattedDate(lastImport.get(key) ?? mark.importedAt) }}</span>
           </button>
+          <TourBeacon v-if="key === tourCourse" :tour-id="groupWorkGroupsTour.id" />
           <v-spacer />
           <v-btn v-if="mark.course" size="small" variant="outlined" prepend-icon="mdi-account-multiple-plus-outline" :data-tour="key === tourCourse ? 'group-work-add-group' : undefined" @click="newGroup = mark.course">Add group</v-btn>
           <v-btn v-if="archiveOffered() && mark.course" size="small" variant="text" prepend-icon="mdi-archive-arrow-down-outline" @click="askArchive(key, mark.course)">Archive course</v-btn>
@@ -134,7 +135,7 @@
   </v-dialog>
   <v-dialog :model-value="asked !== null" width="440" persistent>
     <v-card v-if="asked" :title="`Archive ${asked.course}?`">
-      <v-card-text class="pt-0">{{ asked.rooms }} {{ asked.rooms === 1 ? 'room with its group' : 'rooms with their groups' }} and {{ asked.models }} {{ asked.models === 1 ? 'model' : 'models' }} go to the archive, the tasks along with them. Nobody can open them meanwhile. You restore them one by one in the Archive.</v-card-text>
+      <v-card-text class="pt-0">{{ asked.rooms }} {{ asked.rooms === 1 ? 'room with its group' : 'rooms with their groups' }} and {{ asked.models }} {{ asked.models === 1 ? 'model' : 'models' }} go to the archive, the tasks along with them. Nobody can open them meanwhile. In the Archive you restore the whole course or single entries.</v-card-text>
       <v-card-actions>
         <v-spacer />
         <v-btn variant="text" :disabled="archiving" @click="asked = null">Cancel</v-btn>
@@ -152,7 +153,9 @@ import { apiErrorMessage, collabErrorMessage, loadCollabKit } from '@/collab/kit
 import { useCollabConnection } from '@/collab/connection/useCollabConnection'
 import { archiveOffered } from '@/collab/settings/collabSettings'
 import { loadGroupRooms, type GroupRoom, type GroupWorkMark } from '@/collab/groups/groupRooms'
+import TourBeacon from '@/components/tours/TourBeacon.vue'
 import { useTours } from '@/composables/useTours'
+import { groupWorkGroupsTour } from '@/tours/collabAdmin'
 import { groupModelsTour } from '@/tours/groups'
 import GroupWorkAdd, { type AddTarget } from './GroupWorkAdd.vue'
 import GroupWorkNewGroup from './GroupWorkNewGroup.vue'

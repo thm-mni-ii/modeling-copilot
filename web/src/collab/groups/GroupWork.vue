@@ -6,6 +6,7 @@
       <div class="shell__head">
         <v-icon icon="mdi-view-grid-outline" size="20" />
         <span class="shell__title">Group work</span>
+        <TourBeacon :tour-id="groupWorkOverviewTour.id" />
         <v-text-field v-model="search" data-tour="group-work-search" placeholder="Search rooms, people or models" prepend-inner-icon="mdi-magnify" density="compact" variant="outlined" hide-details clearable class="search" />
         <v-btn icon="mdi-information-outline" data-tour="group-work-info" size="small" :variant="info ? 'tonal' : 'text'" :color="info ? 'primary' : undefined" aria-label="About group work" :aria-expanded="info" @click="info = !info" />
         <v-spacer />
@@ -113,6 +114,7 @@ const created = () => {
   right: 6px;
 }
 .search {
+  min-width: 220px;
   max-width: 320px;
 }
 

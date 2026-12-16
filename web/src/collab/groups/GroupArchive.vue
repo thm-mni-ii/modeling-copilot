@@ -4,6 +4,7 @@
     <div class="shell__head">
       <v-icon icon="mdi-archive-outline" size="20" />
       <span class="shell__title">Archive</span>
+      <TourBeacon :tour-id="groupArchiveTour.id" />
       <v-spacer />
       <v-btn variant="outlined" prepend-icon="mdi-arrow-left" data-tour="group-archive-back" @click="emit('back')">Group work</v-btn>
     </div>
@@ -79,6 +80,7 @@ import httpClient from '@/services/api/httpClient'
 import { apiErrorMessage, collabErrorMessage, loadCollabKit } from '@/collab/kit/collabKit'
 import type { ArchiveEntry, ArchiveKind } from '@/collab/kit/collabKitV1'
 import { deleteOffered } from '@/collab/settings/collabSettings'
+import TourBeacon from '@/components/tours/TourBeacon.vue'
 import { useTours } from '@/composables/useTours'
 import { autoStartTour, useShownInCk } from '@/composables/useShareTours'
 import { groupArchiveTour } from '@/tours/collabAdmin'
