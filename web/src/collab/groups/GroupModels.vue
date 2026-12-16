@@ -334,7 +334,7 @@ const showTourCourse = () => {
   if (tourCourse.value !== undefined && !isOpen(tourCourse.value)) toggle(tourCourse.value)
 }
 
-defineExpose({ reload, courses, newCourse, showTourCourse })
+defineExpose({ reload, courses, newCourse, showTourCourse, tourCourse })
 
 // The tab reloads on every opening; who works on what holds for that moment.
 onMounted(reload)

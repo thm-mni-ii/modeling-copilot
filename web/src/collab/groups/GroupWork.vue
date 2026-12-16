@@ -92,7 +92,7 @@ const { register } = useTours()
 register({ ...groupWorkOverviewTour, available: visible })
 register({ ...groupWorkImportTour, available: visible, prepare: () => void (importing.value = true) })
 // Needs a course with a name in the overview, otherwise its targets are missing; a folded one is opened first.
-register({ ...groupWorkGroupsTour, available: () => (shown.value && !archive.value ? !!root.value?.querySelector('[data-tour="group-work-add-group"]') || 'Available once there is a course.' : visible()), prepare: () => overview.value?.showTourCourse() })
+register({ ...groupWorkGroupsTour, available: () => (shown.value && !archive.value ? !!overview.value?.tourCourse || 'Available once there is a course.' : visible()), prepare: () => overview.value?.showTourCourse() })
 
 const created = () => {
   void overview.value?.reload()
