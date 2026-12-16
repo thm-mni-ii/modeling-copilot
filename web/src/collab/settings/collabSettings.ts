@@ -102,7 +102,7 @@ export const COLLAB_LIMITS = {
     enabled: backendLimits.archive.enabled,
     // Whether an ended share archives its workpieces (model and task) instead of leaving them without a room; only with enabled.
     archiveOnShareClose: backendLimits.archive.archiveOnShareClose,
-    // Whether the Archive tab offers deleting for good; only with enabled. collab-kit also refuses it unless the server has ARCHIVE_DELETE=true.
+    // Whether the archive offers deleting for good; only with enabled. collab-kit also refuses it unless the server has ARCHIVE_DELETE=true.
     allowDelete: backendLimits.archive.allowDelete,
     // After this many days without activity the backend archives workpieces of ended shares that lie in no room; 0 means never, only with enabled.
     archiveUnusedAfterDays: backendLimits.archive.archiveUnusedAfterDays

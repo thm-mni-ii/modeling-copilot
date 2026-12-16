@@ -7,7 +7,7 @@
     <!-- One box per course, the one imported last on top and open; the others are folded to their head. -->
     <div class="course-list">
       <section v-for="{ key, mark, rooms } in byCourse" :key="key ?? ''" class="course">
-        <div class="course__head">
+        <div class="course__head" :data-tour="key === tourCourse ? 'group-work-course-box' : undefined">
           <button type="button" class="course__toggle" :aria-expanded="isOpen(key)" @click="toggle(key)">
             <v-icon :icon="isOpen(key) ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="20" />
             <span class="course__name">{{ mark.course || 'Without course' }}</span>
@@ -326,7 +326,12 @@ const remove = async () => {
   }
 }
 
-defineExpose({ reload, courses, newCourse })
+/** For the tour "Groups after the import": its targets lie in an open course. */
+const showTourCourse = () => {
+  if (tourCourse.value !== undefined && !isOpen(tourCourse.value)) toggle(tourCourse.value)
+}
+
+defineExpose({ reload, courses, newCourse, showTourCourse })
 
 // The tab reloads on every opening; who works on what holds for that moment.
 onMounted(reload)

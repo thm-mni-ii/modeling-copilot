@@ -1,22 +1,22 @@
 <template>
   <!-- Das Archiv als eigene Ansicht von Group work, im Stil der Collab settings: Rahmen mit Kopf, links die Auswahl, rechts die Karte. -->
-  <div class="shell">
+  <div ref="root" class="shell">
     <div class="shell__head">
       <v-icon icon="mdi-archive-outline" size="20" />
       <span class="shell__title">Archive</span>
       <v-spacer />
-      <v-btn variant="outlined" prepend-icon="mdi-arrow-left" @click="emit('back')">Group work</v-btn>
+      <v-btn variant="outlined" prepend-icon="mdi-arrow-left" data-tour="group-archive-back" @click="emit('back')">Group work</v-btn>
     </div>
     <v-progress-linear v-if="loading" indeterminate />
     <div v-else class="shell__main">
-      <nav class="side" aria-label="Archive">
+      <nav class="side" aria-label="Archive" data-tour="group-archive-list">
         <button v-for="each in kinds" :key="each.kind" type="button" class="item" :class="{ 'item--on': selected === each.kind }" :disabled="!kindEntries(each.kind).length" @click="selected = each.kind">
           <v-icon :icon="each.icon" size="18" />
           <span class="item__name">{{ each.label }}</span>
           <v-chip size="x-small" label>{{ kindEntries(each.kind).length }}</v-chip>
         </button>
         <template v-if="courses.length">
-          <div class="side__title">
+          <div class="side__title" data-tour="group-archive-courses">
             <v-icon icon="mdi-school-outline" size="18" />
             <span class="side__name">Courses</span>
             <v-chip size="x-small" label>{{ courses.length }}</v-chip>
@@ -30,14 +30,14 @@
           </button>
         </template>
       </nav>
-      <div class="detail">
+      <div class="detail" data-tour="group-archive-detail">
         <p v-if="!entries.length" class="text-medium-emphasis mb-0">The archive is empty.</p>
         <div v-else-if="shown" class="card">
           <div class="d-flex align-center flex-wrap ga-2 mb-2">
             <span class="title">{{ shown.title }}</span>
             <v-spacer />
             <v-text-field v-model="search" :placeholder="course ? 'Search this course' : `Search ${shown.title.toLowerCase()}`" prepend-inner-icon="mdi-magnify" density="compact" variant="outlined" hide-details clearable class="search" />
-            <v-btn v-if="course" color="primary" variant="flat" :loading="restoring" :disabled="busy !== null" @click="restoreCourse">Restore course</v-btn>
+            <v-btn v-if="course" color="primary" variant="flat" data-tour="group-archive-restore-course" :loading="restoring" :disabled="busy !== null" @click="restoreCourse">Restore course</v-btn>
           </div>
           <div class="callout">{{ shown.about }}</div>
           <p v-if="!rows.length" class="text-medium-emphasis mb-0">Nothing matches.</p>
@@ -79,6 +79,9 @@ import httpClient from '@/services/api/httpClient'
 import { apiErrorMessage, collabErrorMessage, loadCollabKit } from '@/collab/kit/collabKit'
 import type { ArchiveEntry, ArchiveKind } from '@/collab/kit/collabKitV1'
 import { deleteOffered } from '@/collab/settings/collabSettings'
+import { useTours } from '@/composables/useTours'
+import { autoStartTour, useShownInCk } from '@/composables/useShareTours'
+import { groupArchiveTour } from '@/tours/collabAdmin'
 
 /** `back`: zurück zur Kursliste; `changed`: etwas ist wieder da, die Übersicht und <ck-management> laden neu. */
 const emit = defineEmits<{ back: []; changed: [] }>()
@@ -170,6 +173,12 @@ const load = async () => {
   }
 }
 onMounted(load)
+
+// Die Tour der Ansicht startet beim ersten Öffnen von selbst, sobald die Einträge da sind.
+const root = ref<HTMLElement>()
+const onScreen = useShownInCk(root)
+useTours().register({ ...groupArchiveTour, available: () => (onScreen.value && !loading.value) || 'Open the archive first.' })
+autoStartTour(groupArchiveTour.id)
 
 /** Holt einen Eintrag unter seinen alten Schlüsseln zurück; die Übersicht zeigt ihn danach wieder. */
 const restore = async (entry: ArchiveEntry) => {

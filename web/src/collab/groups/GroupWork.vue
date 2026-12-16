@@ -9,8 +9,8 @@
         <v-text-field v-model="search" data-tour="group-work-search" placeholder="Search rooms, people or models" prepend-inner-icon="mdi-magnify" density="compact" variant="outlined" hide-details clearable class="search" />
         <v-btn icon="mdi-information-outline" data-tour="group-work-info" size="small" :variant="info ? 'tonal' : 'text'" :color="info ? 'primary' : undefined" aria-label="About group work" :aria-expanded="info" @click="info = !info" />
         <v-spacer />
-        <v-btn v-if="canArchive && archiveOffered()" variant="text" prepend-icon="mdi-archive-outline" @click="archive = true">Archive</v-btn>
-        <v-btn variant="outlined" prepend-icon="mdi-plus" @click="overview?.newCourse()">New course</v-btn>
+        <v-btn v-if="canArchive && archiveOffered()" variant="text" prepend-icon="mdi-archive-outline" data-tour="group-work-archive" @click="archive = true">Archive</v-btn>
+        <v-btn variant="outlined" prepend-icon="mdi-plus" data-tour="group-work-new" @click="overview?.newCourse()">New course</v-btn>
         <!-- The dot of the import tour sits on the button it explains; ViewCollab leaves it out of the row at the top. -->
         <span class="import-button">
           <TourBeacon :tour-id="groupWorkImportTour.id" class="tour-corner" />
@@ -41,9 +41,11 @@
               <h4>People not in the Feedbacksystem</h4>
               <p>Anyone who has never signed in to the Feedbacksystem can't be added yet. Ask them to sign in once, then import the CSV again.</p>
               <h4>Dashed names</h4>
-              <p>The person hasn't opened the Modeling Copilot yet. Until then, their name comes from the CSV.</p>
+              <p>The person hasn't opened the Modeling Copilot yet. Until then, only their ID shows.</p>
               <h4>Removing</h4>
               <p>The import never removes anyone. Hover over a person and click × to take them out of the group; what they did stays. A model's archive icon puts it into the archive with its task; you restore it from the Archive.</p>
+              <h4>Archiving a course</h4>
+              <p>"Archive course" takes all its rooms, groups and models into the archive. Under "Archive" you bring back the whole course or single entries.</p>
             </div>
           </div>
         </v-sheet>
@@ -84,12 +86,12 @@ const root = ref<HTMLElement>()
 const shown = useShownInCk(root)
 
 // Touren des Reiters; Hinweis, Punkt und Liste zeigt ViewCollab. Der Import öffnet vorher das Formular.
-const visible = () => shown.value || 'Open the Group work tab.'
+const visible = () => (!shown.value ? 'Open the Group work tab.' : !archive.value || 'Go back to Group work first.')
 const { register } = useTours()
 register({ ...groupWorkOverviewTour, available: visible })
 register({ ...groupWorkImportTour, available: visible, prepare: () => void (importing.value = true) })
-// Needs a course with a name in the overview, otherwise its targets are missing.
-register({ ...groupWorkGroupsTour, available: () => (shown.value ? !!root.value?.querySelector('[data-tour="group-work-row"]') || 'Available once a course is imported.' : visible()) })
+// Needs a course with a name in the overview, otherwise its targets are missing; a folded one is opened first.
+register({ ...groupWorkGroupsTour, available: () => (shown.value && !archive.value ? !!root.value?.querySelector('[data-tour="group-work-add-group"]') || 'Available once there is a course.' : visible()), prepare: () => overview.value?.showTourCourse() })
 
 const created = () => {
   void overview.value?.reload()

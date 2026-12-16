@@ -21,8 +21,11 @@ export const groupWorkOverviewTour: TourDefinition = {
   steps: [
     { id: 'search', element: target('group-work-search'), title: 'Find a room', description: 'Search rooms, people or models of all imported courses.', side: 'bottom' },
     { id: 'info', element: target('group-work-info'), title: 'The rules in short', description: 'Groups and rooms, course names, importing again and people who are not in the Feedbacksystem yet.', side: 'bottom' },
+    { id: 'new', element: target('group-work-new'), title: 'A course by hand', description: 'Creates a course together with its first group, without a CSV.', side: 'bottom' },
     { id: 'import', element: target('group-work-import-button'), title: 'Import a participant list', description: 'The CSV from Moodle gives each group a room of the same name, with a model for each of its case studies, if the CSV has them.', side: 'left' },
-    { id: 'rooms', element: target('group-work-rooms'), title: 'The imported rooms', description: 'One table per course with its rooms, tasks and members. Dashed names have not opened the Modeling Copilot yet. The tour <b>Groups after the import</b> shows what you can change there.', side: 'top' }
+    // Ohne Archiv (ausgeschaltet oder ohne „manage everywhere“) gibt es den Knopf nicht; dann zeigt der Schritt den Import.
+    { id: 'archive', element: () => document.querySelector(target('group-work-archive')) ?? document.querySelector(target('group-work-import-button')), title: 'Archive', description: 'Finished courses and removed models go to the archive. Open it to bring them back. It shows only where the archive is on and you may manage everywhere.', side: 'bottom' },
+    { id: 'rooms', element: target('group-work-rooms'), title: 'The courses', description: 'One box per course, the latest import first. Only that one is open; the arrow opens and folds the others. Dashed names have not opened the Modeling Copilot yet. The tour <b>Groups after the import</b> shows what you can change there.', side: 'top' }
   ]
 }
 
@@ -43,7 +46,7 @@ export const groupWorkImportTour: TourDefinition = {
   ]
 }
 
-/** Was sich nach dem Import an den Gruppen ändern lässt; zeigt die erste Zeile des ersten Kurses mit Namen (GroupModels.vue). */
+/** Was sich nach dem Import an den Gruppen ändern lässt; zeigt den ersten offenen Kurs mit Namen und seine erste Zeile (GroupModels.vue). */
 export const groupWorkGroupsTour: TourDefinition = {
   id: 'group-work-groups',
   number: 3,
@@ -53,11 +56,30 @@ export const groupWorkGroupsTour: TourDefinition = {
   options: lookAround,
   keepPendingOnLeave: true,
   steps: [
+    { id: 'course', element: target('group-work-course-box'), title: 'A course', description: 'Its groups, the last import and what you can do with the whole course. <b>Archive course</b>, where the archive is on, takes all its rooms, groups and models into the archive at once.', side: 'bottom' },
     { id: 'newgroup', element: target('group-work-add-group'), title: 'Add a group', description: 'Creates a group in this course with its room, optionally with people and a task. A name that exists already adds to that group instead.', side: 'bottom' },
     { id: 'choose', element: target('group-work-choose'), title: 'Several groups at once', description: 'Tick groups, or all of them here. A bar appears above the table with <b>Add task</b> and <b>Add member</b> for all ticked groups.', side: 'right' },
     { id: 'task', element: target('group-work-add-task'), title: 'A task for one group', description: 'Any task with a release, also long after the import. The group gets its own model; a group that has the task already is skipped.', side: 'bottom' },
     { id: 'member', element: target('group-work-add-member'), title: 'A person for one group', description: 'By login name or email. Only people who have signed in to the Feedbacksystem once can be added.', side: 'left' },
     { id: 'remove', element: target('group-work-row'), title: 'Remove again', description: 'Hover a name for <b>×</b>: the person leaves the group, their work stays. Hover a model for the archive icon: it goes to the Archive with its task.', side: 'top' }
+  ]
+}
+
+/** Rundgang in der Archiv-Ansicht von Group work (GroupArchive.vue); was gerade fehlt, ersetzt das umgebende Element. */
+export const groupArchiveTour: TourDefinition = {
+  id: 'group-work-archive',
+  number: 4,
+  title: 'Archive',
+  description: 'What is in the archive and how to bring it back.',
+  locale: 'en',
+  options: lookAround,
+  keepPendingOnLeave: true,
+  steps: [
+    { id: 'kinds', element: target('group-archive-list'), title: 'What was archived', description: '<b>Rooms</b>, <b>Groups</b> and <b>Workpieces</b> hold what was archived on its own.', side: 'right' },
+    { id: 'courses', element: () => document.querySelector(target('group-archive-courses')) ?? document.querySelector(target('group-archive-list')), title: 'Archived courses', description: 'A course that was archived as a whole stands here, the latest first.', side: 'right' },
+    { id: 'course', element: () => document.querySelector(target('group-archive-restore-course')) ?? document.querySelector(target('group-archive-detail')), title: 'Restore a course', description: 'With a course chosen, <b>Restore course</b> brings back its rooms, groups and models at once.', side: 'bottom' },
+    { id: 'entries', element: target('group-archive-detail'), title: 'Single entries', description: '<b>Restore</b> brings back one entry. <b>Delete</b> removes it for good; it shows only where this is switched on.', side: 'top' },
+    { id: 'back', element: target('group-archive-back'), title: 'Back to the courses', description: 'What you restored shows there again.', side: 'left' }
   ]
 }
 
@@ -86,7 +108,7 @@ export const readCollabState = () => ({ tab: document.querySelector('ck-manageme
 
 /** Touren je Reiter in der Reihenfolge der Nummern; die erste ist die, auf die der Hinweis zeigt. */
 export const collabTabTours: Record<string, string[]> = {
-  'Group work': ['group-work-overview', 'group-work-import', 'group-work-groups'],
+  'Group work': ['group-work-overview', 'group-work-import', 'group-work-groups', 'group-work-archive'],
   'Collab settings': ['collab-settings']
 }
 

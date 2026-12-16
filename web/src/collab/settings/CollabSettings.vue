@@ -297,9 +297,9 @@ const SECTIONS: readonly Section[] = [
     title: 'Archive',
     about: 'Archived workpieces, rooms and groups can be restored or deleted for good. Turned off, there is no archive: no tab, no buttons to archive, and nothing is archived by itself. The collab-kit server must allow it too (ARCHIVE_ENABLED=true).',
     fields: [
-      { key: 'enabled', label: 'Use the archive', hint: 'Shows the Archive tab and the buttons to archive, and lets ended shares be archived. collab-kit also needs ARCHIVE_ENABLED=true on the server.' },
+      { key: 'enabled', label: 'Use the archive', hint: 'Shows the archive and the buttons to archive, and lets ended shares be archived. collab-kit also needs ARCHIVE_ENABLED=true on the server.' },
       { key: 'archiveOnShareClose', label: 'Archive ended shares', hint: 'The model and the task of a share go to the archive when the host ends it, instead of staying in collab-kit without a room. Only while the archive is on.' },
-      { key: 'allowDelete', label: 'Delete for good', hint: 'The Archive tab offers deleting archived items for good, after a confirmation. collab-kit also needs ARCHIVE_DELETE=true on the server. Only while the archive is on.' },
+      { key: 'allowDelete', label: 'Delete for good', hint: 'The archive offers deleting archived items for good, after a confirmation. collab-kit also needs ARCHIVE_DELETE=true on the server. Only while the archive is on.' },
       { key: 'archiveUnusedAfterDays', label: 'Archive unused shared models after', hint: 'Models and tasks of ended shares that lie in no room and nobody has used for so long; the backend looks once a day at 03:00 UTC. 0 never archives. Only while the archive is on.', unit: 'days' }
     ]
   }
