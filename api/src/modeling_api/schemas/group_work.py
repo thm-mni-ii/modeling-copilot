@@ -76,6 +76,21 @@ class GroupWorkArchived(ApiSchema):
     failed: list[str] = Field(description="Rooms left live because Collab-Kit refused one of their parts; another call finishes them.")
 
 
+class RestoreGroupWork(ApiSchema):
+    """A course that was archived as a whole and comes back as a whole."""
+
+    course: Name = Field(description="The course as given at the import; compared without case and extra spaces.")
+
+
+class GroupWorkRestored(ApiSchema):
+    """What came back from the archive and which entries are still in it."""
+
+    rooms: int = Field(description="Rooms restored.")
+    groups: int = Field(description="Groups restored.")
+    workpieces: int = Field(description="Models and tasks restored.")
+    failed: list[str] = Field(description="Entries Collab-Kit refused; another call finishes them.")
+
+
 class RemoveGroupMember(ApiSchema):
     """One person to take out of the group of an imported room."""
 

@@ -5,7 +5,7 @@ model as when sharing: fixed CK task, workpiece for marks and notes, the model.
 Rooms and groups carry `groupWork` instead of `share`, so sharing and the sweep do not see them.
 A room belongs to a course; importing the same course again gives existing rooms only what
 they lack: new people and models for new tasks. Nobody is removed.
-When a course is over, it goes into the CK archive with all its rooms (`archive_course`).
+When a course is over, it goes into the CK archive with all its rooms (`archive_course`) and comes back the same way (`restore_course`).
 """
 
 import logging
@@ -204,6 +204,36 @@ async def archive_course(user: User, course: str) -> dict[str, Any]:
             # 409 while CK is moving part of it, or CK does not answer: the room stays for a new call.
             logger.warning("Room %s of course %s could not be archived.", room["_id"], course, exc_info=True)
             done["failed"].append(room["name"])
+    return done
+
+
+async def restore_course(user: User, course: str) -> dict[str, Any]:
+    """Brings back what `archive_course` put into the archive for this course: rooms and groups, then the models.
+
+    The entries are found by their reason ("course archived: <course>"), compared without case and extra spaces
+    like the course itself. CK puts a workpiece back into the rooms it was in, whatever the order. An entry CK
+    refuses stays archived and is listed; a new call finishes it.
+    """
+    require(is_moderator(user))
+    if not await archive.enabled():
+        raise archive_disabled()
+    prefix = "course archived: "
+    entries = [
+        entry
+        for entry in await client.list_archive()
+        if str(entry.get("reason") or "").startswith(prefix) and same(str(entry["reason"])[len(prefix) :]) == same(course)
+    ]
+    done = {"rooms": 0, "groups": 0, "workpieces": 0, "failed": []}
+    for kind in ("room", "group", "workpiece"):
+        for entry in (entry for entry in entries if entry.get("kind") == kind):
+            try:
+                await client.restore_archived(entry["_id"])
+                done[f"{kind}s"] += 1
+            except ApiError as error:
+                if error.code == CK_ARCHIVE_DISABLED:
+                    raise
+                logger.warning("Archive entry %s of course %s could not be restored.", entry["_id"], course, exc_info=True)
+                done["failed"].append(entry.get("name") or entry["_id"])
     return done
 
 

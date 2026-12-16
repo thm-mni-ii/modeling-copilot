@@ -157,6 +157,16 @@ async def archive_group(group_id: str, reason: str) -> dict:
     return await _request("POST", f"/groups/{group_id}/archive", {"reason": reason})
 
 
+async def list_archive() -> list[dict]:
+    """What is in the CK archive, newest first: `_id`, `kind` (room, group, workpiece), `name`, `reason`."""
+    return await _request("GET", "/archive")
+
+
+async def restore_archived(entry_id: str) -> dict:
+    """Brings an archive entry back under its keys; a workpiece goes back into the rooms it was last in."""
+    return await _request("POST", f"/archive/{entry_id}/restore")
+
+
 async def get_settings(key: str) -> dict[str, Any]:
     """The values of one area of the collab settings; CK returns an area never set as {}."""
     return await _request("GET", f"/settings/{key}")

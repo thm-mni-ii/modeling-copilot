@@ -340,6 +340,19 @@ def test_archiving_a_course_takes_models_tasks_groups_and_rooms_and_leaves_other
     assert {entry["reason"] for entry in archived} == {f"course archived: {COURSE}"}
 
 
+def test_restoring_a_course_brings_back_its_entries_by_reason_and_leaves_the_rest(ck, fbs, archiving, archived):
+    archiving["enabled"] = True
+    two_courses()
+    asyncio.run(group_work.archive_course(TUTOR, COURSE))
+    archived.append({"_id": "W9", "reason": f"course archived: {OTHER_COURSE}", "rooms": []})
+    archived.append({"_id": "W8", "reason": None, "rooms": []})
+
+    done = asyncio.run(group_work.restore_course(TUTOR, f"  {COURSE.upper()} "))
+
+    assert done == {"rooms": 2, "groups": 2, "workpieces": 6, "failed": []}
+    assert [entry["_id"] for entry in archived] == ["W9", "W8"]
+
+
 def test_only_moderators_archive_a_course_and_only_while_the_archive_is_on(ck, fbs, archiving, archived):
     two_courses()
 

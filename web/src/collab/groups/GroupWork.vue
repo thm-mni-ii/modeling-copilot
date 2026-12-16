@@ -2,12 +2,15 @@
   <div ref="root" class="group-work">
     <!-- Das Archiv ersetzt die Kursliste; die bleibt eingehängt, damit Suche und aufgeklappte Kurse beim Zurück erhalten sind. -->
     <GroupArchive v-if="archive" @back="archive = false" @changed="created" />
-    <div v-show="!archive">
-      <div class="d-flex align-center flex-wrap ga-3 mb-4">
-        <v-text-field v-model="search" data-tour="group-work-search" placeholder="Search rooms, people or models" prepend-inner-icon="mdi-magnify" density="compact" hide-details clearable class="search" />
+    <div v-show="!archive" class="shell">
+      <div class="shell__head">
+        <v-icon icon="mdi-view-grid-outline" size="20" />
+        <span class="shell__title">Group work</span>
+        <v-text-field v-model="search" data-tour="group-work-search" placeholder="Search rooms, people or models" prepend-inner-icon="mdi-magnify" density="compact" variant="outlined" hide-details clearable class="search" />
         <v-btn icon="mdi-information-outline" data-tour="group-work-info" size="small" :variant="info ? 'tonal' : 'text'" :color="info ? 'primary' : undefined" aria-label="About group work" :aria-expanded="info" @click="info = !info" />
         <v-spacer />
         <v-btn v-if="canArchive && archiveOffered()" variant="text" prepend-icon="mdi-archive-outline" @click="archive = true">Archive</v-btn>
+        <v-btn variant="outlined" prepend-icon="mdi-plus" @click="overview?.newCourse()">New course</v-btn>
         <!-- The dot of the import tour sits on the button it explains; ViewCollab leaves it out of the row at the top. -->
         <span class="import-button">
           <TourBeacon :tour-id="groupWorkImportTour.id" class="tour-corner" />
@@ -16,7 +19,7 @@
       </div>
       <!-- What to know about groups, rooms and the import; opens and closes like the info of collab-kit at the top right. -->
       <v-expand-transition>
-        <v-sheet v-show="info" border rounded="lg" class="info pa-4 mb-6">
+        <v-sheet v-show="info" border rounded="lg" class="info pa-4 mx-4 mt-4 mb-4">
           <div class="info__grid">
             <div>
               <h4>Groups and rooms</h4>
@@ -25,8 +28,8 @@
               <p>Always enter one, such as "DBS WS 26". The same course and group name mean the same group. A new semester gets a new course name, and with it new groups.</p>
               <h4>Importing again</h4>
               <p>You can load the same or an updated CSV as often as you like. Only what's missing is added: new people and models for new tasks. Nobody is removed, and existing models stay as they are.</p>
-              <h4>Adding a group later</h4>
-              <p>"Add group" in the header of a course creates one more group there, with its room, optionally with people and a task. A name that exists already adds to that group instead.</p>
+              <h4>Adding a course or group by hand</h4>
+              <p>"New course" creates a course together with its first group. "Add group" in the header of a course creates one more group there, with its room, optionally with people and a task. A name that exists already adds to that group instead.</p>
               <h4>Adding tasks and people</h4>
               <p>The "+" in a row adds to that group, the bar above the table to all groups you ticked; also long after the import. A task can be any one with a release, each group gets its own model, groups that already have it are skipped. People are added by login name or email.</p>
             </div>
@@ -47,7 +50,7 @@
       </v-expand-transition>
       <!-- The import stays open as long as it is needed; its rooms show right below it afterwards. -->
       <v-expand-transition>
-        <v-sheet v-show="importing" border rounded="lg" class="pa-4 mb-6"><GroupWorkImport :courses="overview?.courses ?? []" @created="created" /></v-sheet>
+        <v-sheet v-show="importing" border rounded="lg" class="pa-4 mx-4 mt-4 mb-4"><GroupWorkImport :courses="overview?.courses ?? []" @created="created" /></v-sheet>
       </v-expand-transition>
       <!-- Umschließt die Übersicht, damit die Tour sie als Ganzes zeigt; GroupModels hat mehrere Wurzeln. -->
       <div data-tour="group-work-rooms"><GroupModels ref="overview" imported :search="search ?? ''" @archived="emit('created')" @changed="emit('created')" /></div>
@@ -109,6 +112,26 @@ const created = () => {
 }
 .search {
   max-width: 320px;
+}
+
+/* Rahmen und Kopf wie in den Collab settings. */
+.shell {
+  overflow: hidden;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  border-radius: 12px;
+}
+
+.shell__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+}
+
+.shell__title {
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .info {

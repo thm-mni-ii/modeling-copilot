@@ -1,27 +1,15 @@
 <template>
   <!-- Adds a task or people to the chosen rooms of a course afterwards, the same way an import does. -->
-  <v-dialog :model-value="target !== null" width="460" persistent>
-    <v-card v-if="target" :title="target.kind === 'task' ? 'Add task' : 'Add member'">
-      <v-card-text class="pt-0">
-        <template v-if="target.kind === 'task'">
-          <p class="text-medium-emphasis mb-4">To {{ roomsLabel }}{{ target.course ? ` in ${target.course}` : '' }}. Each group gets its own model.</p>
-          <v-select :model-value="taskId" :items="tasks" item-title="name" item-value="id" label="Task" density="compact" :loading="loadingTasks" class="mb-2" @update:model-value="chooseTask" />
-          <v-select v-model="versionId" :items="versions[taskId ?? ''] ?? []" :item-title="releaseLabel" item-value="id" label="Release" density="compact" :disabled="!taskId" />
-          <p class="text-caption text-medium-emphasis mb-0"><v-icon icon="mdi-information-outline" size="14" /> Groups that already have this task are skipped.</p>
-        </template>
-        <template v-else>
-          <p class="text-medium-emphasis mb-4">To {{ roomsLabel }}{{ target.course ? ` in ${target.course}` : '' }}.</p>
-          <v-text-field v-model="people" label="Login name or email" hint="Several separated by commas" persistent-hint density="compact" autofocus @keyup.enter="add" />
-          <p class="text-caption text-medium-emphasis mt-2 mb-0"><v-icon icon="mdi-information-outline" size="14" /> Only people who have signed in to the Feedbacksystem once can be added. Remove people with the × on their name.</p>
-        </template>
-      </v-card-text>
-      <v-card-actions>
-        <v-spacer />
-        <v-btn variant="text" :disabled="adding" @click="emit('close')">Cancel</v-btn>
-        <v-btn color="primary" variant="flat" :disabled="target.kind === 'task' ? !versionId : !usernames.length" :loading="adding" @click="add">Add to {{ target.rooms.length }} {{ target.rooms.length === 1 ? 'group' : 'groups' }}</v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+  <GroupDialog :open="target !== null" :title="target?.kind === 'member' ? 'Add member' : 'Add task'" :icon="target?.kind === 'member' ? 'mdi-account-plus-outline' : 'mdi-clipboard-plus-outline'" :about="about" :busy="adding" @close="emit('close')">
+    <template v-if="target?.kind === 'task'">
+      <v-select :model-value="taskId" :items="tasks" item-title="name" item-value="id" label="Task" :loading="loadingTasks" hide-details class="mb-3" variant="outlined" color="primary" density="compact" @update:model-value="chooseTask" />
+      <v-select v-model="versionId" :items="versions[taskId ?? ''] ?? []" :item-title="releaseLabel" item-value="id" label="Release" :disabled="!taskId" hide-details class="mb-3" variant="outlined" color="primary" density="compact" />
+    </template>
+    <v-text-field v-else v-model="people" label="Login name or email" hint="Several separated by commas" persistent-hint autofocus class="mb-3" variant="outlined" color="primary" density="compact" @keyup.enter="add" />
+    <template #action>
+      <v-btn v-if="target" color="primary" variant="flat" :disabled="target.kind === 'task' ? !versionId : !usernames.length" :loading="adding" @click="add">Add to {{ target.rooms.length }} {{ target.rooms.length === 1 ? 'group' : 'groups' }}</v-btn>
+    </template>
+  </GroupDialog>
 </template>
 
 <script setup lang="ts">
@@ -29,6 +17,7 @@ import { computed, ref, watch } from 'vue'
 import { notifyError, notifySuccess } from '@/composables/useNotifications'
 import { apiErrorMessage } from '@/collab/kit/collabKit'
 import httpClient from '@/services/api/httpClient'
+import GroupDialog from './GroupDialog.vue'
 import { useTaskPicker } from './useTaskPicker'
 
 /** What gets added where: a task or people, to rooms of a course by name. */
@@ -61,6 +50,11 @@ const people = ref('')
 const adding = ref(false)
 
 const roomsLabel = computed(() => (props.target && props.target.rooms.length <= 3 ? props.target.rooms.join(', ') : `${props.target?.rooms.length} groups`))
+/** The note on top: what gets added where, and what the rule is. */
+const about = computed(() => {
+  const where = `To ${roomsLabel.value}${props.target?.course ? ` in ${props.target.course}` : ''}.`
+  return props.target?.kind === 'member' ? `${where} Only people who have signed in to the Feedbacksystem once can be added. Remove people with the × on their name.` : `${where} Each group gets its own model; groups that already have this task are skipped.`
+})
 /** The people typed in; emails in lower case, as the import sends them. */
 const usernames = computed(() => [
   ...new Set(

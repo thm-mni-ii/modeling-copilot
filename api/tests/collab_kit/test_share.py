@@ -120,6 +120,12 @@ def ck(monkeypatch, tasks, presence, deleted, sharing, archiving, archived, arch
             # Archiviertes ist nicht mehr live.
             gone = {entry["_id"] for entry in archived}
             return httpx.Response(200, json=[workpiece for workpiece in workpieces if workpiece["_id"] not in gone])
+        if (method, path) == ("GET", "/archive"):
+            kinds = {"W": "workpiece", "G": "group", "R": "room"}
+            return httpx.Response(200, json=[{**entry, "kind": kinds[entry["_id"][0]], "name": entry["_id"]} for entry in archived])
+        if method == "POST" and path.startswith("/archive/") and path.endswith("/restore"):
+            archived[:] = [entry for entry in archived if entry["_id"] != path.split("/")[2]]
+            return httpx.Response(200, json={"restored": True})
         if method == "GET" and path.endswith("/activity"):
             return httpx.Response(200, json=activity.get(path.split("/")[2], []))
         if method == "POST" and path.endswith("/archive"):

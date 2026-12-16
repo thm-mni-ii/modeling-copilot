@@ -10,8 +10,10 @@ from modeling_api.schemas.group_work import (
     GroupModelArchived,
     GroupWorkArchived,
     GroupWorkPlan,
+    GroupWorkRestored,
     GroupWorkResult,
     RemoveGroupMember,
+    RestoreGroupWork,
 )
 from modeling_api.services.collab_kit import group_work as service
 
@@ -70,6 +72,20 @@ async def create_group_work(body: CreateGroupWork, user: CurrentUser, token: Cur
 )
 async def archive_group_work(body: ArchiveGroupWork, user: CurrentUser) -> GroupWorkArchived:
     return GroupWorkArchived.model_validate(await service.archive_course(user, body.course))
+
+
+@router.post(
+    "/restore",
+    summary="Restore the group work of a course",
+    description=(
+        "Brings back what was archived with the course: its rooms and groups, then its models and tasks, "
+        "each into its place. An entry Collab-Kit refuses stays in the archive and is listed; calling again "
+        "finishes it. Only moderators may call it, and only while the archive is on in the collab settings."
+    ),
+    response_description="How much came back, and the entries still in the archive.",
+)
+async def restore_group_work(body: RestoreGroupWork, user: CurrentUser) -> GroupWorkRestored:
+    return GroupWorkRestored.model_validate(await service.restore_course(user, body.course))
 
 
 @router.post(
