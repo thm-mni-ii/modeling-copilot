@@ -71,6 +71,9 @@ def test_read_returns_the_share_when_the_groups_vouch_for_it(ck):
         "hostId": "42",
         "before": None,
         "autoLocked": False,
+        "activeAt": None,
+        "ended": False,
+        "modelId": None,
     }
 
 

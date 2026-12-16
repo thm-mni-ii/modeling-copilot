@@ -9,20 +9,27 @@ import { useRouter } from 'vue-router'
 import { useGraphContext } from '@/composables/useGraphContext'
 import CollabDialogs from '@/collab/sharing/CollabDialogs.vue'
 import ModeBar from '@/collab/sharing/ModeBar.vue'
-import { announceSharedTab, dropStaleShare, guardShareLeave } from '@/collab/sharing/shareModel'
+import { announceSharedTab, checkIdleShare, currentShare, dropStaleShare, guardShareLeave } from '@/collab/sharing/shareModel'
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
 import { linkOf } from '@/collab/storage/workpiece'
 import { holdCollabConnection } from './useCollabConnection'
 import { useShareTours } from '@/composables/useShareTours'
 
+const router = useRouter()
+
 // As long as the editor is there, leaving the shared model goes through the dialog.
-onBeforeUnmount(guardShareLeave(useRouter()))
+onBeforeUnmount(guardShareLeave(router))
 
 // So other tabs see whether the shared model is still open here.
 onBeforeUnmount(announceSharedTab())
 
 // A share kept by this browser may belong to another account or have ended meanwhile.
 void dropStaleShare()
+
+// A share without changes ends: once on opening the editor, then regularly while this browser hosts.
+void checkIdleShare(router)
+const idleCheck = setInterval(() => currentShare.value?.privateModelId && void checkIdleShare(router), 60_000)
+onBeforeUnmount(() => clearInterval(idleCheck))
 
 // Sits in the editor and shows only the dialogs of sharing: the live connection lasts as long as the editor, not a sidebar tab.
 holdCollabConnection(useGraphContext().graph)

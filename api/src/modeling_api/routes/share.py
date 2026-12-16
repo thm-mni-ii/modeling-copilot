@@ -7,7 +7,7 @@ from modeling_api.db.client import db
 from modeling_api.routes.deps import CurrentUser
 from modeling_api.schemas.share import JoinedRoom, JoinRoom, SetJoinable, SetOpen, ShareModel, SharedRoom, ShareState
 from modeling_api.services import models
-from modeling_api.services.collab_kit import share as service, sweep
+from modeling_api.services.collab_kit import collab_settings, share as service, sweep
 
 router = APIRouter(prefix="/share", tags=["Share"])
 
@@ -35,7 +35,8 @@ async def share_model(body: ShareModel, user: CurrentUser, response: Response) -
             raise ApiError(422, "MODEL_MISSING", "Sharing the task needs the model it belongs to.")
         task = await models.get_shared_task(body.model_id, user)
     room_id, workpiece_id, created = await service.share(
-        user.id, body.name, body.contract, body.units, body.anonymous, body.edit, body.comment, task
+        user.id, body.name, body.contract, body.units, body.anonymous, body.edit, body.comment, task,
+        str(body.model_id) if body.model_id else None,
     )
     response.status_code = 201 if created else 200
     if created:
@@ -55,13 +56,19 @@ async def share_model(body: ShareModel, user: CurrentUser, response: Response) -
 )
 async def own_share(user: CurrentUser) -> ShareState:
     current = await service.own_share(user.id)
-    if current["workpieceId"]:
+    ending_soon = False
+    if current["workpieceId"] and not current["ended"]:
         sweep.ensure_running()
+        times = await collab_settings.read("sharing")
+        ending_soon = await service.idle(current, times["idleSeconds"] - service.WARN_SECONDS)
     return ShareState(
         room_id=current["roomId"],
         workpiece_id=current["workpieceId"],
         open=current["open"],
         auto_locked=current["autoLocked"],
+        ended=current["ended"],
+        ending_soon=ending_soon,
+        model_id=current["modelId"],
     )
 
 

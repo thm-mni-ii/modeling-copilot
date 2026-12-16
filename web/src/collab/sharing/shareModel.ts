@@ -4,7 +4,7 @@ import type { RouteLocationNormalized, Router } from 'vue-router'
 import httpClient from '@/services/api/httpClient'
 import modelService from '@/services/model/model.service'
 import { cloneJson } from '@/model/ModelSnapshot'
-import { notifyError, notifyWarning } from '@/composables/useNotifications'
+import { notifyError, notifySuccess, notifyWarning } from '@/composables/useNotifications'
 import type { Model } from '@/services/api/types/model'
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
 import { apiErrorMessage, loadCollabKit } from '@/collab/kit/collabKit'
@@ -13,7 +13,8 @@ import { openWorkpiece } from '@/collab/connection/openWorkpiece'
 import type { HistoryMode } from '@/collab/converters/model/modelHistory'
 import { forgetRoomHistory, keepRoomAsOwnModel, saveRoomAsNewModel, writeRoomToPrivateModel } from '@/collab/historyBuilder/fromRoom'
 import { buildRoomHistory, roomHistoryStart } from '@/collab/historyBuilder/toRoom'
-import { newWorkpiece } from '@/collab/storage/workpiece'
+import { CELLS_MAP, newWorkpiece } from '@/collab/storage/workpiece'
+import { languagesIn, xmlOf, type ModelUnit } from '@/collab/converters/model/modelUnits'
 import { collabSettings, loadCollabSettings } from '@/collab/settings/collabSettings'
 import type { LeaveTarget } from './shareChoices'
 
@@ -419,6 +420,62 @@ export const leaveAsVisitor = async (router: Router, keep: boolean, name?: strin
   const roomId = current.value?.roomId
   if (roomId) await httpClient.post('/v1/share/leave', { roomId }).catch(() => undefined)
   await leaveLinked(router, saved)
+}
+
+/** Whether the share of the host ends soon for lack of changes; the dialog then asks. */
+export const idleWarning = ref(false)
+
+/** Keeps the room open: the time without changes starts again. */
+export const keepShare = async () => {
+  await reopenShare()
+  idleWarning.value = false
+}
+
+/**
+ * Saves what an ended share left in its workpiece as a version of the private model, then closes the share;
+ * the state comes from collab-kit, so this works whether the room model is open or not.
+ */
+const finishEndedShare = async (router: Router, workpieceId: string, privateModelId: string) => {
+  const ck = await loadCollabKit()
+  const [workpiece, { units }] = await Promise.all([ck.workpieces.get(workpieceId), ck.workpieces.unitsAt<ModelUnit>(workpieceId, { map: CELLS_MAP })])
+  const workspace = useModelWorkspaceStore()
+  const linked = current.value?.workpieceId === workpieceId ? current.value.linkedModelId : null
+  const inRoom = Boolean(linked) && workspace.model?.id === linked
+  let saved: Model | null = null
+  try {
+    // A workpiece that was never written has nothing to save.
+    const xml = xmlOf(units)
+    if (xml) saved = await writeRoomToPrivateModel(privateModelId, workpieceId, { xml, languages: languagesIn(new Map(units), workpiece) })
+  } catch (error) {
+    // A deleted model has nothing to save into; anything else is tried again with the next check.
+    if ((error as AxiosError).response?.status !== 404) throw error
+  }
+  await request(() => httpClient.post('/v1/share/close'))
+  idleWarning.value = false
+  if (saved) notifySuccess(`Sharing ended after a while without changes. The state was saved as a version of "${saved.name}".`)
+  if (inRoom) await leaveLinked(router, saved)
+  else current.value = null
+}
+
+let checking = false
+
+/** Asks the backend about the own share: warns before it ends for lack of changes, and saves and closes an ended one. */
+export const checkIdleShare = async (router: Router) => {
+  // A visitor has no share of their own to look after.
+  if (checking || (current.value && !current.value.privateModelId)) return
+  checking = true
+  try {
+    const { data } = await httpClient.get<{ roomId: string; workpieceId: string | null; ended: boolean; endingSoon: boolean; modelId: string | null }>('/v1/share')
+    idleWarning.value = data.endingSoon
+    // A share from before the backend kept the model is known only to the browser that started it.
+    const modelId = data.modelId ?? (current.value?.roomId === data.roomId ? current.value.privateModelId : null)
+    if (data.ended && data.workpieceId && modelId) await finishEndedShare(router, data.workpieceId, modelId)
+  } catch (error) {
+    // No share, or no answer: the next check asks again.
+    if ((error as AxiosError).response?.status !== 404) console.warn('The share could not be checked.', error)
+  } finally {
+    checking = false
+  }
 }
 
 /**

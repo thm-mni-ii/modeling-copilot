@@ -4,6 +4,7 @@ Only the calls that sharing needs; what happens while sharing is in share.py.
 The client returns answers unchanged as JSON.
 """
 
+from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 
@@ -140,6 +141,13 @@ async def remove_workpiece_from_room(room_id: str, workpiece_id: str) -> dict:
 async def workpiece_activity(workpiece_id: str) -> list[dict]:
     """The latest trace per person on the workpiece (`actorId`, `at`, `kind`), newest first; empty without traces."""
     return await _request("GET", f"/workpieces/{workpiece_id}/activity")
+
+
+async def changed_since(workpiece_id: str, since: datetime) -> bool:
+    """Whether the workpiece was written after `since`; the activity of CK does not count live changes."""
+    # An ObjectId starts with the time, so one made of it cuts the list of changes there.
+    cursor = f"{int(since.timestamp()):08x}{'0' * 16}"
+    return bool(await _request("GET", f"/workpieces/{workpiece_id}/updates?since={cursor}&limit=1"))
 
 
 async def archive_workpiece(workpiece_id: str, reason: str) -> dict:

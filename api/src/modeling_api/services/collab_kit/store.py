@@ -7,7 +7,9 @@ groups of this room. Otherwise a host could enter the ID of a foreign group.
 Room:   {"share": {"open": true, "joinable": true, "workpieceId": "…", "taskWorkpieceId": "…" | null,
                    "groups": {"hosts": "…", "visitors": "…"},
                    "before": {"rights": […], "anonymous": false} (only while locked),
-                   "autoLocked": true (only while the sweep keeps it locked for a missing host)}}
+                   "autoLocked": true (only while the sweep keeps it locked for a missing host),
+                   "activeAt": "…", "modelId": "…",
+                   "ended": true (only after a time without changes, until the host has saved)}}
 Group:  {"share": {"role": "hosts" | "visitors", "roomId": "…", "ownerId": "…" (hosts only)}}
 """
 
@@ -121,11 +123,17 @@ async def read(room_id: str, known: dict[str, dict[str, Any]] | None = None) -> 
         "before": share.get("before") if isinstance(share.get("before"), dict) else None,
         # Whether the sweep locked the room because the host was gone, and so may open it again when they are back.
         "autoLocked": share.get("autoLocked") is True,
+        # When the host last shared, opened or kept the room; changes in the room are read from CK.
+        "activeAt": share.get("activeAt"),
+        # Whether nothing changed for too long: the room is closed until the host has saved it.
+        "ended": share.get("ended") is True,
+        # The private model of the host that the state is saved into.
+        "modelId": share.get("modelId"),
     }
 
 
 async def save(room_id: str, **fields: Any) -> None:
-    """Sets `open`, `joinable`, `workpieceId`, `taskWorkpieceId`, `groups`, `before` or `autoLocked` and leaves all other settings of the room alone."""
+    """Sets `open`, `joinable`, `workpieceId`, `taskWorkpieceId`, `groups`, `before`, `autoLocked`, `activeAt`, `ended` or `modelId` and leaves all other settings of the room alone."""
     room = await client.get_room(room_id)
     current = room["settings"] if isinstance(room["settings"], dict) else {}
     await client.update_room_settings(

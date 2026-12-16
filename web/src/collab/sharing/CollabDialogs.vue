@@ -67,6 +67,18 @@
     </v-card>
   </v-dialog>
 
+  <v-dialog :model-value="idleWarning && !shareDialog" width="420" persistent>
+    <v-card title="Are you still there?" text="Nothing changed in the shared room for a while. In a few minutes sharing ends: the state is saved as a version and visitors leave.">
+      <v-card-text v-if="error" class="pt-0">
+        <v-alert type="error" variant="tonal" density="compact">{{ error }}</v-alert>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn color="primary" variant="text" :loading="busy" @click="run(keepShare)">Keep open</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+
   <v-dialog :model-value="hostClosed || shareDialog === 'leave'" width="480" persistent>
     <v-card v-if="!confirmDiscard">
       <v-card-text class="text-center pb-0">
@@ -111,7 +123,7 @@ import ChoiceCards from './ChoiceCards.vue'
 import ShareCopyCard from './ShareCopyCard.vue'
 import { useCollabConnection } from '@/collab/connection/useCollabConnection'
 import { historyChoices, leaveChoices, visitorCase, visitorCases, visitorChoices, visitorSettings, type LeaveTarget, type VisitorChoice } from './shareChoices'
-import { currentShare, hostClosed, leaveAsVisitor, leaveShare, pendingTarget, reopenShare, shareChoice as options, shareDialog, shareLink, shareModel, shareProgress } from './shareModel'
+import { currentShare, hostClosed, idleWarning, keepShare, leaveAsVisitor, leaveShare, pendingTarget, reopenShare, shareChoice as options, shareDialog, shareLink, shareModel, shareProgress } from './shareModel'
 
 const router = useRouter()
 const workspace = useModelWorkspaceStore()

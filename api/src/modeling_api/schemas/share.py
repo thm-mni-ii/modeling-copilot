@@ -77,3 +77,8 @@ class ShareState(ApiSchema):
     auto_locked: bool = Field(
         description="True if the room was locked because the host was gone, not by the host."
     )
+    ended: bool = Field(
+        description="True if the share ended for lack of changes and still has to be saved and closed."
+    )
+    ending_soon: bool = Field(description="True if the share ends in a few minutes unless something changes.")
+    model_id: str | None = Field(description="The private model of the host that was shared.")

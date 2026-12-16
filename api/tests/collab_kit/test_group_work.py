@@ -12,7 +12,7 @@ from modeling_api.services.collab_kit import group_work, store
 from modeling_api.services.collab_kit.workpieces import MODEL_UNITS, TASK_FORMAT
 
 # Das CK im Speicher aus den Tests des Teilens.
-from test_share import activity, archive_answers, archived, archiving, ck, deleted, presence, sharing, tasks  # noqa: F401
+from test_share import activity, archive_answers, archived, archiving, ck, deleted, presence, sharing, tasks, updates  # noqa: F401
 
 TUTOR = User(id="1", global_role="ADMIN")
 COURSE = "Datenbanken WS 26/27"

@@ -22,6 +22,7 @@ LIMITS: dict[str, dict[str, dict[str, Any]]] = {
         "visitorGraceSeconds": {"default": 120, "min": 30, "max": 3600},
         "hostGraceSeconds": {"default": 120, "min": 30, "max": 3600},
         "hostEndSeconds": {"default": 300, "min": 30, "max": 7200},
+        "idleSeconds": {"default": 3600, "min": 600, "max": 86400},
     },
     # The switches and the period of the archive (archive.py); 0 days means never.
     "archive": {
