@@ -25,12 +25,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { notifyError, notifySuccess } from '@/composables/useNotifications'
 import { apiErrorMessage } from '@/collab/kit/collabKit'
 import httpClient from '@/services/api/httpClient'
-import taskService from '@/services/task/task.service'
-import type { Task, TaskVersionInfo } from '@/services/api/types/task'
+import { useTaskPicker } from './useTaskPicker'
 
 /** What gets added where: a task or people, to rooms of a course by name. */
 export interface AddTarget {
@@ -57,15 +56,10 @@ interface AppliedRoom {
   missing: string[]
 }
 
-const tasks = shallowRef<Task[]>([])
-const loadingTasks = ref(false)
-const versions = reactive<Record<string, TaskVersionInfo[]>>({})
-const taskId = ref<string | null>(null)
-const versionId = ref<string | null>(null)
+const { tasks, loadingTasks, versions, taskId, versionId, releaseLabel, chooseTask, reset } = useTaskPicker()
 const people = ref('')
 const adding = ref(false)
 
-const releaseLabel = (version: TaskVersionInfo) => (version.releaseName ? `${version.releaseName} · v${version.versionNumber}` : `v${version.versionNumber}`)
 const roomsLabel = computed(() => (props.target && props.target.rooms.length <= 3 ? props.target.rooms.join(', ') : `${props.target?.rooms.length} groups`))
 /** The people typed in; emails in lower case, as the import sends them. */
 const usernames = computed(() => [
@@ -76,20 +70,6 @@ const usernames = computed(() => [
       .map((name) => (name.includes('@') ? name.toLowerCase() : name))
   )
 ])
-
-/** As in the import: the releases of a task are loaded once, the latest one is preselected. */
-const chooseTask = async (id: string | null) => {
-  taskId.value = id
-  versionId.value = null
-  if (!id) return
-  try {
-    versions[id] ??= (await taskService.listVersions(id, 0, 100)).data.items.filter((version) => version.kind === 'release')
-  } catch {
-    notifyError('The releases of this task could not be loaded.')
-    return
-  }
-  if (taskId.value === id) versionId.value = tasks.value.find((task) => task.id === id)?.latestReleaseId ?? versions[id][0]?.id ?? null
-}
 
 /** What happened, in one message per kind; whoever is not in the FBS is named. */
 const report = (kind: AddTarget['kind'], rooms: AppliedRoom[]) => {
@@ -139,18 +119,9 @@ watch(
   () => props.target,
   async (target) => {
     if (!target) return
-    taskId.value = null
-    versionId.value = null
     people.value = ''
-    if (target.kind !== 'task' || tasks.value.length || loadingTasks.value) return
-    loadingTasks.value = true
-    try {
-      tasks.value = (await taskService.list(0, 100, { visibility: 'published' })).data.items
-    } catch {
-      notifyError('Tasks could not be loaded.')
-    } finally {
-      loadingTasks.value = false
-    }
+    if (target.kind === 'task') await reset()
+    else taskId.value = versionId.value = null
   }
 )
 </script>

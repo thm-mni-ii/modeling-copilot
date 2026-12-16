@@ -10,6 +10,7 @@
           {{ mark.course || 'Without course' }} <span class="text-medium-emphasis font-weight-regular">· {{ rooms.length }} {{ rooms.length === 1 ? 'room' : 'rooms' }} · last import {{ formattedDate(lastImport.get(key) ?? mark.importedAt) }}</span>
         </p>
         <v-spacer />
+        <v-btn v-if="mark.course" size="small" variant="text" prepend-icon="mdi-account-multiple-plus-outline" :data-tour="key === tourCourse ? 'group-work-add-group' : undefined" @click="newGroup = { course: mark.course, existing: rooms.map((group) => group.room.name) }">Add group</v-btn>
         <v-btn v-if="archiveOffered() && mark.course" size="small" variant="text" prepend-icon="mdi-archive-arrow-down-outline" @click="askArchive(key, mark.course)">Archive course</v-btn>
       </div>
       <!-- Appears once groups of the course are ticked; what it adds goes to exactly those. -->
@@ -94,10 +95,11 @@
     </template>
   </template>
   <GroupWorkAdd v-if="imported" :target="adding" @close="adding = null" @added="added" />
+  <GroupWorkNewGroup v-if="imported" :course="newGroup?.course ?? null" :existing="newGroup?.existing ?? []" @close="newGroup = null" @added="added" />
   <!-- One person or one model at a time, always asked first; a model goes to the archive, not away. -->
   <v-dialog :model-value="removing !== null" width="440" persistent>
     <v-card v-if="removing" :title="removing.kind === 'member' ? `Remove ${removing.label} from ${removing.room}?` : `Archive ${removing.label} in ${removing.room}?`">
-      <v-card-text class="pt-0">{{ removing.kind === 'member' ? 'They lose access to the room. What they did there stays, and you can add them again any time.' : "The group can't open the model anymore; its task goes along. You restore both in the Archive tab, or add the task again." }}</v-card-text>
+      <v-card-text class="pt-0">{{ removing.kind === 'member' ? 'They lose access to the room. What they did there stays, and you can add them again any time.' : "The group can't open the model anymore; its task goes along. You restore both in the Archive, or add the task again." }}</v-card-text>
       <v-card-actions>
         <v-spacer />
         <v-btn variant="text" :disabled="removingBusy" @click="removing = null">Cancel</v-btn>
@@ -107,7 +109,7 @@
   </v-dialog>
   <v-dialog :model-value="asked !== null" width="440" persistent>
     <v-card v-if="asked" :title="`Archive ${asked.course}?`">
-      <v-card-text class="pt-0">{{ asked.rooms }} {{ asked.rooms === 1 ? 'room with its group' : 'rooms with their groups' }} and {{ asked.models }} {{ asked.models === 1 ? 'model' : 'models' }} go to the archive, the tasks along with them. Nobody can open them meanwhile. You restore them one by one in the Archive tab.</v-card-text>
+      <v-card-text class="pt-0">{{ asked.rooms }} {{ asked.rooms === 1 ? 'room with its group' : 'rooms with their groups' }} and {{ asked.models }} {{ asked.models === 1 ? 'model' : 'models' }} go to the archive, the tasks along with them. Nobody can open them meanwhile. You restore them one by one in the Archive.</v-card-text>
       <v-card-actions>
         <v-spacer />
         <v-btn variant="text" :disabled="archiving" @click="asked = null">Cancel</v-btn>
@@ -128,6 +130,7 @@ import { loadGroupRooms, type GroupRoom, type GroupWorkMark } from '@/collab/gro
 import { useTours } from '@/composables/useTours'
 import { groupModelsTour } from '@/tours/groups'
 import GroupWorkAdd, { type AddTarget } from './GroupWorkAdd.vue'
+import GroupWorkNewGroup from './GroupWorkNewGroup.vue'
 
 /** `imported`: only the rooms from a participant list, with import and members, as the "Group work" tab shows them. */
 const props = withDefaults(defineProps<{ imported?: boolean; search?: string }>(), { imported: false, search: '' })
@@ -137,6 +140,8 @@ const emit = defineEmits<{ archived: []; changed: []; loaded: [] }>()
 /** The rooms ticked, by ID; what the dialog adds where, while it is open. */
 const chosen = ref<string[]>([])
 const adding = ref<AddTarget | null>(null)
+/** The course a group is added to, and the names it has already. */
+const newGroup = ref<{ course: string; existing: string[] } | null>(null)
 const open = (kind: AddTarget['kind'], course: string, rooms: Pick<GroupRoom, 'room'>[]) => (adding.value = { kind, course, rooms: rooms.map((group) => group.room.name) })
 const chosenIn = (rooms: GroupRoom[]) => rooms.filter((group) => chosen.value.includes(group.room._id))
 /** The box in the header: all rooms of the course shown, or none of them. */
