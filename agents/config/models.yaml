@@ -2,6 +2,7 @@ models:
   fake:
     provider: fake
     context_window: 8192
+    delay_seconds: 0.1
   local:
     provider: openai_compatible
     base_url: ${LOCAL_MODEL_BASE_URL}

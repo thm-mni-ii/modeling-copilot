@@ -77,14 +77,10 @@ def is_token_valid(token: str) -> bool:
     return True
 
 
-def get_user(
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
-) -> User:
-    """Validate the request token and return the authenticated user."""
-    if credentials is None:
-        raise ApiError(401, "INVALID_TOKEN", "A valid bearer token is required.")
+def user_from_token(token: str) -> User:
+    """Validate a token and return its user, raising a 401 ApiError if it is invalid."""
     try:
-        claims = _decode_claims(credentials.credentials)
+        claims = _decode_claims(token)
     except jwt.PyJWTError:
         raise ApiError(401, "INVALID_TOKEN", "A valid bearer token is required.") from None
     roles = claims.get(settings.jwt_roles_claim) or []
@@ -94,6 +90,15 @@ def get_user(
         roles=list(roles),
         global_role=str(global_role) if global_role is not None else None,
     )
+
+
+def get_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+) -> User:
+    """Validate the request token and return the authenticated user."""
+    if credentials is None:
+        raise ApiError(401, "INVALID_TOKEN", "A valid bearer token is required.")
+    return user_from_token(credentials.credentials)
 
 
 def get_claims(

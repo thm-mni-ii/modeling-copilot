@@ -71,6 +71,12 @@ class Settings(BaseSettings):
     dagu_api_key: str = ""
     dagu_request_timeout_seconds: float = 15
 
+    # The agent orchestrator is accessed only by this API (rights check, then forwarding).
+    # AGENTS_SERVICE_KEY is supplied through a deployment secret and never reaches a browser.
+    agents_base_url: str = "http://agent-orchestrator.agent-runtime.svc.cluster.local:8080"
+    agents_service_key: str = ""
+    agents_request_timeout_seconds: float = 90  # stop waits until the pod is gone
+
 
 # Einmalig beim Start gelesen; alle Module importieren diese Instanz.
 settings = Settings()

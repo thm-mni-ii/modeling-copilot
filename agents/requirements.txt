@@ -4,3 +4,7 @@ langchain-openai==1.8.10
 langgraph-checkpoint-mongodb==0.5.1
 pymongo==4.20.3
 PyYAML==6.0.5
+fastapi==0.168.1
+uvicorn[standard]==0.58.0
+kubernetes==37.0.3
+websockets==17.4

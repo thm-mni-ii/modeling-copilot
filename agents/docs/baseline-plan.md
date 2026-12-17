@@ -1,6 +1,6 @@
 # Agent-System: Baseline-Plan
 
-Stand: 16.12.2026 · Status: Entwurf zur Freigabe
+Stand: 17.12.2026 · Status: Baseline S0–S7 umgesetzt
 
 Dieser Plan legt fest, wie die Baseline des agentischen Systems als eigene
 Subkomponente `agents/` entsteht. Er ist die Referenz für jede Stufe. Was hier
@@ -114,7 +114,7 @@ stateDiagram-v2
 
 | Collection | Inhalt | Wichtige Felder |
 |---|---|---|
-| `agent_sessions` | eine Sitzung | `_id`, `owner_id`, `status`, `run_state`, `definition` (Kopie), `definition_hash`, `runtime_image`, `pod_name`, `stats` (Tokens, Aufrufe), `created_at`, `updated_at`, `last_activity_at` |
+| `agent_sessions` | eine Sitzung | `_id`, `owner_id`, `status`, `run_state`, `definition` (Kopie), `definition_hash`, `runtime_image`, `pod_name`, `error`, `created_at`, `updated_at`, `last_activity_at` |
 | `agent_events` | Ereignisprotokoll | `session_id`, `seq`, `type`, `data`, `ts`; eindeutiger Index `(session_id, seq)` |
 | `checkpoints`, `checkpoint_writes` | LangGraph-Checkpoints | Namen aus dem Paket |
 
@@ -129,10 +129,14 @@ Client-Nachrichten haben kein `seq`.
 | Richtung | Typen |
 |---|---|
 | Client → Server | `auth`, `message` (Text), `cancel`, `ping` |
-| Server → Client | `ready` (Status und letzte `seq`), `session_status`, `run_started`, `message_delta`, `message`, `tool_call`, `tool_result`, `run_completed`, `run_cancelled`, `run_failed`, `context_snapshot`, `error` |
+| Server → Client | `ready` (Status und letzte `seq`), `user_message`, `session_status`, `run_started`, `message_delta`, `message`, `tool_call`, `tool_result`, `run_completed`, `run_cancelled`, `run_failed`, `context_snapshot`, `error`, `pong` |
+
+`message_delta`, `ready`, `error` und `pong` sind flüchtig (`seq: null`) und
+werden nicht gespeichert. Alle anderen Ereignisse bekommen eine lückenlose `seq`.
 
 Beim Verbinden schickt der Client `after_seq` mit. Die Runtime sendet zuerst die
-gespeicherten Ereignisse danach und dann die neuen.
+gespeicherten Ereignisse danach und dann die neuen. Eine Sperre sorgt dafür, dass
+dabei kein Ereignis doppelt ankommt oder fehlt (S2, Abnahme Punkt 12).
 
 REST am Orchestrator (intern, über die API erreichbar):
 `POST /sessions`, `GET /sessions?owner_id=`, `GET /sessions/{id}`,
@@ -154,7 +158,8 @@ der angemeldeten Person gehört.
   `stream_usage=True`. Ob vLLM das unterstützt, ist ungeprüft (S1).
 - Die Kontextlänge kommt aus der Modell-Registry.
 - Ergebnis: Ereignis `context_snapshot` mit Segmenten, Summe, Kontextlänge und
-  freiem Rest. Dazu kommen kumulierte Werte in `agent_sessions.stats`.
+  freiem Rest. Summen je Sitzung und Lauf leitet das Web aus diesen Ereignissen
+  ab, ein eigenes Statistikfeld in `agent_sessions` gibt es nicht (S7).
 - Die Middleware fügt der Builder immer hinzu. Eine Definition kann sie nicht
   abschalten.
 
@@ -238,10 +243,77 @@ Werkzeuge aus Dagu, Definitionsplattform, Produktionsmanifeste.
   und `local`, der Router-Pfad bleibt ungeprüft.
 - Tests: keine Testdateien, nur Abnahmeskripte (Entscheidung 16.12.2026).
 
+## 12a. Ergebnisse S3 (17.12.2026)
+
+- `docker compose up agents-sync` baut `modeling-copilot/agents:v1`, importiert es
+  in kind, wendet die Manifeste und das Secret an und lädt das Modell einmalig.
+  Ein zweiter Lauf ändert nichts.
+- `local` ist `qwen3:1.7b` über Ollama 0.40.23 im Cluster. Werkzeugaufrufe
+  funktionieren. Ollama liefert `usage` im Stream, `context_snapshot.exact` ist
+  also echt. Ein Lauf mit zwei Modellaufrufen dauerte auf der CPU knapp 60 s.
+- Die NetworkPolicy greift in kind: Session-Pods sind nur vom Orchestrator aus
+  erreichbar.
+- Für S4: Session-Pods brauchen eine Readiness-Probe auf `/healthz`, weil der
+  Pod sonst als bereit gilt, bevor uvicorn lauscht.
+
+## 12b. Ergebnisse S4 (17.12.2026)
+
+- Der Orchestrator (`modeling-copilot/agents:v2`) verwaltet Sitzungen über
+  `agent_sessions`. Jeder Übergang ist ein bedingtes Update, gleichzeitige Starts
+  ergeben genau einen Pod.
+- Abgenommen im Cluster: Anlegen, Chat über das Gateway, Stopp (Pod weg,
+  Ereignisse lesbar), Neustart mit erhaltenem Verlauf, Archivieren und
+  Wiederherstellen, Leerlauf-Stopp, verwaiste Pods, Absturz (`failed`), `drain`.
+- Das Gateway nimmt die Verbindung erst an und schließt sie dann mit 4401, 4404
+  oder 4409. Ohne Annahme sähe der Client nur ein HTTP 403.
+- Leerlauf: Eine offene Verbindung zählt als Aktivität. Die Frist läuft ab dem
+  Trennen.
+- Ungeprüft: Löschen eines Session-Pods von außen (`kubectl delete pod`); die
+  Prüfung war in der automatischen Ausführung gesperrt. Bekannte Lücke: Ein
+  Stopp während des Pod-Anlegens kann kurz einen verwaisten Pod hinterlassen,
+  die Wartung räumt ihn auf.
+
+## 12c. Ergebnisse S5 (17.12.2026)
+
+- API: `services/agents.py` (Adapter) und `routes/agent_sessions.py`.
+  REST unter `/v1/agent-sessions` mit Eigentümerprüfung. Eine fremde Sitzung
+  liefert immer 404. `pod_name` und `runtime_image` bleiben intern.
+- WebSocket `/v1/agent-sessions/{id}/ws?after_seq=`: erste Nachricht
+  `{"type": "auth", "token": …}` innerhalb von 5 s, sonst 4401. Fremd oder
+  unbekannt 4404, Orchestrator nicht erreichbar 1011. Den Schließcode des
+  Orchestrators (z. B. 4409) gibt die API an den Browser weiter.
+- Die API hängt lokal im `kind`-Netz und erreicht den Orchestrator über
+  `desktop-control-plane:30089`. Produktionswerte fehlen noch.
+- Abgenommen mit einem temporären API-Container und HS256-Tokens. Mit echten
+  RS256-Tokens des lokalen Feedbacksystems ist der Ablauf noch nicht geprüft.
+
+## 12d. Ergebnisse S6 (17.12.2026)
+
+- Tab „Agent“ in der rechten Seitenleiste des Editors (nur freies Modellieren).
+  Code unter `web/src/agents/` (`AgentSidebar.vue`, `useAgentSession.ts`) und
+  `web/src/services/agents.ts`. Der Container bekommt nur Tab und Import.
+- Verbindung: Auth-Nachricht mit dem aktuellen Token. Bei 4401 wird der Token
+  einmal erneuert, bei 4404 oder 4409 neu geladen statt neu verbunden, sonst
+  bis zu drei Wiederverbindungen. Doppelte Ereignisse fallen über `seq` weg.
+- Vite-Proxy mit `ws: true`. Für Produktion muss der Reverse Proxy vor `/api`
+  WebSocket-Upgrades durchlassen (liegt außerhalb von `web/`).
+- Geprüft: Lint und `vue-tsc` ohne Fehler, Ablauf im Modellierungstool mit
+  echtem Login vom Nutzer bestätigt.
+
+## 12e. Ergebnisse S7 (17.12.2026)
+
+- Knopf „Kontext“ im Agent-Tab öffnet `AgentContextPanel.vue`: belegte Token
+  gegenüber Kontextlänge (exakt oder geschätzt), gestapelter Balken mit System,
+  Werkzeuge, Verlauf, Werkzeugergebnisse und Frei, dazu Summen je Sitzung und
+  letztem Lauf.
+- Bei exakter Summe werden die geschätzten Segmente auf die Summe skaliert.
+- Damit ist die Baseline (S0–S7) umgesetzt. Nächste Themen laut Abschnitt 10:
+  Subagenten, HITL, K1–K8, Werkzeuge aus Dagu, Definitionsplattform,
+  Produktionsmanifeste.
+
 ## 13. Offene Punkte
 
 - Router: Token, Basis-URL und tool-fähige Modelle.
-- vLLM und Ollama: Liefern sie `usage` im Stream (`stream_usage=True`)? Wird in
-  S3 mit `local` geprüft.
-- Ollama-Modell für Tool Calling auf CPU auswählen. Image und Modell werden erst
-  nach Freigabe des Downloads geladen (S3).
+- vLLM: Liefert der Router `usage` im Stream (`stream_usage=True`)?
+- Lokale Antwortzeiten: `qwen3:1.7b` auf der CPU ist für die Entwicklung gedacht,
+  nicht für den Lehrbetrieb.

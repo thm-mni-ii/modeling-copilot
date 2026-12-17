@@ -38,6 +38,9 @@ services:
       DOCS_ENABLED: "true"
       CORS_ORIGINS: http://localhost:5173
       DAGU_BASE_URL: http://dagu:8080
+      # Agent orchestrator: NodePort of the local kind node, like Dagu's warm services.
+      AGENTS_BASE_URL: http://desktop-control-plane:30089
+      AGENTS_SERVICE_KEY: ${AGENTS_SERVICE_KEY:-dev-agents-service-key}
       # Own tokens for collab-kit, signed with this private key; the issuer and actor
       # must match the collab-kit service below. A test key for local development only:
       # Portainer takes its own from collab-kit-config and modeling-copilot-api-secrets,
@@ -58,7 +61,7 @@ services:
       mongo:
         condition: service_started
     restart: unless-stopped
-    networks: [default, database]
+    networks: [default, database, kind]
 
   dagu:
     image: ghcr.io/dagucloud/dagu:2.27.0
@@ -103,6 +106,29 @@ services:
       - .:/workspace:ro
       - /var/run/docker.sock:/var/run/docker.sock
       - workflow-sync-state:/state
+    restart: "no"
+
+  agents:
+    image: modeling-copilot/agents:v2
+    build: ./agents
+    profiles: [agents]
+
+  # Local Docker Desktop/kind only: build and deploy the agent runtime into the cluster.
+  agents-sync:
+    image: docker:29-cli
+    entrypoint: ["/bin/sh", "/workspace/agents/infra/dev/sync-agents.sh"]
+    working_dir: /workspace
+    environment:
+      # Pods reach the host MongoDB this way in kind (see agents/docs/baseline-plan.md, section 12).
+      MONGODB_URI: mongodb://admin:admin@host.docker.internal:27222/?authSource=admin
+      AGENTS_SERVICE_KEY: ${AGENTS_SERVICE_KEY:-dev-agents-service-key}
+      ROUTER_BASE_URL: ${ROUTER_BASE_URL:-}
+      ROUTER_API_KEY: ${ROUTER_API_KEY:-}
+      ROUTER_MODEL: ${ROUTER_MODEL:-}
+    volumes:
+      - .:/workspace:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - agents-sync-state:/state
     restart: "no"
 
   ck-mongo:
@@ -223,6 +249,7 @@ volumes:
   dagu-data:
   ck-mongo-data:
   workflow-sync-state:
+  agents-sync-state:
 
 networks:
   database:

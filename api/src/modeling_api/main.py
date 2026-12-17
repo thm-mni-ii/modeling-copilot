@@ -13,6 +13,7 @@ from modeling_api.db.client import client, create_indexes, db
 from modeling_api.db.migrations import require_current
 from modeling_api.services.collab_kit import archive, sweep
 from modeling_api.routes import (
+    agent_sessions,
     analytics,
     learning_paths,
     surveys,
@@ -87,6 +88,7 @@ api.include_router(task_collections.router)
 api.include_router(learning_paths.router)
 api.include_router(analytics.router)
 api.include_router(tours.router)
+api.include_router(agent_sessions.router)
 api.include_router(surveys.router)
 api.include_router(models.router)
 api.include_router(feedback.router)
@@ -97,6 +99,8 @@ api.include_router(group_work.router)
 api.include_router(submissions.router)
 api.include_router(synonym_glossary.router)
 app.include_router(api)
+# WebSocket routes authenticate with their first frame, so they stay outside the bearer dependency.
+app.include_router(agent_sessions.ws_router)
 
 
 @app.get("/health/live", include_in_schema=False)

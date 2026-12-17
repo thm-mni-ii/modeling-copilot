@@ -10,6 +10,7 @@
         <FeedbackSidebar v-if="shownTab === 'feedback'" :feedback-shapes="feedbackShapes" :show-header="false" />
         <SidebarPersistence v-else-if="shownTab === 'persistence'" :show-header="false" />
         <SidebarSync v-else-if="shownTab === 'sync'" :show-header="false" />
+        <AgentSidebar v-else-if="shownTab === 'agent'" :show-header="false" />
         <TaskEditsSidebar v-else-if="shownTab === 'task'" :task-edit="taskEdit ?? null" :sync-state="taskEditSyncState" :selected-edit-ids="selectedTaskEditIds" @focus-edit="emit('focus-task-edit', $event)" @remove-edit="emit('remove-task-edit', $event)" />
         <EvaluationSidebar v-else-if="shownTab === 'evaluations'" :model-id="evaluationModelId" :open-evaluation-id="openEvaluationId ?? null" :evaluation-perspective="evaluationPerspective" :hint-request="hintRequest" @evaluation-updated="emit('evaluation-updated', $event)" @service-detail-opened="sidebarWidth = maxWidth" />
         <SidebarLibrary v-else-if="shownTab === 'languages'" ref="languageLibrary" />
@@ -22,7 +23,7 @@
 import { ref } from 'vue'
 
 // Neben der Komponente gehalten, damit der Tab beim Teilen (Neuaufbau der Ansicht) erhalten bleibt.
-const activeTab = ref<'feedback' | 'persistence' | 'sync' | 'languages' | 'task' | 'evaluations'>('languages')
+const activeTab = ref<'feedback' | 'persistence' | 'sync' | 'agent' | 'languages' | 'task' | 'evaluations'>('languages')
 /** Wählt einen Tab von außen, z. B. für eine Tour, deren Schritte in diesem Tab liegen. */
 export const openSidebarTab = (tab: typeof activeTab.value) => {
   activeTab.value = tab
@@ -40,6 +41,7 @@ import SidebarFrame from './SidebarFrame.vue'
 import SidebarPanelHeader from './SidebarPanelHeader.vue'
 import SidebarPersistence from './SidebarPersistence.vue'
 import SidebarSync from './SidebarSync.vue'
+import AgentSidebar from '@/agents/AgentSidebar.vue'
 import SidebarTabs, { type SidebarTabItem } from './SidebarTabs.vue'
 import FeedbackSidebar from './FeedbackSidebar.vue'
 import TaskEditsSidebar from './TaskEditsSidebar.vue'
@@ -48,7 +50,7 @@ import { currentShare } from '@/collab/sharing/shareModel'
 import { sharedTaskSettings } from '@/collab/worksheet/sharedTask'
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
 
-type SidebarTab = 'feedback' | 'persistence' | 'sync' | 'languages' | 'task' | 'evaluations'
+type SidebarTab = 'feedback' | 'persistence' | 'sync' | 'agent' | 'languages' | 'task' | 'evaluations'
 
 const props = defineProps<{
   collapsed: boolean
@@ -97,6 +99,7 @@ const tabs = computed(() => {
     { value: 'evaluations', icon: 'mdi-chart-timeline-variant', label: 'Auswertungen', active: Boolean(props.openEvaluationId || props.hintRequest || (props.taskActive && canEvaluate.value)) },
     { value: 'persistence', icon: 'mdi-import', label: 'Import/Export', active: freeModeling && !isGuest.value },
     { value: 'sync', icon: 'mdi-sync', label: 'Collab', active: freeModeling, notice: foreignShare.value ? 'Another model is still shared in this browser' : undefined },
+    { value: 'agent', icon: 'mdi-robot-outline', label: 'Agent', active: freeModeling },
     { value: 'languages', icon: 'mdi-bookshelf', label: 'Languages', active: freeModeling && !isGuest.value }
   ]
   return all.filter((tab) => tab.active || tab.notice)

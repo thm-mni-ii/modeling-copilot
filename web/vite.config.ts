@@ -49,6 +49,7 @@ export default defineConfig({
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,
         secure: false,
+        ws: true,
         // Backend registriert seine Routen ohne /api-Präfix (/auth, /v1, /health)
         rewrite: (path) => path.replace(/^\/api/, '')
       }
