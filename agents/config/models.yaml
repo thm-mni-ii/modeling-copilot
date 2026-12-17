@@ -1,0 +1,16 @@
+models:
+  fake:
+    provider: fake
+    context_window: 8192
+  local:
+    provider: openai_compatible
+    base_url: ${LOCAL_MODEL_BASE_URL}
+    api_key: not-needed
+    model: ${LOCAL_MODEL}
+    context_window: 32768
+  router:
+    provider: openai_compatible
+    base_url: ${ROUTER_BASE_URL}
+    api_key: ${ROUTER_API_KEY}
+    model: ${ROUTER_MODEL}
+    context_window: 32768

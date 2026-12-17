@@ -1,0 +1,9 @@
+id: baseline-assistant
+version: 1
+description: Baseline assistant for checking lifecycle, streaming and context statistics
+model: fake
+instructions: |
+  You are a helpful assistant in the Modeling Copilot. Answer briefly.
+tools: [get_current_time]
+limits:
+  max_model_calls: 8

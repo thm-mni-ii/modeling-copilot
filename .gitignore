@@ -4,6 +4,7 @@
 
 # Python tooling and build output
 api/.venv/
+agents/.venv/
 api/.tools/
 **/__pycache__/
 **/*.py[cod]
