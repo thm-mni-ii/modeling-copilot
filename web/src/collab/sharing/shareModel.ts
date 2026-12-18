@@ -13,7 +13,7 @@ import { openWorkpiece } from '@/collab/connection/openWorkpiece'
 import type { HistoryMode } from '@/collab/converters/model/modelHistory'
 import { forgetRoomHistory, keepRoomAsOwnModel, saveRoomAsNewModel, writeRoomToPrivateModel } from '@/collab/historyBuilder/fromRoom'
 import { buildRoomHistory, roomHistoryStart } from '@/collab/historyBuilder/toRoom'
-import { CELLS_MAP, newWorkpiece } from '@/collab/storage/workpiece'
+import { CELLS_MAP, linkOf, newWorkpiece } from '@/collab/storage/workpiece'
 import { languagesIn, xmlOf, type ModelUnit } from '@/collab/converters/model/modelUnits'
 import { collabSettings, loadCollabSettings } from '@/collab/settings/collabSettings'
 import type { LeaveTarget } from './shareChoices'
@@ -460,6 +460,18 @@ const finishEndedShare = async (router: Router, workpieceId: string, privateMode
 
 let checking = false
 
+/** Der Tab zeigt noch das Raummodell eines Shares, den ein anderer Tab geschlossen hat; das Backend hat es gelöscht, der Host geht zu seinem eigenen Modell zurück. */
+const leaveGoneRoom = async (router: Router) => {
+  const host = linkOf(useModelWorkspaceStore().preferences)?.host
+  if (!host || shareDialog.value) return
+  const model = await modelService.get(host.modelId).then(
+    (answer) => answer.data,
+    () => null
+  )
+  notifySuccess('Sharing ended. Your own model is open again.')
+  await leaveLinked(router, model)
+}
+
 /** Asks the backend about the own share: warns before it ends for lack of changes, and saves and closes an ended one. */
 export const checkIdleShare = async (router: Router) => {
   // A visitor has no share of their own to look after.
@@ -479,8 +491,10 @@ export const checkIdleShare = async (router: Router) => {
     }
   } catch (error) {
     // No share, or no answer: the next check asks again.
-    if ((error as AxiosError).response?.status === 404) idleWarning.value = false
-    else console.warn('The share could not be checked.', error)
+    if ((error as AxiosError).response?.status === 404) {
+      idleWarning.value = false
+      await leaveGoneRoom(router)
+    } else console.warn('The share could not be checked.', error)
   } finally {
     checking = false
   }
