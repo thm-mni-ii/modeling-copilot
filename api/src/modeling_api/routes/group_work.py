@@ -9,10 +9,13 @@ from modeling_api.schemas.group_work import (
     CreateGroupWork,
     GroupModelArchived,
     GroupWorkArchived,
+    GroupWorkCourseRenamed,
     GroupWorkPlan,
     GroupWorkRestored,
     GroupWorkResult,
     RemoveGroupMember,
+    RenameGroupWorkCourse,
+    RenameGroupWorkGroup,
     RestoreGroupWork,
 )
 from modeling_api.services.collab_kit import group_work as service
@@ -86,6 +89,33 @@ async def archive_group_work(body: ArchiveGroupWork, user: CurrentUser) -> Group
 )
 async def restore_group_work(body: RestoreGroupWork, user: CurrentUser) -> GroupWorkRestored:
     return GroupWorkRestored.model_validate(await service.restore_course(user, body.course))
+
+
+@router.post(
+    "/rename-course",
+    summary="Rename a course of group work",
+    description=(
+        "Writes the new name into every live room of the course. A name that another course has is refused, "
+        "since the courses would merge. Rooms in the archive keep the name they were archived with. "
+        "Only moderators may call it."
+    ),
+    response_description="How many rooms carry the new name.",
+)
+async def rename_group_work_course(body: RenameGroupWorkCourse, user: CurrentUser) -> GroupWorkCourseRenamed:
+    return GroupWorkCourseRenamed(rooms=await service.rename_course(user, body.course, body.new_name))
+
+
+@router.post(
+    "/rename-group",
+    summary="Rename a group of group work",
+    description=(
+        "Renames the room of an imported group and its Collab-Kit group. A name that another group of the "
+        "course has is refused. Only moderators may call it."
+    ),
+    status_code=204,
+)
+async def rename_group_work_group(body: RenameGroupWorkGroup, user: CurrentUser) -> None:
+    await service.rename_group(user, body.room_id, body.new_name)
 
 
 @router.post(

@@ -164,10 +164,10 @@ def ck(monkeypatch, tasks, presence, deleted, sharing, archiving, archived, arch
         if method == "GET" and path.startswith("/rooms/") and path.split("/")[2] in rooms:
             return httpx.Response(200, json=rooms[path.split("/")[2]])
         if method == "PATCH" and path.startswith("/groups/"):
-            groups[path.split("/")[2]]["settings"] = body["settings"]
+            groups[path.split("/")[2]].update(body)
             return httpx.Response(200, json=groups[path.split("/")[2]])
         if method == "PATCH" and path.startswith("/rooms/"):
-            rooms[path.split("/")[2]]["settings"] = body["settings"]
+            rooms[path.split("/")[2]].update(body)
             return httpx.Response(200, json=rooms[path.split("/")[2]])
         return httpx.Response(404, json={"error": "unknown"})
 

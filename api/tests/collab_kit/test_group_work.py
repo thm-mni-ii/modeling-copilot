@@ -436,6 +436,52 @@ def test_removing_a_member_takes_them_out_of_the_group_and_keeps_the_list_at_the
     assert rooms[room["roomId"]]["settings"]["groupWork"]["members"] == ["2254", "17"]
 
 
+def test_renaming_a_course_rewrites_the_mark_of_all_its_rooms_and_keeps_the_rest(ck, fbs):
+    rooms, _, _, _ = ck
+    created = asyncio.run(group_work.create(TUTOR, COURSE, [{"name": "Gruppe 01", "usernames": ["malb76"], "tasks": [ref(1)]}, {"name": "Gruppe 02", "usernames": [], "tasks": []}], "token"))
+    asyncio.run(group_work.create(TUTOR, "Anderer Kurs", [{"name": "Gruppe 01", "usernames": [], "tasks": []}], "token"))
+
+    assert asyncio.run(group_work.rename_course(TUTOR, COURSE, "Datenbanken SS 27")) == 2
+
+    for room in created:
+        mark = rooms[room["roomId"]]["settings"]["groupWork"]
+        assert mark["course"] == "Datenbanken SS 27"
+        assert "importedAt" in mark and "members" in mark
+    assert sorted(room["settings"]["groupWork"]["course"] for room in rooms.values()) == ["Anderer Kurs", "Datenbanken SS 27", "Datenbanken SS 27"]
+
+
+def test_a_course_is_renamed_only_to_a_free_name_and_only_by_moderators(ck, fbs):
+    asyncio.run(group_work.create(TUTOR, COURSE, [{"name": "Gruppe 01", "usernames": [], "tasks": []}], "token"))
+    asyncio.run(group_work.create(TUTOR, "Anderer Kurs", [{"name": "Gruppe 01", "usernames": [], "tasks": []}], "token"))
+
+    errors = []
+    for user, course, name in ((User(id="5", global_role="USER"), COURSE, "Neu"), (TUTOR, "Gibt es nicht", "Neu"), (TUTOR, COURSE, "  anderer   KURS ")):
+        with pytest.raises(ApiError) as error:
+            asyncio.run(group_work.rename_course(user, course, name))
+        errors.append((error.value.status, error.value.code))
+
+    assert errors == [(403, "FORBIDDEN"), (404, "GROUP_COURSE_NOT_FOUND"), (409, "GROUP_COURSE_EXISTS")]
+    # Nur die Schreibweise zu ändern ist erlaubt.
+    assert asyncio.run(group_work.rename_course(TUTOR, COURSE, COURSE.upper())) == 1
+
+
+def test_renaming_a_group_renames_its_room_and_its_group_and_refuses_a_name_in_use(ck, fbs):
+    rooms, groups, _, _ = ck
+    first, second = asyncio.run(group_work.create(TUTOR, COURSE, [{"name": "Gruppe 01", "usernames": [], "tasks": []}, {"name": "Gruppe 02", "usernames": [], "tasks": []}], "token"))
+
+    asyncio.run(group_work.rename_group(TUTOR, first["roomId"], "Team A"))
+
+    assert rooms[first["roomId"]]["name"] == "Team A"
+    assert sorted(group["name"] for group in groups.values()) == ["Gruppe 02", "Team A"]
+    with pytest.raises(ApiError) as error:
+        asyncio.run(group_work.rename_group(TUTOR, second["roomId"], " team  a "))
+    assert (error.value.status, error.value.code) == (409, "GROUP_EXISTS")
+    rooms["R9"] = {"_id": "R9", "name": "Geteilt", "workpieces": [], "settings": {}}
+    with pytest.raises(ApiError) as error:
+        asyncio.run(group_work.rename_group(TUTOR, "R9", "Neu"))
+    assert error.value.code == "GROUP_ROOM_NOT_FOUND"
+
+
 def test_only_moderators_remove_members_and_only_from_imported_rooms(ck, fbs):
     rooms, groups, _, _ = ck
     (room,) = asyncio.run(group_work.create(TUTOR, COURSE, [{"name": "Gruppe 01", "usernames": ["malb76"], "tasks": [ref(1)]}], "token"))

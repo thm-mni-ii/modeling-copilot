@@ -245,6 +245,41 @@ async def _imported_room(room_id: str) -> dict[str, Any]:
     return room
 
 
+async def rename_course(user: User, course: str, name: str) -> int:
+    """Writes a new course name into the mark of every live room of the course; returns how many rooms.
+    A name another course has is refused, since the courses would merge. Archived rooms keep the old name:
+    they come back under the name they were archived with."""
+    require(is_moderator(user))
+    rooms = await client.list_rooms()
+    ours = [room for room in rooms if in_course(room, course)]
+    if not ours:
+        raise ApiError(404, "GROUP_COURSE_NOT_FOUND", "This course does not exist.")
+    if same(name) != same(course) and any(in_course(room, name) for room in rooms):
+        raise ApiError(409, "GROUP_COURSE_EXISTS", "A course of this name exists already.")
+    for room in ours:
+        # Read right before writing: CK replaces the settings as a whole, so everything else is sent along.
+        fresh = await client.get_room(room["_id"])
+        await client.update_room_settings(room["_id"], {**fresh["settings"], KEY: {**_mark(fresh), "course": name}})
+    return len(ours)
+
+
+async def rename_group(user: User, room_id: str, name: str) -> None:
+    """Renames the room of an imported group and its CK group, which carry the same name.
+    A name another group of the course has is refused; imports find existing rooms by it."""
+    require(is_moderator(user))
+    rooms = await client.list_rooms()
+    room = next((room for room in rooms if room["_id"] == room_id), None)
+    if room is None or not _mark(room):
+        raise ApiError(404, "GROUP_ROOM_NOT_FOUND", "This room does not come from group work.")
+    course = str(_mark(room).get("course", ""))
+    if same(name) != same(room["name"]) and any(other["_id"] != room_id and in_course(other, course) and same(other["name"]) == same(name) for other in rooms):
+        raise ApiError(409, "GROUP_EXISTS", "This course has a group of this name already.")
+    await client.rename_room(room_id, name)
+    group = next((group for group in await client.list_groups() if _mark(group).get("roomId") == room_id), None)
+    if group is not None:
+        await client.rename_group(group["_id"], name)
+
+
 async def remove_member(user: User, room_id: str, member_id: str) -> None:
     """Takes one person out of the group of an imported room; what they did in the room stays.
     The member list at the room keeps them, so the others keep their colors and they get theirs back on return."""

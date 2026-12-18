@@ -70,6 +70,10 @@ async def update_room_settings(room_id: str, settings: dict[str, Any]) -> dict:
     return await _request("PATCH", f"/rooms/{room_id}", {"settings": settings})
 
 
+async def rename_room(room_id: str, name: str) -> dict:
+    return await _request("PATCH", f"/rooms/{room_id}", {"name": name})
+
+
 async def create_group(
     name: str, members: list[str] | None = None, settings: dict[str, Any] | None = None
 ) -> dict:
@@ -89,6 +93,10 @@ async def get_group(group_id: str) -> dict:
 async def update_group_settings(group_id: str, settings: dict[str, Any]) -> dict:
     """CK replaces the settings as a whole; the caller must send foreign keys along."""
     return await _request("PATCH", f"/groups/{group_id}", {"settings": settings})
+
+
+async def rename_group(group_id: str, name: str) -> dict:
+    return await _request("PATCH", f"/groups/{group_id}", {"name": name})
 
 
 async def add_member(group_id: str, actor_id: str) -> dict:

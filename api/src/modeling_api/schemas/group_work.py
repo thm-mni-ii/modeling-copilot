@@ -91,6 +91,24 @@ class GroupWorkRestored(ApiSchema):
     failed: list[str] = Field(description="Entries Collab-Kit refused; another call finishes them.")
 
 
+class RenameGroupWorkCourse(ApiSchema):
+    """A course that gets another name in all its rooms."""
+
+    course: Name = Field(description="The course as given at the import; compared without case and extra spaces.")
+    new_name: Name = Field(description="The new name; a course of that name must not exist yet.")
+
+
+class GroupWorkCourseRenamed(ApiSchema):
+    rooms: int = Field(description="Rooms that carry the new name now.")
+
+
+class RenameGroupWorkGroup(ApiSchema):
+    """A group of an imported room that gets another name, together with its room."""
+
+    room_id: str = Field(min_length=1, max_length=128, description="The room from group work.")
+    new_name: Name = Field(description="The new name; the course must not have a group of that name yet.")
+
+
 class RemoveGroupMember(ApiSchema):
     """One person to take out of the group of an imported room."""
 
