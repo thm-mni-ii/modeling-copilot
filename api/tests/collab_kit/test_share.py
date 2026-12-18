@@ -664,7 +664,7 @@ def test_the_grace_period_of_a_visitor_comes_from_the_collab_settings(ck, presen
 
 
 def test_a_time_out_of_bounds_of_another_type_or_unreadable_counts_as_its_default(ck, monkeypatch, sharing):
-    defaults = {"sweepSeconds": 30, "visitorGraceSeconds": 120, "hostGraceSeconds": 120, "hostEndSeconds": 300, "idleSeconds": 3600}
+    defaults = {"sweepSeconds": 30, "visitorGraceSeconds": 120, "hostGraceSeconds": 120, "hostEndSeconds": 300, "idleSeconds": 7200}
     # Zu kurz, ein Wahrheitswert statt einer Zahl, eine Zahl als Text und zu lang.
     sharing.update(visitorGraceSeconds=5, hostGraceSeconds=True, hostEndSeconds="600", sweepSeconds=500)
     assert asyncio.run(collab_settings.read("sharing")) == defaults

@@ -96,7 +96,7 @@ const notice = computed(() => numberOf('hostAwayMs', 30))
 const lock = computed(() => numberOf('hostGraceSeconds', 120))
 const end = computed(() => numberOf('hostEndSeconds', 300))
 const visitor = computed(() => numberOf('visitorGraceSeconds', 120))
-const idle = computed(() => numberOf('idleSeconds', 3600))
+const idle = computed(() => numberOf('idleSeconds', 7200))
 
 // The bar shows its colors from the settings: normal and while the host is away.
 const normal = computed(() => collabSettings.colors.barColor)
