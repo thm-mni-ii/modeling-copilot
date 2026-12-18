@@ -9,7 +9,7 @@ import { useRouter } from 'vue-router'
 import { useGraphContext } from '@/composables/useGraphContext'
 import CollabDialogs from '@/collab/sharing/CollabDialogs.vue'
 import ModeBar from '@/collab/sharing/ModeBar.vue'
-import { announceSharedTab, checkIdleShare, currentShare, dropStaleShare, guardShareLeave } from '@/collab/sharing/shareModel'
+import { announceSharedTab, checkIdleShare, currentShare, dropStaleShare, guardShareLeave, idleWarning } from '@/collab/sharing/shareModel'
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
 import { linkOf } from '@/collab/storage/workpiece'
 import { holdCollabConnection } from './useCollabConnection'
@@ -26,9 +26,10 @@ onBeforeUnmount(announceSharedTab())
 // A share kept by this browser may belong to another account or have ended meanwhile.
 void dropStaleShare()
 
-// A share without changes ends: once on opening the editor, then regularly while this browser hosts.
+// A share without changes ends: once on opening the editor, then regularly while this browser hosts or a warning stands
+// (another tab may have closed the share meanwhile; only the answer of the backend clears the warning).
 void checkIdleShare(router)
-const idleCheck = setInterval(() => currentShare.value?.privateModelId && void checkIdleShare(router), 60_000)
+const idleCheck = setInterval(() => (currentShare.value?.privateModelId || idleWarning.value) && void checkIdleShare(router), 60_000)
 onBeforeUnmount(() => clearInterval(idleCheck))
 
 // Sits in the editor and shows only the dialogs of sharing: the live connection lasts as long as the editor, not a sidebar tab.
