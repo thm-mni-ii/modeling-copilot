@@ -25,7 +25,7 @@
   <v-dialog :model-value="shareDialog === 'link'" width="440" persistent>
     <v-card title="Your model is shared" text="Everyone who is signed in can join while you share.">
       <v-card-text class="pt-0">
-        <ShareCopyCard :link="link" hint="Send it to the people you want to work with" />
+        <ShareCopyCard :link="link" hint="Send it to the people you want to work with" @copied="linkCopied" />
         <div class="share-section">Visitors</div>
         <v-chip v-for="chip in summary" :key="chip.key" :prepend-icon="chip.icon" size="small" variant="flat" class="share-chip mr-1" :class="{ 'share-chip--open': chip.open }">{{ chip.text }}</v-chip>
         <div class="share-section">History</div>
@@ -119,6 +119,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
+import { notifySuccess } from '@/composables/useNotifications'
 import ChoiceCards from './ChoiceCards.vue'
 import ShareCopyCard from './ShareCopyCard.vue'
 import { useCollabConnection } from '@/collab/connection/useCollabConnection'
@@ -146,6 +147,12 @@ const closeDialog = () => {
 }
 
 const link = computed(() => (currentShare.value ? shareLink(router, currentShare.value.roomId) : ''))
+
+// Der Link ist kopiert: Dialog schließen, das Toast bestätigt es.
+const linkCopied = () => {
+  closeDialog()
+  notifySuccess('Link copied')
+}
 
 /** Runs one step of a dialog; a failure stays in the dialog, so the step can be tried again. */
 const run = async (step: () => Promise<void>) => {
