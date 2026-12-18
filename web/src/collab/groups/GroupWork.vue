@@ -11,6 +11,7 @@
         <v-btn icon="mdi-information-outline" data-tour="group-work-info" size="small" :variant="info ? 'tonal' : 'text'" :color="info ? 'primary' : undefined" aria-label="About group work" :aria-expanded="info" @click="info = !info" />
         <v-spacer />
         <v-btn v-if="canArchive && archiveOffered()" variant="text" prepend-icon="mdi-archive-outline" data-tour="group-work-archive" @click="archive = true">Archive</v-btn>
+        <v-btn :variant="selecting ? 'flat' : 'outlined'" :color="selecting ? 'primary' : undefined" prepend-icon="mdi-checkbox-multiple-marked-outline" data-tour="group-work-select" @click="selecting = !selecting">{{ selecting ? 'Done' : 'Select' }}</v-btn>
         <v-btn variant="outlined" prepend-icon="mdi-plus" data-tour="group-work-new" @click="overview?.newCourse()">New course</v-btn>
         <!-- The dot of the import tour sits on the button it explains; ViewCollab leaves it out of the row at the top. -->
         <span class="import-button">
@@ -32,7 +33,7 @@
               <h4>Adding a course or group by hand</h4>
               <p>"New course" opens a bar for the course name; the course shows as a draft until you add its first group. "Add group" opens a bar for the group name, and each group gets its own room. Add people and tasks afterwards with the "+" in its row.</p>
               <h4>Adding tasks and people</h4>
-              <p>The "+" in a row adds to that group, the bar above the table to all groups you ticked; also long after the import. A task can be any one with a release, each group gets its own model, groups that already have it are skipped. People are added by login name or email.</p>
+              <p>The "+" in a row adds to that group; "Select" at the top lets you tick groups in one or more courses and add a task or people to all of them at once. Both work long after the import. A task can be any one with a release, each group gets its own model, groups that already have it are skipped. People are added by login name or email.</p>
             </div>
             <div>
               <h4>The CSV</h4>
@@ -45,6 +46,8 @@
               <p>The person hasn't opened the Modeling Copilot yet. Until then, only their ID shows.</p>
               <h4>Removing</h4>
               <p>The import never removes anyone. Hover over a person and click × to take them out of the group; what they did stays. A model's archive icon puts it into the archive with its task; you restore it from the Archive.</p>
+              <h4>Renaming</h4>
+              <p>The pencil next to a course or group name changes it. A course keeps all its groups, and a name that is taken is refused. Archived courses keep the name they were archived with.</p>
               <h4>Archiving a course</h4>
               <p>"Archive course" takes all its rooms, groups and models into the archive. Under "Archive" you bring back the whole course or single entries.</p>
             </div>
@@ -56,7 +59,7 @@
         <v-sheet v-show="importing" border rounded="lg" class="pa-4 mx-4 mt-4 mb-4"><GroupWorkImport :courses="overview?.courses ?? []" @created="created" /></v-sheet>
       </v-expand-transition>
       <!-- Umschließt die Übersicht, damit die Tour sie als Ganzes zeigt; GroupModels hat mehrere Wurzeln. -->
-      <div data-tour="group-work-rooms"><GroupModels ref="overview" imported :search="search ?? ''" @archived="emit('created')" @changed="emit('created')" /></div>
+      <div data-tour="group-work-rooms"><GroupModels ref="overview" v-model:selecting="selecting" imported :search="search ?? ''" @archived="emit('created')" @changed="emit('created')" /></div>
     </div>
   </div>
 </template>
@@ -79,6 +82,8 @@ const emit = defineEmits<{ created: [] }>()
 
 const search = ref<string | null>('')
 const importing = ref(false)
+/** Whether the groups of all courses can be ticked, to add a task or people to several at once. */
+const selecting = ref(false)
 const info = ref(false)
 const archive = ref(false)
 const overview = shallowRef<InstanceType<typeof GroupModels>>()

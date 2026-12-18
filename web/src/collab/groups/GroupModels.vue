@@ -1,4 +1,18 @@
 <template>
+  <!-- Die Auswahl gilt für alle Kurse zugleich; ihre Leiste steht ganz oben, die für Aufgabe oder Person darunter. -->
+  <template v-if="imported && selecting">
+    <div class="selection d-flex align-center ga-2 px-4 py-2">
+      <v-icon icon="mdi-checkbox-multiple-marked-outline" size="18" />
+      <span class="text-body-2 font-weight-medium">{{ selectionLabel }}</span>
+      <v-spacer />
+      <template v-if="chosenRooms.length">
+        <v-btn size="small" variant="text" color="primary" prepend-icon="mdi-clipboard-plus-outline" @click="openChosen('task')">Add task</v-btn>
+        <v-btn size="small" variant="text" color="primary" prepend-icon="mdi-account-plus-outline" @click="openChosen('member')">Add member</v-btn>
+        <v-btn size="small" variant="text" @click="chosen = []">Clear</v-btn>
+      </template>
+    </div>
+    <GroupWorkAdd v-if="adding && addingAt === ''" :target="adding" @close="adding = null" @added="added" />
+  </template>
   <!-- Oben die Leiste für einen neuen Kurs und die Entwürfe: ein Kurs ohne Gruppe gibt es nur hier im Frontend, angelegt wird er mit seiner ersten Gruppe. -->
   <div v-if="imported && (drafting || draftCourses.length)" class="course-draft">
     <section v-if="drafting" class="course"><GroupBar :course="null" :rooms="courseRooms" @close="closeBar" @named="courseNamed" /></section>
@@ -24,10 +38,14 @@
     <div class="course-list">
       <section v-for="{ key, mark, rooms } in byCourse" :key="key ?? ''" class="course">
         <div class="course__head" :data-tour="key === tourCourse ? 'group-work-course-box' : undefined">
-          <button type="button" class="course__toggle" :aria-expanded="isOpen(key)" @click="toggle(key)">
+          <v-checkbox-btn v-if="selecting && mark.course" :model-value="chosenIn(rooms).length === rooms.length" :indeterminate="!!chosenIn(rooms).length && chosenIn(rooms).length < rooms.length" density="compact" class="course__choose" :aria-label="`All groups of ${mark.course}`" @update:model-value="chooseAll(rooms, $event)" />
+          <RenameField v-if="renaming === `course:${key}`" :name="mark.course" label="Course name" :busy="renameBusy" @save="renameCourse(key, mark.course, $event)" @close="renaming = null" />
+          <button v-else type="button" class="course__toggle" :aria-expanded="isOpen(key)" @click="toggle(key)">
             <v-icon :icon="isOpen(key) ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="20" />
             <span class="course__name">{{ mark.course || 'Without course' }}</span>
+            <v-icon v-if="mark.course" icon="mdi-pencil-outline" size="14" class="pencil" role="button" tabindex="0" aria-label="Rename the course" @click.stop="renaming = `course:${key}`" @keydown.enter.stop="renaming = `course:${key}`" />
             <v-chip size="x-small" label>{{ rooms.length }} {{ rooms.length === 1 ? 'group' : 'groups' }}</v-chip>
+            <v-chip v-if="selecting && chosenIn(rooms).length" size="x-small" label color="info" variant="tonal">{{ chosenIn(rooms).length }} selected</v-chip>
             <span class="course__date">last import {{ formattedDate(lastImport.get(key) ?? mark.importedAt) }}</span>
           </button>
           <TourBeacon v-if="key === tourCourse" :tour-id="groupWorkGroupsTour.id" />
@@ -37,20 +55,10 @@
         </div>
         <GroupBar v-if="addingGroup === mark.course" :course="mark.course" :rooms="courseRooms" @close="closeBar" @added="groupAdded" />
         <div v-if="isOpen(key)" class="course__body">
-          <!-- Appears once groups of the course are ticked; what it adds goes to exactly those. -->
-          <div v-if="mark.course && chosenIn(rooms).length" class="selection d-flex align-center ga-2 px-3 py-1">
-            <v-icon icon="mdi-checkbox-multiple-marked-outline" size="18" />
-            <span class="text-body-2 font-weight-medium">{{ chosenIn(rooms).length }} {{ chosenIn(rooms).length === 1 ? 'group' : 'groups' }} selected</span>
-            <v-spacer />
-            <v-btn size="small" variant="text" color="primary" prepend-icon="mdi-clipboard-plus-outline" @click="open('task', mark.course, chosenIn(rooms))">Add task</v-btn>
-            <v-btn size="small" variant="text" color="primary" prepend-icon="mdi-account-plus-outline" @click="open('member', mark.course, chosenIn(rooms))">Add member</v-btn>
-            <v-btn size="small" variant="text" icon="mdi-close" aria-label="Clear the selection" @click="chooseAll(rooms, false)" />
-          </div>
-          <GroupWorkAdd v-if="adding && adding.course === mark.course && addingAt === ''" :target="adding" @close="adding = null" @added="added" />
           <v-table density="compact">
             <thead>
               <tr>
-                <th v-if="mark.course" class="choose" :data-tour="key === tourCourse ? 'group-work-choose' : undefined"><v-checkbox-btn :model-value="chosenIn(rooms).length === rooms.length" :indeterminate="!!chosenIn(rooms).length && chosenIn(rooms).length < rooms.length" density="compact" aria-label="All groups" @update:model-value="chooseAll(rooms, $event)" /></th>
+                <th v-if="mark.course && selecting" class="choose"></th>
                 <th>Group</th>
                 <th>Tasks</th>
                 <th>Members</th>
@@ -60,8 +68,11 @@
               <!-- The tour "Groups after the import" shows the first row of the first course with a name. -->
               <template v-for="({ room, models, members }, row) in rooms" :key="room._id">
                 <tr :data-tour="key === tourCourse && row === 0 ? 'group-work-row' : undefined">
-                  <td v-if="mark.course" class="choose"><v-checkbox-btn v-model="chosen" :value="room._id" density="compact" :aria-label="room.name" /></td>
-                  <td>{{ room.name }}</td>
+                  <td v-if="mark.course && selecting" class="choose"><v-checkbox-btn v-model="chosen" :value="room._id" density="compact" :aria-label="room.name" /></td>
+                  <td>
+                    <RenameField v-if="renaming === `room:${room._id}`" :name="room.name" label="Group name" :busy="renameBusy" @save="renameGroup(room._id, $event)" @close="renaming = null" />
+                    <template v-else>{{ room.name }} <v-icon v-if="mark.course" icon="mdi-pencil-outline" size="14" class="pencil" role="button" tabindex="0" aria-label="Rename the group" @click="renaming = `room:${room._id}`" @keydown.enter="renaming = `room:${room._id}`" /></template>
+                  </td>
                   <td>
                     <v-chip v-for="model in models" :key="model.workpiece._id" size="small" variant="outlined" prepend-icon="mdi-clipboard-text-outline" class="mr-1 my-1 removable"
                       >{{ model.task ?? model.workpiece.name }}
@@ -107,7 +118,7 @@
                   </td>
                 </tr>
                 <!-- The bar for a task or people of this one group, right below its row. -->
-                <tr v-if="adding && adding.course === mark.course && addingAt === room._id">
+                <tr v-if="adding && addingAt === room._id">
                   <td colspan="4" class="bar-cell"><GroupWorkAdd :target="adding" @close="adding = null" @added="added" /></td>
                 </tr>
               </template>
@@ -168,7 +179,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { notifyError, notifySuccess } from '@/composables/useNotifications'
 import httpClient from '@/services/api/httpClient'
 import { apiErrorMessage, collabErrorMessage, loadCollabKit } from '@/collab/kit/collabKit'
@@ -181,14 +192,15 @@ import { groupWorkGroupsTour } from '@/tours/collabAdmin'
 import { groupModelsTour } from '@/tours/groups'
 import GroupWorkAdd, { type AddTarget } from './GroupWorkAdd.vue'
 import GroupBar from './GroupBar.vue'
+import RenameField from './RenameField.vue'
 import { sameName } from './groupWork'
 
 /** `imported`: only the rooms from a participant list, with import and members, as the "Group work" tab shows them. */
-const props = withDefaults(defineProps<{ imported?: boolean; search?: string }>(), { imported: false, search: '' })
+const props = withDefaults(defineProps<{ imported?: boolean; search?: string; selecting?: boolean }>(), { imported: false, search: '', selecting: false })
 /** Reports that a course went to the archive or rooms got models, so <ck-management> reloads too. */
-const emit = defineEmits<{ archived: []; changed: []; loaded: [] }>()
+const emit = defineEmits<{ archived: []; changed: []; loaded: []; 'update:selecting': [boolean] }>()
 
-/** The rooms ticked, by ID; what the dialog adds where, while it is open. */
+/** The rooms ticked, by ID, across all courses; what the bar adds where, while it is open. */
 const chosen = ref<string[]>([])
 const adding = ref<AddTarget | null>(null)
 /** The bar for the name of a new course, the courses named but without a group yet, and the course whose bar for a new group is open. */
@@ -203,8 +215,32 @@ const closeBar = () => {
 const addingAt = ref('')
 const open = (kind: AddTarget['kind'], course: string, rooms: Pick<GroupRoom, 'room'>[], at = '') => {
   addingAt.value = at
-  adding.value = { kind, course, rooms: rooms.map((group) => group.room.name) }
+  adding.value = { kind, targets: [{ course, rooms: rooms.map((group) => group.room.name) }] }
 }
+/** The groups ticked in all courses, also those the search hides, and what the bar says about them. */
+const chosenRooms = computed(() => groupRooms.value.filter((group) => group.imported?.course && chosen.value.includes(group.room._id)))
+const selectionLabel = computed(() => {
+  if (!chosenRooms.value.length) return 'Tick the groups to add to'
+  const courses = new Set(chosenRooms.value.map((group) => courseKey(group.imported))).size
+  const hidden = chosenRooms.value.filter((group) => !shown.value.includes(group)).length
+  return `${chosenRooms.value.length} ${chosenRooms.value.length === 1 ? 'group' : 'groups'} in ${courses} ${courses === 1 ? 'course' : 'courses'} selected${hidden ? `, ${hidden} hidden by the search` : ''}`
+})
+/** Opens the bar for all groups ticked, one target per course. */
+const openChosen = (kind: AddTarget['kind']) => {
+  addingAt.value = ''
+  const perCourse = new Map<string, string[]>()
+  for (const group of chosenRooms.value) perCourse.set(group.imported!.course, [...(perCourse.get(group.imported!.course) ?? []), group.room.name])
+  adding.value = { kind, targets: [...perCourse].map(([course, rooms]) => ({ course, rooms })) }
+}
+// Switching the selection off drops the ticks and the bar that belongs to them.
+watch(
+  () => props.selecting,
+  (on) => {
+    if (on) return
+    chosen.value = []
+    if (adding.value && addingAt.value === '') adding.value = null
+  }
+)
 const chosenIn = (rooms: GroupRoom[]) => rooms.filter((group) => chosen.value.includes(group.room._id))
 /** The box in the header: all rooms of the course shown, or none of them. */
 const chooseAll = (rooms: GroupRoom[], all: boolean) => {
@@ -356,9 +392,31 @@ const archiveCourse = async () => {
   }
 }
 
+/** The name being changed, as `course:<key>` or `room:<id>`; only one at a time. */
+const renaming = ref<string | null>(null)
+const renameBusy = ref(false)
+/** Sends the new name; on success the overview loads anew, and a course keeps its open or folded state under the new name. */
+const rename = async (path: string, body: object, done: string, wasOpen = false, newKey = '') => {
+  renameBusy.value = true
+  try {
+    await httpClient.post(`/v1/group-work/${path}`, body)
+    renaming.value = null
+    notifySuccess(done)
+    await added()
+    if (wasOpen) openCourses.value = openSet().add(newKey)
+  } catch (error) {
+    notifyError(`It could not be renamed: ${apiErrorMessage(error)}`)
+  } finally {
+    renameBusy.value = false
+  }
+}
+const renameCourse = (key: string | null, course: string, name: string) => rename('rename-course', { course, newName: name }, `Renamed to ${name}.`, isOpen(key), courseKey({ course: name } as GroupWorkMark) ?? '')
+const renameGroup = (roomId: string, name: string) => rename('rename-group', { roomId, newName: name }, `Renamed to ${name}.`)
+
 /** After adding: the choice is done, the new models and people show. */
 const added = async () => {
   chosen.value = []
+  emit('update:selecting', false)
   await reload()
   emit('changed')
 }
@@ -433,6 +491,10 @@ onMounted(reload)
   outline: none;
 }
 
+.course__choose {
+  flex: none;
+}
+
 .course__name {
   font-size: 15px;
   font-weight: 600;
@@ -501,6 +563,29 @@ onMounted(reload)
 /* While a tour step highlights the row, the icons show without hovering; scoped CSS marks only the last part, so the class of driver.js above still counts. */
 .driver-active-element .removable .chip-action {
   opacity: 0.7;
+}
+
+/* The pencil only on hover, like the × of a chip; on touch always. */
+.pencil {
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.course__toggle:hover .pencil,
+tr:hover .pencil,
+.pencil:focus {
+  opacity: 0.6;
+}
+
+.pencil:hover {
+  opacity: 1 !important;
+}
+
+@media (hover: none) {
+  .pencil {
+    opacity: 0.6;
+  }
 }
 
 .bar-cell {

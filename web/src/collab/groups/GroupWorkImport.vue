@@ -419,7 +419,7 @@ const adding = ref<AddTarget | null>(null)
 const addingTo = ref('')
 const openAdd = (kind: AddTarget['kind'], group: PreviewGroup) => {
   addingTo.value = group.name
-  adding.value = { kind, course: course.value?.trim() ?? '', rooms: [group.name] }
+  adding.value = { kind, targets: [{ course: course.value?.trim() ?? '', rooms: [group.name] }] }
 }
 const addChosen = (choice: AddChoice) => {
   const e = edit(addingTo.value)

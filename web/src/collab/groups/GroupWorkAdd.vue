@@ -8,7 +8,7 @@
     <v-text-field v-else v-model="people" placeholder="Login name or email, several separated by commas" aria-label="Login name or email" autofocus single-line hide-details class="group-bar__field" variant="outlined" color="primary" density="compact" @keyup.enter="add" />
     <span class="text-caption text-medium-emphasis">{{ note }}</span>
     <template #action>
-      <v-btn size="small" color="primary" variant="flat" :disabled="target.kind === 'task' ? !versionId : !usernames.length" :loading="adding" @click="add">Add to {{ target.rooms.length }} {{ target.rooms.length === 1 ? 'group' : 'groups' }}</v-btn>
+      <v-btn size="small" color="primary" variant="flat" :disabled="target.kind === 'task' ? !versionId : !usernames.length" :loading="adding" @click="add">Add to {{ roomCount }} {{ roomCount === 1 ? 'group' : 'groups' }}</v-btn>
     </template>
   </GroupBarFrame>
 </template>
@@ -21,11 +21,10 @@ import GroupBarFrame from './GroupBarFrame.vue'
 import { sendGroups, type AppliedRoom } from './groupWork'
 import { useTaskPicker } from './useTaskPicker'
 
-/** What gets added where: a task or people, to rooms of a course by name. */
+/** What gets added where: a task or people, to rooms by name in one or more courses. */
 export interface AddTarget {
   kind: 'task' | 'member'
-  course: string
-  rooms: string[]
+  targets: { course: string; rooms: string[] }[]
 }
 
 /** What the bar chose, for `local`: the import preview adds it itself instead of sending it. */
@@ -43,6 +42,7 @@ const { tasks, loadingTasks, versions, taskId, versionId, releaseLabel, chooseTa
 const people = ref('')
 const adding = ref(false)
 
+const roomCount = computed(() => props.target?.targets.reduce((sum, { rooms }) => sum + rooms.length, 0) ?? 0)
 /** What the rule is; where it goes shows on the button. */
 const note = computed(() => (props.target?.kind === 'member' ? 'Only people who have signed in to the Feedbacksystem once.' : 'Groups that have this task are skipped.'))
 /** The people typed in; emails in lower case, as the import sends them. */
@@ -83,14 +83,16 @@ const add = async () => {
   adding.value = true
   const applied: AppliedRoom[] = []
   try {
-    for (let start = 0; start < target.rooms.length; start += BATCH) {
-      const groups = target.rooms.slice(start, start + BATCH).map((name) => ({ name, ...request }))
-      applied.push(...(await sendGroups(target.course, groups)))
-    }
+    // One request per course and batch; what an earlier one added stays if a later one fails.
+    for (const { course, rooms } of target.targets)
+      for (let start = 0; start < rooms.length; start += BATCH) {
+        const groups = rooms.slice(start, start + BATCH).map((name) => ({ name, ...request }))
+        applied.push(...(await sendGroups(course, groups)))
+      }
     report(target.kind, applied)
     emit('close')
   } catch (error) {
-    notifyError(`${target.kind === 'task' ? 'The task' : 'The people'} could not be added: ${apiErrorMessage(error)}`)
+    notifyError(`${target.kind === 'task' ? 'The task' : 'The people'} could not be added: ${apiErrorMessage(error)}${applied.length ? ' What was added before stays.' : ''}`)
   } finally {
     adding.value = false
     if (applied.some((room) => room.workpieceIds.length || room.addedMembers.length)) emit('added')
