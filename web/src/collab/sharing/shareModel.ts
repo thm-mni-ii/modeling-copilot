@@ -4,7 +4,7 @@ import type { RouteLocationNormalized, Router } from 'vue-router'
 import httpClient from '@/services/api/httpClient'
 import modelService from '@/services/model/model.service'
 import { cloneJson } from '@/model/ModelSnapshot'
-import { notifyError, notifyWarning } from '@/composables/useNotifications'
+import { notifyError, notifySuccess, notifyWarning } from '@/composables/useNotifications'
 import type { Model } from '@/services/api/types/model'
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
 import { apiErrorMessage, loadCollabKit } from '@/collab/kit/collabKit'
@@ -13,7 +13,8 @@ import { openWorkpiece } from '@/collab/connection/openWorkpiece'
 import type { HistoryMode } from '@/collab/converters/model/modelHistory'
 import { forgetRoomHistory, keepRoomAsOwnModel, saveRoomAsNewModel, writeRoomToPrivateModel } from '@/collab/historyBuilder/fromRoom'
 import { buildRoomHistory, roomHistoryStart } from '@/collab/historyBuilder/toRoom'
-import { newWorkpiece } from '@/collab/storage/workpiece'
+import { CELLS_MAP, linkOf, newWorkpiece } from '@/collab/storage/workpiece'
+import { languagesIn, xmlOf, type ModelUnit } from '@/collab/converters/model/modelUnits'
 import { collabSettings, loadCollabSettings } from '@/collab/settings/collabSettings'
 import type { LeaveTarget } from './shareChoices'
 
@@ -38,6 +39,8 @@ interface Share {
   workpieceId: string
   /** The ID of the host, so everyone can tell whose cursor is the presenter's; empty for a share stored before this was kept. */
   hostId: string
+  /** The short code next to the link that leads to the room; null for visitors and for a share from before codes. */
+  code: string | null
   /** The host's private model; it stays unlinked while sharing. Null for visitors. */
   privateModelId: string | null
   /** The model linked to the workpiece, open in the editor; it has no access after closing and is deleted. */
@@ -50,7 +53,7 @@ const SHARE_KEY = 'collabShare'
 const storedShare = (): Share | null => {
   try {
     const stored = JSON.parse(localStorage.getItem(SHARE_KEY) ?? 'null') as Partial<Share> | null
-    return typeof stored?.roomId === 'string' && typeof stored.workpieceId === 'string' ? ({ ...stored, hostId: typeof stored.hostId === 'string' ? stored.hostId : '' } as Share) : null
+    return typeof stored?.roomId === 'string' && typeof stored.workpieceId === 'string' ? ({ ...stored, hostId: typeof stored.hostId === 'string' ? stored.hostId : '', code: typeof stored.code === 'string' ? stored.code : null } as Share) : null
   } catch {
     return null
   }
@@ -241,7 +244,7 @@ export const shareModel = async (router: Router, { history = 'none', ...options 
 
   const { name, contract, units } = newWorkpiece('', privateModel.name, languages, history)
   const task = options.task && Boolean(workspace.taskReference)
-  const shared = await request(() => httpClient.post<{ roomId: string; workpieceId: string; hostId: string; created: boolean }>('/v1/share', { name, contract, units, ...options, task, modelId: privateModel.id }))
+  const shared = await request(() => httpClient.post<{ roomId: string; workpieceId: string; hostId: string; created: boolean; code: string | null }>('/v1/share', { name, contract, units, ...options, task, modelId: privateModel.id }))
   const ck = await loadCollabKit()
   const [room, workpiece] = await Promise.all([ck.rooms.get(shared.roomId), ck.workpieces.get(shared.workpieceId)])
   // The host already shares: the workpiece holds the live state, which must not be overwritten.
@@ -261,8 +264,20 @@ export const shareModel = async (router: Router, { history = 'none', ...options 
   }
 
   const linkedModelId = await openWorkpiece(router, room, workpiece, { modelId: privateModel.id, ...(await roomHistoryStart(ck, workpiece)) })
-  current.value = { roomId: shared.roomId, workpieceId: shared.workpieceId, hostId: shared.hostId, privateModelId: privateModel.id, linkedModelId }
+  current.value = { roomId: shared.roomId, workpieceId: shared.workpieceId, hostId: shared.hostId, code: shared.code, privateModelId: privateModel.id, linkedModelId }
   return shareLink(router, shared.roomId)
+}
+
+/** Joins with the code of a share, in any case; the backend finds the room, then it goes on as through the link. */
+export const joinByCode = async (router: Router, code: string) => {
+  let roomId: string
+  try {
+    roomId = (await httpClient.post<{ roomId: string }>('/v1/share/join-code', { code })).data.roomId
+  } catch (error) {
+    if ((error as AxiosError).response?.status === 404) throw new Error('No shared model has this code.')
+    throw new Error(apiErrorMessage(error))
+  }
+  return joinShare(router, roomId)
 }
 
 /** Joins through the link and opens the workpiece; the host of the room passes as host. */
@@ -272,7 +287,7 @@ export const joinShare = async (router: Router, roomId: string) => {
   const [room, workpiece] = await Promise.all([ck.rooms.get(joined.roomId), ck.workpieces.get(joined.workpieceId)])
   if (joined.role === 'host') return openWorkpiece(router, room, workpiece)
   // Set before the editor mounts, so the connection of the visitor finds the share.
-  current.value = { roomId, workpieceId: joined.workpieceId, hostId: joined.hostId, privateModelId: null, linkedModelId: null }
+  current.value = { roomId, workpieceId: joined.workpieceId, hostId: joined.hostId, code: null, privateModelId: null, linkedModelId: null }
   // The ID from openWorkpiece, not from the store: on switching to an existing model the store still holds the one before.
   try {
     current.value = { ...current.value, linkedModelId: await openWorkpiece(router, room, workpiece) }
@@ -344,6 +359,7 @@ const leaveLinked = async (router: Router, model: Model | null) => {
   const target = pendingTarget.value
   pendingTarget.value = null
   current.value = null
+  idleWarning.value = false
   settingsLoaded.value = false
   presenting.value = false
   personColors.value = {}
@@ -419,6 +435,89 @@ export const leaveAsVisitor = async (router: Router, keep: boolean, name?: strin
   const roomId = current.value?.roomId
   if (roomId) await httpClient.post('/v1/share/leave', { roomId }).catch(() => undefined)
   await leaveLinked(router, saved)
+}
+
+/** Whether the share of the host ends soon for lack of changes; the dialog then asks. */
+export const idleWarning = ref(false)
+
+/** Keeps the room open: the time without changes starts again. */
+export const keepShare = async () => {
+  await reopenShare()
+  idleWarning.value = false
+}
+
+/**
+ * Saves what an ended share left in its workpiece as a version of the private model, then closes the share;
+ * the state comes from collab-kit, so this works whether the room model is open or not.
+ */
+const finishEndedShare = async (router: Router, workpieceId: string, privateModelId: string) => {
+  const ck = await loadCollabKit()
+  const [workpiece, { units }] = await Promise.all([ck.workpieces.get(workpieceId), ck.workpieces.unitsAt<ModelUnit>(workpieceId, { map: CELLS_MAP })])
+  const workspace = useModelWorkspaceStore()
+  const linked = current.value?.workpieceId === workpieceId ? current.value.linkedModelId : null
+  // Auch ein Tab, der den Share nicht selbst gestartet hat, zeigt das Raummodell: erkennbar am Link im Modell.
+  const inRoom = (Boolean(linked) && workspace.model?.id === linked) || linkOf(workspace.preferences)?.workpieceId === workpieceId
+  let saved: Model | null = null
+  try {
+    // A workpiece that was never written has nothing to save.
+    const xml = xmlOf(units)
+    if (xml) saved = await writeRoomToPrivateModel(privateModelId, workpieceId, { xml, languages: languagesIn(new Map(units), workpiece) })
+  } catch (error) {
+    // A deleted model has nothing to save into; anything else is tried again with the next check.
+    if ((error as AxiosError).response?.status !== 404) throw error
+  }
+  await request(() => httpClient.post('/v1/share/close'))
+  idleWarning.value = false
+  if (saved) notifySuccess(`Sharing ended after a while without changes. The state was saved as a version of "${saved.name}".`)
+  if (inRoom) await leaveLinked(router, saved)
+  else current.value = null
+}
+
+let checking = false
+
+/** Der Tab zeigt noch das Raummodell eines Shares, den ein anderer Tab geschlossen hat; das Backend hat es gelöscht, der Host geht zu seinem eigenen Modell zurück. */
+const leaveGoneRoom = async (router: Router) => {
+  const host = linkOf(useModelWorkspaceStore().preferences)?.host
+  if (!host || shareDialog.value) return
+  const model = await modelService.get(host.modelId).then(
+    (answer) => answer.data,
+    () => null
+  )
+  notifySuccess('Sharing ended. Your own model is open again.')
+  await leaveLinked(router, model)
+}
+
+/** Asks the backend about the own share: warns before it ends for lack of changes, and saves and closes an ended one. */
+export const checkIdleShare = async (router: Router) => {
+  // A visitor has no share of their own to look after.
+  if (checking || (current.value && !current.value.privateModelId)) return
+  checking = true
+  try {
+    const { data } = await httpClient.get<{ roomId: string; workpieceId: string | null; ended: boolean; endingSoon: boolean; modelId: string | null }>('/v1/share')
+    idleWarning.value = data.endingSoon
+    // Der Raum des Hosts bleibt nach dem Schließen bestehen, nur ohne Werkstück: dann ist der Share weg.
+    if (!data.workpieceId) {
+      await leaveGoneRoom(router)
+      return
+    }
+    // A share from before the backend kept the model is known only to the browser that started it.
+    const modelId = data.modelId ?? (current.value?.roomId === data.roomId ? current.value.privateModelId : null)
+    if (data.ended && data.workpieceId && modelId) {
+      const { workpieceId } = data
+      const finish = () => finishEndedShare(router, workpieceId, modelId)
+      // Mehrere Tabs desselben Hosts: nur einer speichert, die anderen prüfen später wieder (dann gibt es den Share nicht mehr).
+      if (navigator.locks) await navigator.locks.request('share-finish', { ifAvailable: true }, (lock) => (lock ? finish() : undefined))
+      else await finish()
+    }
+  } catch (error) {
+    // No share, or no answer: the next check asks again.
+    if ((error as AxiosError).response?.status === 404) {
+      idleWarning.value = false
+      await leaveGoneRoom(router)
+    } else console.warn('The share could not be checked.', error)
+  } finally {
+    checking = false
+  }
 }
 
 /**

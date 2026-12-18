@@ -15,7 +15,8 @@ interface NavigationItem {
 const workspaceItems: NavigationItem[] = [
   { title: 'My Models', description: 'Create models, continue your work, and manage saved versions.', icon: 'mdi-folder-outline', route: 'Models' },
   { title: 'Learning paths', description: 'Explore learning paths and continue your activities.', icon: 'mdi-map-marker-path', route: 'LearningPathRuns' },
-  { title: 'Submissions', description: 'Submit Models and Get Feedback', icon: 'mdi-comment-check-outline', route: 'Submissions' }
+  { title: 'Submissions', description: 'Submit Models and Get Feedback', icon: 'mdi-comment-check-outline', route: 'Submissions' },
+  { title: 'Join with code', description: 'Enter the code of a shared model to join it.', icon: 'mdi-keyboard-outline', route: 'JoinCode' }
 ]
 
 const administrationItems: NavigationItem[] = [

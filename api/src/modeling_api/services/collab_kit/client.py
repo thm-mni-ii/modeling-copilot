@@ -4,6 +4,7 @@ Only the calls that sharing needs; what happens while sharing is in share.py.
 The client returns answers unchanged as JSON.
 """
 
+from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 
@@ -69,6 +70,10 @@ async def update_room_settings(room_id: str, settings: dict[str, Any]) -> dict:
     return await _request("PATCH", f"/rooms/{room_id}", {"settings": settings})
 
 
+async def rename_room(room_id: str, name: str) -> dict:
+    return await _request("PATCH", f"/rooms/{room_id}", {"name": name})
+
+
 async def create_group(
     name: str, members: list[str] | None = None, settings: dict[str, Any] | None = None
 ) -> dict:
@@ -88,6 +93,10 @@ async def get_group(group_id: str) -> dict:
 async def update_group_settings(group_id: str, settings: dict[str, Any]) -> dict:
     """CK replaces the settings as a whole; the caller must send foreign keys along."""
     return await _request("PATCH", f"/groups/{group_id}", {"settings": settings})
+
+
+async def rename_group(group_id: str, name: str) -> dict:
+    return await _request("PATCH", f"/groups/{group_id}", {"name": name})
 
 
 async def add_member(group_id: str, actor_id: str) -> dict:
@@ -142,6 +151,13 @@ async def workpiece_activity(workpiece_id: str) -> list[dict]:
     return await _request("GET", f"/workpieces/{workpiece_id}/activity")
 
 
+async def changed_since(workpiece_id: str, since: datetime) -> bool:
+    """Whether the workpiece was written after `since`; the activity of CK does not count live changes."""
+    # An ObjectId starts with the time, so one made of it cuts the list of changes there.
+    cursor = f"{int(since.timestamp()):08x}{'0' * 16}"
+    return bool(await _request("GET", f"/workpieces/{workpiece_id}/updates?since={cursor}&limit=1"))
+
+
 async def archive_workpiece(workpiece_id: str, reason: str) -> dict:
     """Moves the workpiece with its branches into the CK archive; open connections end with 4403."""
     return await _request("POST", f"/workpieces/{workpiece_id}/archive", {"reason": reason})
@@ -155,6 +171,16 @@ async def archive_room(room_id: str, reason: str) -> dict:
 async def archive_group(group_id: str, reason: str) -> dict:
     """Moves the group with its members into the CK archive; its grants have no effect meanwhile."""
     return await _request("POST", f"/groups/{group_id}/archive", {"reason": reason})
+
+
+async def list_archive() -> list[dict]:
+    """What is in the CK archive, newest first: `_id`, `kind` (room, group, workpiece), `name`, `reason`."""
+    return await _request("GET", "/archive")
+
+
+async def restore_archived(entry_id: str) -> dict:
+    """Brings an archive entry back under its keys; a workpiece goes back into the rooms it was last in."""
+    return await _request("POST", f"/archive/{entry_id}/restore")
 
 
 async def get_settings(key: str) -> dict[str, Any]:
