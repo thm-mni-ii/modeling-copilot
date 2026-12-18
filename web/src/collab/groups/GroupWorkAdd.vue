@@ -1,23 +1,24 @@
 <template>
-  <!-- Adds a task or people to the chosen rooms of a course afterwards, the same way an import does. -->
-  <GroupDialog :open="target !== null" :title="target?.kind === 'member' ? 'Add member' : 'Add task'" :icon="target?.kind === 'member' ? 'mdi-account-plus-outline' : 'mdi-clipboard-plus-outline'" :about="about" :busy="adding" @close="emit('close')">
-    <template v-if="target?.kind === 'task'">
-      <v-select :model-value="taskId" :items="tasks" item-title="name" item-value="id" label="Task" :loading="loadingTasks" hide-details class="mb-3" variant="outlined" color="primary" density="compact" @update:model-value="chooseTask" />
-      <v-select v-model="versionId" :items="versions[taskId ?? ''] ?? []" :item-title="releaseLabel" item-value="id" label="Release" :disabled="!taskId" hide-details class="mb-3" variant="outlined" color="primary" density="compact" />
+  <!-- Adds a task or people to the chosen rooms of a course afterwards, the same way an import does; a bar under the row or the selection. -->
+  <GroupBarFrame v-if="target" :busy="adding" @close="emit('close')">
+    <template v-if="target.kind === 'task'">
+      <v-select :model-value="taskId" :items="tasks" item-title="name" item-value="id" label="Task" :loading="loadingTasks" autofocus single-line hide-details class="group-bar__field" variant="outlined" color="primary" density="compact" @update:model-value="chooseTask" />
+      <v-select v-model="versionId" :items="versions[taskId ?? ''] ?? []" :item-title="releaseLabel" item-value="id" label="Release" :disabled="!taskId" single-line hide-details class="group-bar__field" variant="outlined" color="primary" density="compact" />
     </template>
-    <v-text-field v-else v-model="people" label="Login name or email" hint="Several separated by commas" persistent-hint autofocus class="mb-3" variant="outlined" color="primary" density="compact" @keyup.enter="add" />
+    <v-text-field v-else v-model="people" placeholder="Login name or email, several separated by commas" aria-label="Login name or email" autofocus single-line hide-details class="group-bar__field" variant="outlined" color="primary" density="compact" @keyup.enter="add" />
+    <span class="text-caption text-medium-emphasis">{{ note }}</span>
     <template #action>
-      <v-btn v-if="target" color="primary" variant="flat" :disabled="target.kind === 'task' ? !versionId : !usernames.length" :loading="adding" @click="add">Add to {{ target.rooms.length }} {{ target.rooms.length === 1 ? 'group' : 'groups' }}</v-btn>
+      <v-btn size="small" color="primary" variant="flat" :disabled="target.kind === 'task' ? !versionId : !usernames.length" :loading="adding" @click="add">Add to {{ target.rooms.length }} {{ target.rooms.length === 1 ? 'group' : 'groups' }}</v-btn>
     </template>
-  </GroupDialog>
+  </GroupBarFrame>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { notifyError, notifySuccess } from '@/composables/useNotifications'
 import { apiErrorMessage } from '@/collab/kit/collabKit'
-import httpClient from '@/services/api/httpClient'
-import GroupDialog from './GroupDialog.vue'
+import GroupBarFrame from './GroupBarFrame.vue'
+import { sendGroups, type AppliedRoom } from './groupWork'
 import { useTaskPicker } from './useTaskPicker'
 
 /** What gets added where: a task or people, to rooms of a course by name. */
@@ -27,10 +28,10 @@ export interface AddTarget {
   rooms: string[]
 }
 
-/** What the dialog chose, for `local`: the import preview adds it itself instead of sending it. */
+/** What the bar chose, for `local`: the import preview adds it itself instead of sending it. */
 export type AddChoice = { kind: 'task'; taskId: string; versionId: string; label: string } | { kind: 'member'; usernames: string[] }
 
-/** `target`: null keeps the dialog closed. `local`: only hand back the choice, as in the import preview before applying. */
+/** `target`: null shows nothing. `local`: only hand back the choice, as in the import preview before applying. */
 const props = defineProps<{ target: AddTarget | null; local?: boolean }>()
 /** `added`: models or people were added, so the overview and <ck-management> reload; `chosen`: the choice in local mode. */
 const emit = defineEmits<{ close: []; added: []; chosen: [AddChoice] }>()
@@ -38,23 +39,12 @@ const emit = defineEmits<{ close: []; added: []; chosen: [AddChoice] }>()
 /** As in the import: how many groups one request takes at most (MAX_GROUPS in api/…/schemas/group_work.py). */
 const BATCH = 10
 
-/** A room as the backend answers; only what the dialog reports. */
-interface AppliedRoom {
-  addedMembers: string[]
-  workpieceIds: string[]
-  missing: string[]
-}
-
 const { tasks, loadingTasks, versions, taskId, versionId, releaseLabel, chooseTask, reset } = useTaskPicker()
 const people = ref('')
 const adding = ref(false)
 
-const roomsLabel = computed(() => (props.target && props.target.rooms.length <= 3 ? props.target.rooms.join(', ') : `${props.target?.rooms.length} groups`))
-/** The note on top: what gets added where, and what the rule is. */
-const about = computed(() => {
-  const where = `To ${roomsLabel.value}${props.target?.course ? ` in ${props.target.course}` : ''}.`
-  return props.target?.kind === 'member' ? `${where} Only people who have signed in to the Feedbacksystem once can be added. Remove people with the × on their name.` : `${where} Each group gets its own model; groups that already have this task are skipped.`
-})
+/** What the rule is; where it goes shows on the button. */
+const note = computed(() => (props.target?.kind === 'member' ? 'Only people who have signed in to the Feedbacksystem once.' : 'Groups that have this task are skipped.'))
 /** The people typed in; emails in lower case, as the import sends them. */
 const usernames = computed(() => [
   ...new Set(
@@ -95,8 +85,7 @@ const add = async () => {
   try {
     for (let start = 0; start < target.rooms.length; start += BATCH) {
       const groups = target.rooms.slice(start, start + BATCH).map((name) => ({ name, ...request }))
-      const { data } = await httpClient.post<{ rooms: AppliedRoom[] }>('/v1/group-work', { course: target.course, groups })
-      applied.push(...data.rooms)
+      applied.push(...(await sendGroups(target.course, groups)))
     }
     report(target.kind, applied)
     emit('close')
@@ -116,6 +105,7 @@ watch(
     people.value = ''
     if (target.kind === 'task') await reset()
     else taskId.value = versionId.value = null
-  }
+  },
+  { immediate: true }
 )
 </script>

@@ -84,6 +84,7 @@ import TourBeacon from '@/components/tours/TourBeacon.vue'
 import { useTours } from '@/composables/useTours'
 import { autoStartTour, useShownInCk } from '@/composables/useShareTours'
 import { groupArchiveTour } from '@/tours/collabAdmin'
+import { sameName } from './groupWork'
 
 /** `back`: zurück zur Kursliste; `changed`: etwas ist wieder da, die Übersicht und <ck-management> laden neu. */
 const emit = defineEmits<{ back: []; changed: [] }>()
@@ -97,8 +98,6 @@ const kindLabel: Record<ArchiveKind, string> = { room: 'Room', group: 'Group', w
 
 /** Wie das Backend beim Archivieren eines Kurses den Grund schreibt (services/collab_kit/group_work.py). */
 const COURSE_REASON = 'course archived: '
-/** Wie das Backend Kursnamen vergleicht: Groß-/Kleinschreibung und Leerzeichen zählen nicht. */
-const same = (text: string) => text.split(/\s+/).filter(Boolean).join(' ').toLowerCase()
 
 interface Course {
   key: string
@@ -125,7 +124,7 @@ const courses = computed(() => {
   const byKey = new Map<string, Course>()
   for (const entry of entries.value.filter(isCourseEntry)) {
     const name = entry.reason!.slice(COURSE_REASON.length).trim()
-    const key = same(name)
+    const key = sameName(name)
     const course = byKey.get(key) ?? { key, name, at: entry.archivedAt, entries: [] }
     course.entries.push(entry)
     if (entry.archivedAt > course.at) course.at = entry.archivedAt

@@ -1,4 +1,20 @@
 <template>
+  <!-- Oben die Leiste für einen neuen Kurs und die Entwürfe: ein Kurs ohne Gruppe gibt es nur hier im Frontend, angelegt wird er mit seiner ersten Gruppe. -->
+  <div v-if="imported && (drafting || draftCourses.length)" class="course-draft">
+    <section v-if="drafting" class="course"><GroupBar :course="null" :rooms="courseRooms" @close="closeBar" @named="courseNamed" /></section>
+    <section v-for="draft in draftCourses" :key="draft" class="course">
+      <div class="course__head">
+        <v-icon icon="mdi-school-outline" size="20" />
+        <span class="course__name">{{ draft }}</span>
+        <v-chip size="x-small" label>Draft</v-chip>
+        <span class="course__date">Not saved until it has a group</span>
+        <v-spacer />
+        <v-btn size="small" variant="outlined" prepend-icon="mdi-account-multiple-plus-outline" @click="addingGroup = draft">Add group</v-btn>
+        <v-btn size="small" variant="text" @click="discard(draft)">Discard</v-btn>
+      </div>
+      <GroupBar v-if="addingGroup === draft" :course="draft" :rooms="courseRooms" @close="closeBar" @added="groupAdded" />
+    </section>
+  </div>
   <div v-if="loading" class="d-flex justify-center py-8" :class="{ 'mx-4': imported }"><v-progress-circular indeterminate color="primary" /></div>
   <p v-else-if="!groupRooms.length" class="text-medium-emphasis text-center py-8 mb-0" :class="{ 'mx-4': imported }">{{ imported ? 'No group work yet. Import a CSV or create a new course.' : 'No group models yet.' }}</p>
   <p v-else-if="!shown.length" class="text-medium-emphasis text-center py-8 mb-0" :class="{ 'mx-4': imported }">No room matches the search.</p>
@@ -16,9 +32,10 @@
           </button>
           <TourBeacon v-if="key === tourCourse" :tour-id="groupWorkGroupsTour.id" />
           <v-spacer />
-          <v-btn v-if="mark.course" size="small" variant="outlined" prepend-icon="mdi-account-multiple-plus-outline" :data-tour="key === tourCourse ? 'group-work-add-group' : undefined" @click="newGroup = mark.course">Add group</v-btn>
+          <v-btn v-if="mark.course" size="small" variant="outlined" prepend-icon="mdi-account-multiple-plus-outline" :data-tour="key === tourCourse ? 'group-work-add-group' : undefined" @click="addGroup(key, mark.course)">Add group</v-btn>
           <v-btn v-if="archiveOffered() && mark.course" size="small" variant="text" prepend-icon="mdi-archive-arrow-down-outline" @click="askArchive(key, mark.course)">Archive course</v-btn>
         </div>
+        <GroupBar v-if="addingGroup === mark.course" :course="mark.course" :rooms="courseRooms" @close="closeBar" @added="groupAdded" />
         <div v-if="isOpen(key)" class="course__body">
           <!-- Appears once groups of the course are ticked; what it adds goes to exactly those. -->
           <div v-if="mark.course && chosenIn(rooms).length" class="selection d-flex align-center ga-2 px-3 py-1">
@@ -29,6 +46,7 @@
             <v-btn size="small" variant="text" color="primary" prepend-icon="mdi-account-plus-outline" @click="open('member', mark.course, chosenIn(rooms))">Add member</v-btn>
             <v-btn size="small" variant="text" icon="mdi-close" aria-label="Clear the selection" @click="chooseAll(rooms, false)" />
           </div>
+          <GroupWorkAdd v-if="adding && adding.course === mark.course && addingAt === ''" :target="adding" @close="adding = null" @added="added" />
           <v-table density="compact">
             <thead>
               <tr>
@@ -40,53 +58,59 @@
             </thead>
             <tbody>
               <!-- The tour "Groups after the import" shows the first row of the first course with a name. -->
-              <tr v-for="({ room, models, members }, row) in rooms" :key="room._id" :data-tour="key === tourCourse && row === 0 ? 'group-work-row' : undefined">
-                <td v-if="mark.course" class="choose"><v-checkbox-btn v-model="chosen" :value="room._id" density="compact" :aria-label="room.name" /></td>
-                <td>{{ room.name }}</td>
-                <td>
-                  <v-chip v-for="model in models" :key="model.workpiece._id" size="small" variant="outlined" prepend-icon="mdi-clipboard-text-outline" class="mr-1 my-1 removable"
-                    >{{ model.task ?? model.workpiece.name }}
-                    <v-icon
-                      v-if="mark.course && archiveOffered()"
-                      icon="mdi-archive-arrow-down-outline"
-                      size="16"
-                      class="chip-action ml-1"
-                      role="button"
-                      tabindex="0"
-                      aria-label="Archive this model"
-                      @click.stop="askRemove({ kind: 'model', room: room.name, roomId: room._id, id: model.workpiece._id, label: model.task ?? model.workpiece.name })"
-                      @keydown.enter.stop="askRemove({ kind: 'model', room: room.name, roomId: room._id, id: model.workpiece._id, label: model.task ?? model.workpiece.name })"
-                  /></v-chip>
-                  <v-chip v-if="mark.course" size="small" variant="outlined" color="primary" prepend-icon="mdi-plus" class="add my-1" :data-tour="key === tourCourse && row === 0 ? 'group-work-add-task' : undefined" @click="open('task', mark.course, [{ room }])">Task</v-chip>
-                  <span v-else-if="!models.length" class="text-medium-emphasis">—</span>
-                </td>
-                <td>
-                  <!-- Whoever has never been there shows with the name from the list, faded and dashed. -->
-                  <v-chip
-                    v-for="member in members"
-                    :key="member.id"
-                    size="small"
-                    class="mr-1 my-1 removable"
-                    :class="{ 'member--new': !member.visited }"
-                    :variant="member.visited ? 'tonal' : 'outlined'"
-                    :prepend-icon="member.visited ? undefined : 'mdi-account-clock-outline'"
-                    :title="member.visited ? undefined : 'Hasn\'t opened the Modeling Copilot yet – the name is the one from the participant list'"
-                    >{{ member.name }}
-                    <v-icon
-                      v-if="mark.course"
-                      icon="mdi-close-circle"
-                      size="16"
-                      class="chip-action ml-1"
-                      role="button"
-                      tabindex="0"
-                      aria-label="Remove from the group"
-                      @click.stop="askRemove({ kind: 'member', room: room.name, roomId: room._id, id: member.id, label: member.name })"
-                      @keydown.enter.stop="askRemove({ kind: 'member', room: room.name, roomId: room._id, id: member.id, label: member.name })"
-                  /></v-chip>
-                  <v-chip v-if="mark.course" size="small" variant="outlined" color="primary" class="add my-1" title="Add member" aria-label="Add member" :data-tour="key === tourCourse && row === 0 ? 'group-work-add-member' : undefined" @click="open('member', mark.course, [{ room }])"><v-icon icon="mdi-account-plus-outline" size="16" /></v-chip>
-                  <span v-else-if="!members?.length" class="text-medium-emphasis">—</span>
-                </td>
-              </tr>
+              <template v-for="({ room, models, members }, row) in rooms" :key="room._id">
+                <tr :data-tour="key === tourCourse && row === 0 ? 'group-work-row' : undefined">
+                  <td v-if="mark.course" class="choose"><v-checkbox-btn v-model="chosen" :value="room._id" density="compact" :aria-label="room.name" /></td>
+                  <td>{{ room.name }}</td>
+                  <td>
+                    <v-chip v-for="model in models" :key="model.workpiece._id" size="small" variant="outlined" prepend-icon="mdi-clipboard-text-outline" class="mr-1 my-1 removable"
+                      >{{ model.task ?? model.workpiece.name }}
+                      <v-icon
+                        v-if="mark.course && archiveOffered()"
+                        icon="mdi-archive-arrow-down-outline"
+                        size="16"
+                        class="chip-action ml-1"
+                        role="button"
+                        tabindex="0"
+                        aria-label="Archive this model"
+                        @click.stop="askRemove({ kind: 'model', room: room.name, roomId: room._id, id: model.workpiece._id, label: model.task ?? model.workpiece.name })"
+                        @keydown.enter.stop="askRemove({ kind: 'model', room: room.name, roomId: room._id, id: model.workpiece._id, label: model.task ?? model.workpiece.name })"
+                    /></v-chip>
+                    <v-chip v-if="mark.course" size="small" variant="outlined" color="primary" prepend-icon="mdi-plus" class="add my-1" :data-tour="key === tourCourse && row === 0 ? 'group-work-add-task' : undefined" @click="open('task', mark.course, [{ room }], room._id)">Task</v-chip>
+                    <span v-else-if="!models.length" class="text-medium-emphasis">—</span>
+                  </td>
+                  <td>
+                    <!-- Whoever has never been there shows with the name from the list, faded and dashed. -->
+                    <v-chip
+                      v-for="member in members"
+                      :key="member.id"
+                      size="small"
+                      class="mr-1 my-1 removable"
+                      :class="{ 'member--new': !member.visited }"
+                      :variant="member.visited ? 'tonal' : 'outlined'"
+                      :prepend-icon="member.visited ? undefined : 'mdi-account-clock-outline'"
+                      :title="member.visited ? undefined : 'Hasn\'t opened the Modeling Copilot yet – the name is the one from the participant list'"
+                      >{{ member.name }}
+                      <v-icon
+                        v-if="mark.course"
+                        icon="mdi-close-circle"
+                        size="16"
+                        class="chip-action ml-1"
+                        role="button"
+                        tabindex="0"
+                        aria-label="Remove from the group"
+                        @click.stop="askRemove({ kind: 'member', room: room.name, roomId: room._id, id: member.id, label: member.name })"
+                        @keydown.enter.stop="askRemove({ kind: 'member', room: room.name, roomId: room._id, id: member.id, label: member.name })"
+                    /></v-chip>
+                    <v-chip v-if="mark.course" size="small" variant="outlined" color="primary" class="add my-1" title="Add member" aria-label="Add member" :data-tour="key === tourCourse && row === 0 ? 'group-work-add-member' : undefined" @click="open('member', mark.course, [{ room }], room._id)"><v-icon icon="mdi-account-plus-outline" size="16" /></v-chip>
+                    <span v-else-if="!members?.length" class="text-medium-emphasis">—</span>
+                  </td>
+                </tr>
+                <!-- The bar for a task or people of this one group, right below its row. -->
+                <tr v-if="adding && adding.course === mark.course && addingAt === room._id">
+                  <td colspan="4" class="bar-cell"><GroupWorkAdd :target="adding" @close="adding = null" @added="added" /></td>
+                </tr>
+              </template>
             </tbody>
           </v-table>
         </div>
@@ -120,8 +144,6 @@
       </v-card>
     </template>
   </template>
-  <GroupWorkAdd v-if="imported" :target="adding" @close="adding = null" @added="added" />
-  <GroupWorkNewGroup v-if="imported" :course="newGroup" :rooms="courseRooms" @close="newGroup = null" @added="groupAdded" />
   <!-- One person or one model at a time, always asked first; a model goes to the archive, not away. -->
   <v-dialog :model-value="removing !== null" width="440" persistent>
     <v-card v-if="removing" :title="removing.kind === 'member' ? `Remove ${removing.label} from ${removing.room}?` : `Archive ${removing.label} in ${removing.room}?`">
@@ -158,7 +180,8 @@ import { useTours } from '@/composables/useTours'
 import { groupWorkGroupsTour } from '@/tours/collabAdmin'
 import { groupModelsTour } from '@/tours/groups'
 import GroupWorkAdd, { type AddTarget } from './GroupWorkAdd.vue'
-import GroupWorkNewGroup from './GroupWorkNewGroup.vue'
+import GroupBar from './GroupBar.vue'
+import { sameName } from './groupWork'
 
 /** `imported`: only the rooms from a participant list, with import and members, as the "Group work" tab shows them. */
 const props = withDefaults(defineProps<{ imported?: boolean; search?: string }>(), { imported: false, search: '' })
@@ -168,9 +191,20 @@ const emit = defineEmits<{ archived: []; changed: []; loaded: [] }>()
 /** The rooms ticked, by ID; what the dialog adds where, while it is open. */
 const chosen = ref<string[]>([])
 const adding = ref<AddTarget | null>(null)
-/** The course a group is added to; empty for a new course, null while the dialog is closed. */
-const newGroup = ref<string | null>(null)
-const open = (kind: AddTarget['kind'], course: string, rooms: Pick<GroupRoom, 'room'>[]) => (adding.value = { kind, course, rooms: rooms.map((group) => group.room.name) })
+/** The bar for the name of a new course, the courses named but without a group yet, and the course whose bar for a new group is open. */
+const drafting = ref(false)
+const draftCourses = ref<string[]>([])
+const addingGroup = ref<string | null>(null)
+const closeBar = () => {
+  drafting.value = false
+  addingGroup.value = null
+}
+/** `at`: the ID of the room whose row gets the bar; without it the bar goes above the table, for the groups ticked. */
+const addingAt = ref('')
+const open = (kind: AddTarget['kind'], course: string, rooms: Pick<GroupRoom, 'room'>[], at = '') => {
+  addingAt.value = at
+  adding.value = { kind, course, rooms: rooms.map((group) => group.room.name) }
+}
 const chosenIn = (rooms: GroupRoom[]) => rooms.filter((group) => chosen.value.includes(group.room._id))
 /** The box in the header: all rooms of the course shown, or none of them. */
 const chooseAll = (rooms: GroupRoom[], all: boolean) => {
@@ -192,7 +226,7 @@ const loading = ref(true)
 const formattedDate = (value: string) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
 
 /** How the backend compares courses: case and spaces do not count. */
-const courseKey = (mark: GroupWorkMark | undefined) => (mark ? mark.course.split(/\s+/).filter(Boolean).join(' ').toLowerCase() : null)
+const courseKey = (mark: GroupWorkMark | undefined) => (mark ? sameName(mark.course) : null)
 
 /** The latest import per course; the courses go by it, the one imported last on top. */
 const lastImport = computed(() => {
@@ -239,10 +273,33 @@ const toggle = (key: string | null) => {
 const courseRooms = computed(() => groupRooms.value.map((group) => ({ course: group.imported?.course ?? '', name: group.room.name })))
 /** Opens the course of the new group, so it shows. */
 const groupAdded = async (course: string) => {
+  draftCourses.value = draftCourses.value.filter((draft) => courseKey({ course: draft } as GroupWorkMark) !== courseKey({ course } as GroupWorkMark))
   await added()
   openCourses.value = openSet().add(courseKey({ course } as GroupWorkMark) ?? '')
 }
-const newCourse = () => (newGroup.value = '')
+const newCourse = () => {
+  addingGroup.value = null
+  drafting.value = true
+}
+/** A new course is a draft until its first group; one that exists already just gets the bar for a group. */
+const courseNamed = (course: string) => {
+  drafting.value = false
+  const key = courseKey({ course } as GroupWorkMark)
+  const existing = byCourse.value.find((block) => block.key === key)
+  if (existing) return addGroup(existing.key, existing.mark.course)
+  if (!draftCourses.value.some((draft) => courseKey({ course: draft } as GroupWorkMark) === key)) draftCourses.value.push(course)
+  addingGroup.value = course
+}
+const discard = (course: string) => {
+  draftCourses.value = draftCourses.value.filter((draft) => draft !== course)
+  if (addingGroup.value === course) addingGroup.value = null
+}
+/** Opens the bar for a group below the head of the course, and the course itself. */
+const addGroup = (key: string | null, course: string) => {
+  drafting.value = false
+  addingGroup.value = course
+  openCourses.value = openSet().add(key ?? '')
+}
 /** The first open course with a name, otherwise the first with one; only such courses can get tasks and people, the tour shows its table. */
 const tourCourse = computed(() => {
   const named = byCourse.value.filter((block) => block.mark.course)
@@ -386,6 +443,24 @@ onMounted(reload)
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
+.course-draft {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+}
+
+/* With courses below, their list has the line and the space already. */
+.course-draft + .course-list {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.course > .group-bar:first-child {
+  border-top: 0;
+}
+
 .course__body {
   border-top: 1px solid rgba(var(--v-theme-on-surface), 0.12);
 }
@@ -426,6 +501,10 @@ onMounted(reload)
 /* While a tour step highlights the row, the icons show without hovering; scoped CSS marks only the last part, so the class of driver.js above still counts. */
 .driver-active-element .removable .chip-action {
   opacity: 0.7;
+}
+
+.bar-cell {
+  padding: 0 !important;
 }
 
 .choose {

@@ -21,7 +21,7 @@ export const groupWorkOverviewTour: TourDefinition = {
   steps: [
     { id: 'search', element: target('group-work-search'), title: 'Find a room', description: 'Search rooms, people or models of all imported courses.', side: 'bottom' },
     { id: 'info', element: target('group-work-info'), title: 'The rules in short', description: 'Groups and rooms, course names, importing again and people who are not in the Feedbacksystem yet.', side: 'bottom' },
-    { id: 'new', element: target('group-work-new'), title: 'A course by hand', description: 'Creates a course together with its first group, without a CSV.', side: 'bottom' },
+    { id: 'new', element: target('group-work-new'), title: 'A course by hand', description: 'Opens a bar for the name of a new course, without a CSV. It stays a draft until you add its first group.', side: 'bottom' },
     { id: 'import', element: target('group-work-import-button'), title: 'Import a participant list', description: 'The CSV from Moodle gives each group a room of the same name, with a model for each of its case studies, if the CSV has them.', side: 'left' },
     // Ohne Archiv (ausgeschaltet oder ohne „manage everywhere“) gibt es den Knopf nicht; dann zeigt der Schritt den Import.
     { id: 'archive', element: () => document.querySelector(target('group-work-archive')) ?? document.querySelector(target('group-work-import-button')), title: 'Archive', description: 'Finished courses and removed models go to the archive. Open it to bring them back. It shows only where the archive is on and you may manage everywhere.', side: 'bottom' },
@@ -57,7 +57,7 @@ export const groupWorkGroupsTour: TourDefinition = {
   keepPendingOnLeave: true,
   steps: [
     { id: 'course', element: target('group-work-course-box'), title: 'A course', description: 'Its groups, the last import and what you can do with the whole course. <b>Archive course</b>, where the archive is on, takes all its rooms, groups and models into the archive at once.', side: 'bottom' },
-    { id: 'newgroup', element: target('group-work-add-group'), title: 'Add a group', description: 'Creates a group in this course with its room, optionally with people and a task. A name that exists already adds to that group instead.', side: 'bottom' },
+    { id: 'newgroup', element: target('group-work-add-group'), title: 'Add a group', description: 'Opens a bar for the name of a new group in this course; it gets its own room. Add people and tasks afterwards with the plus in its row.', side: 'bottom' },
     { id: 'choose', element: target('group-work-choose'), title: 'Several groups at once', description: 'Tick groups, or all of them here. A bar appears above the table with <b>Add task</b> and <b>Add member</b> for all ticked groups.', side: 'right' },
     { id: 'task', element: target('group-work-add-task'), title: 'A task for one group', description: 'Any task with a release, also long after the import. The group gets its own model; a group that has the task already is skipped.', side: 'bottom' },
     { id: 'member', element: target('group-work-add-member'), title: 'A person for one group', description: 'By login name or email. Only people who have signed in to the Feedbacksystem once can be added.', side: 'left' },

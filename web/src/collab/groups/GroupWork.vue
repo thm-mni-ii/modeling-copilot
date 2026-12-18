@@ -30,7 +30,7 @@
               <h4>Importing again</h4>
               <p>You can load the same or an updated CSV as often as you like. Only what's missing is added: new people and models for new tasks. Nobody is removed, and existing models stay as they are.</p>
               <h4>Adding a course or group by hand</h4>
-              <p>"New course" creates a course together with its first group. "Add group" in the header of a course creates one more group there, with its room, optionally with people and a task. A name that exists already adds to that group instead.</p>
+              <p>"New course" opens a bar for the course name; the course shows as a draft until you add its first group. "Add group" opens a bar for the group name, and each group gets its own room. Add people and tasks afterwards with the "+" in its row.</p>
               <h4>Adding tasks and people</h4>
               <p>The "+" in a row adds to that group, the bar above the table to all groups you ticked; also long after the import. A task can be any one with a release, each group gets its own model, groups that already have it are skipped. People are added by login name or email.</p>
             </div>

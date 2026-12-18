@@ -113,50 +113,55 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="group in rows" :key="group.name" :class="{ 'row--excluded': group.excluded }">
-            <td>{{ group.name }}</td>
-            <td>
-              <v-chip v-for="caseStudy in group.source.caseStudies" :key="caseStudy" size="small" variant="outlined" prepend-icon="mdi-clipboard-text-outline" class="mr-1 my-1 removable" :class="{ 'edit--gone edit--changed': caseStudyRemoved(group, caseStudy) }"
-                >{{ taskLabel(caseStudy) }} <v-icon :icon="caseStudyRemoved(group, caseStudy) ? 'mdi-undo' : 'mdi-close-circle'" size="16" class="chip-action ml-1" role="button" tabindex="0" :aria-label="caseStudyRemoved(group, caseStudy) ? 'Keep this task' : 'Leave this task out'" @click.stop="toggleCaseStudy(group, caseStudy)" @keydown.enter.stop="toggleCaseStudy(group, caseStudy)"
-              /></v-chip>
-              <v-chip v-for="task in group.extraTasks" :key="task.taskId" size="small" variant="outlined" color="primary" prepend-icon="mdi-clipboard-text-outline" class="mr-1 my-1 removable edit--changed"
-                >{{ task.label }} <v-icon icon="mdi-close-circle" size="16" class="chip-action ml-1" role="button" tabindex="0" aria-label="Leave this task out" @click.stop="dropTask(group, task.taskId)" @keydown.enter.stop="dropTask(group, task.taskId)"
-              /></v-chip>
-              <v-chip size="small" variant="outlined" color="primary" prepend-icon="mdi-plus" class="add my-1" @click="openAdd('task', group)">Task</v-chip>
-            </td>
-            <td>
-              <!-- Whoever has no FBS account yet does not get into the room: faded and dashed, with an explanation. A click on a person moves them to another group. -->
-              <v-menu v-for="member in group.shownMembers" :key="member.username">
-                <template #activator="{ props: menu }">
-                  <v-chip
-                    v-bind="menu"
-                    size="small"
-                    class="mr-1 my-1 removable"
-                    :class="{ 'member--missing': isMissing(group, member.username), 'member--nameless': member.name === member.username, 'edit--gone': member.gone, 'edit--changed': member.gone || member.added }"
-                    :color="member.added ? 'primary' : undefined"
-                    :variant="isMissing(group, member.username) ? 'outlined' : 'tonal'"
-                    :prepend-icon="isMissing(group, member.username) ? 'mdi-account-off-outline' : undefined"
-                    :title="member.from ? `Moved here from ${member.from}` : isMissing(group, member.username) ? `${member.username}: not in the Feedbacksystem yet – they need to sign in once` : member.username"
-                    >{{ member.name }} <v-icon :icon="member.gone ? 'mdi-undo' : 'mdi-close-circle'" size="16" class="chip-action ml-1" role="button" tabindex="0" :aria-label="member.gone ? 'Keep this person' : 'Leave this person out'" @click.stop="toggleMember(group, member)" @keydown.enter.stop="toggleMember(group, member)"
-                  /></v-chip>
-                </template>
-                <v-list v-if="!member.gone" density="compact">
-                  <v-list-subheader>{{ member.name }}</v-list-subheader>
-                  <v-list-item v-for="other in moveTargets(group)" :key="other" prepend-icon="mdi-swap-horizontal" :title="`Move to ${other}`" @click="move(group, member, other)" />
-                </v-list>
-              </v-menu>
-              <v-chip size="small" variant="outlined" color="primary" class="add my-1" title="Add member" aria-label="Add member" @click="openAdd('member', group)"><v-icon icon="mdi-account-plus-outline" size="16" /></v-chip>
-            </td>
-            <td class="keep">
-              <div :class="statusOf(group).tone">{{ statusOf(group).text }}</div>
-            </td>
-            <td class="keep exclude">
-              <v-btn size="x-small" variant="text" :icon="group.excluded ? 'mdi-undo' : 'mdi-cancel'" :title="group.excluded ? 'Include the group again' : 'Leave the group out of this import'" :aria-label="group.excluded ? 'Include the group again' : 'Leave the group out of this import'" @click="toggleExcluded(group)" />
-            </td>
-          </tr>
+          <template v-for="group in rows" :key="group.name">
+            <tr :class="{ 'row--excluded': group.excluded }">
+              <td>{{ group.name }}</td>
+              <td>
+                <v-chip v-for="caseStudy in group.source.caseStudies" :key="caseStudy" size="small" variant="outlined" prepend-icon="mdi-clipboard-text-outline" class="mr-1 my-1 removable" :class="{ 'edit--gone edit--changed': caseStudyRemoved(group, caseStudy) }"
+                  >{{ taskLabel(caseStudy) }} <v-icon :icon="caseStudyRemoved(group, caseStudy) ? 'mdi-undo' : 'mdi-close-circle'" size="16" class="chip-action ml-1" role="button" tabindex="0" :aria-label="caseStudyRemoved(group, caseStudy) ? 'Keep this task' : 'Leave this task out'" @click.stop="toggleCaseStudy(group, caseStudy)" @keydown.enter.stop="toggleCaseStudy(group, caseStudy)"
+                /></v-chip>
+                <v-chip v-for="task in group.extraTasks" :key="task.taskId" size="small" variant="outlined" color="primary" prepend-icon="mdi-clipboard-text-outline" class="mr-1 my-1 removable edit--changed"
+                  >{{ task.label }} <v-icon icon="mdi-close-circle" size="16" class="chip-action ml-1" role="button" tabindex="0" aria-label="Leave this task out" @click.stop="dropTask(group, task.taskId)" @keydown.enter.stop="dropTask(group, task.taskId)"
+                /></v-chip>
+                <v-chip size="small" variant="outlined" color="primary" prepend-icon="mdi-plus" class="add my-1" @click="openAdd('task', group)">Task</v-chip>
+              </td>
+              <td>
+                <!-- Whoever has no FBS account yet does not get into the room: faded and dashed, with an explanation. A click on a person moves them to another group. -->
+                <v-menu v-for="member in group.shownMembers" :key="member.username">
+                  <template #activator="{ props: menu }">
+                    <v-chip
+                      v-bind="menu"
+                      size="small"
+                      class="mr-1 my-1 removable"
+                      :class="{ 'member--missing': isMissing(group, member.username), 'member--nameless': member.name === member.username, 'edit--gone': member.gone, 'edit--changed': member.gone || member.added }"
+                      :color="member.added ? 'primary' : undefined"
+                      :variant="isMissing(group, member.username) ? 'outlined' : 'tonal'"
+                      :prepend-icon="isMissing(group, member.username) ? 'mdi-account-off-outline' : undefined"
+                      :title="member.from ? `Moved here from ${member.from}` : isMissing(group, member.username) ? `${member.username}: not in the Feedbacksystem yet – they need to sign in once` : member.username"
+                      >{{ member.name }} <v-icon :icon="member.gone ? 'mdi-undo' : 'mdi-close-circle'" size="16" class="chip-action ml-1" role="button" tabindex="0" :aria-label="member.gone ? 'Keep this person' : 'Leave this person out'" @click.stop="toggleMember(group, member)" @keydown.enter.stop="toggleMember(group, member)"
+                    /></v-chip>
+                  </template>
+                  <v-list v-if="!member.gone" density="compact">
+                    <v-list-subheader>{{ member.name }}</v-list-subheader>
+                    <v-list-item v-for="other in moveTargets(group)" :key="other" prepend-icon="mdi-swap-horizontal" :title="`Move to ${other}`" @click="move(group, member, other)" />
+                  </v-list>
+                </v-menu>
+                <v-chip size="small" variant="outlined" color="primary" class="add my-1" title="Add member" aria-label="Add member" @click="openAdd('member', group)"><v-icon icon="mdi-account-plus-outline" size="16" /></v-chip>
+              </td>
+              <td class="keep">
+                <div :class="statusOf(group).tone">{{ statusOf(group).text }}</div>
+              </td>
+              <td class="keep exclude">
+                <v-btn size="x-small" variant="text" :icon="group.excluded ? 'mdi-undo' : 'mdi-cancel'" :title="group.excluded ? 'Include the group again' : 'Leave the group out of this import'" :aria-label="group.excluded ? 'Include the group again' : 'Leave the group out of this import'" @click="toggleExcluded(group)" />
+              </td>
+            </tr>
+            <!-- The bar for a task or people of this group, right below its row. -->
+            <tr v-if="adding && addingTo === group.name">
+              <td colspan="5" class="bar-cell"><GroupWorkAdd :target="adding" local @close="adding = null" @chosen="addChosen" /></td>
+            </tr>
+          </template>
         </tbody>
       </v-table>
-      <GroupWorkAdd :target="adding" local @close="adding = null" @chosen="addChosen" />
 
       <v-alert v-if="planFailure" type="error" variant="tonal" density="compact" class="mt-4">The check against the existing rooms failed: {{ planFailure }}</v-alert>
       <v-alert v-if="createFailure" type="error" variant="tonal" density="compact" class="mt-4">{{ createFailure }} What was applied before stays; applying again sends only what is still missing.</v-alert>
@@ -186,6 +191,7 @@ import taskService from '@/services/task/task.service'
 import type { Task, TaskVersionInfo } from '@/services/api/types/task'
 import { collabSettings } from '@/collab/settings/collabSettings'
 import { saveTextFile } from '@/utils/modelPersistence'
+import { sendGroups, type AppliedRoom } from './groupWork'
 import GroupWorkAdd, { type AddChoice, type AddTarget } from './GroupWorkAdd.vue'
 import GroupWorkCsvHelp from './GroupWorkCsvHelp.vue'
 import { currentSemester, decodeCsv, numberOf, parseGroupWorkCsv, toGroupWorkCsv, type CsvGroup, type CsvPerson, type GroupWorkCsv } from './groupWorkCsv'
@@ -198,16 +204,6 @@ const emit = defineEmits<{ created: [] }>()
 
 /** How many groups one request creates at most; the same limit as MAX_GROUPS in api/…/schemas/group_work.py. */
 const BATCH = 10
-
-/** A room as the backend created or completed it. */
-interface AppliedRoom {
-  name: string
-  roomId: string
-  created: boolean
-  addedMembers: string[]
-  workpieceIds: string[]
-  missing: string[]
-}
 
 interface Choice {
   taskId: string | null
@@ -418,7 +414,7 @@ const move = (group: PreviewGroup, member: CsvPerson, to: string) => {
 }
 const toggleExcluded = (group: PreviewGroup) => (edit(group.name).excluded = !group.excluded)
 
-/** The dialog of the overview, here without sending: it only hands back what was chosen. */
+/** The bar of the overview, here without sending: it only hands back what was chosen. */
 const adding = ref<AddTarget | null>(null)
 const addingTo = ref('')
 const openAdd = (kind: AddTarget['kind'], group: PreviewGroup) => {
@@ -549,9 +545,9 @@ const create = async () => {
   progressTotal.value = groups.length
   try {
     for (let start = 0; start < groups.length; start += BATCH) {
-      const { data } = await httpClient.post<{ rooms: AppliedRoom[] }>('/v1/group-work', { course: name, groups: groups.slice(start, start + BATCH).map(requestOf) })
-      appliedRooms.value = [...appliedRooms.value, ...data.rooms]
-      progress.value += data.rooms.length
+      const rooms = await sendGroups(name, groups.slice(start, start + BATCH).map(requestOf))
+      appliedRooms.value = [...appliedRooms.value, ...rooms]
+      progress.value += rooms.length
     }
     // All applied: the changes are done, the file goes, the import is back at the drop area.
     resetEdits()
@@ -581,6 +577,10 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.bar-cell {
+  padding: 0 !important;
+}
+
 /* The hint under the course field in the color of its frame. */
 .course--missing :deep(.v-messages) {
   color: rgb(var(--v-theme-warning));
