@@ -26,10 +26,11 @@ onBeforeUnmount(announceSharedTab())
 // A share kept by this browser may belong to another account or have ended meanwhile.
 void dropStaleShare()
 
-// A share without changes ends: once on opening the editor, then regularly while this browser hosts or a warning stands
-// (another tab may have closed the share meanwhile; only the answer of the backend clears the warning).
+// A share without changes ends: once on opening the editor, then regularly while this browser hosts, a warning stands or
+// the room model of a host is open (another tab may have closed the share meanwhile; only the backend's answer clears that).
+const workspace = useModelWorkspaceStore()
 void checkIdleShare(router)
-const idleCheck = setInterval(() => (currentShare.value?.privateModelId || idleWarning.value) && void checkIdleShare(router), 60_000)
+const idleCheck = setInterval(() => (currentShare.value?.privateModelId || idleWarning.value || linkOf(workspace.preferences)?.host) && void checkIdleShare(router), 60_000)
 onBeforeUnmount(() => clearInterval(idleCheck))
 
 // Sits in the editor and shows only the dialogs of sharing: the live connection lasts as long as the editor, not a sidebar tab.
@@ -40,7 +41,6 @@ useShareTours()
 
 // Model of a room: the name comes from the workpiece, renaming would only hit the own copy.
 const LINKED_CLASS = 'collab-linked'
-const workspace = useModelWorkspaceStore()
 watch(
   () => Boolean(linkOf(workspace.preferences)),
   (linked) => document.body.classList.toggle(LINKED_CLASS, linked),

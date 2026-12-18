@@ -441,7 +441,8 @@ const finishEndedShare = async (router: Router, workpieceId: string, privateMode
   const [workpiece, { units }] = await Promise.all([ck.workpieces.get(workpieceId), ck.workpieces.unitsAt<ModelUnit>(workpieceId, { map: CELLS_MAP })])
   const workspace = useModelWorkspaceStore()
   const linked = current.value?.workpieceId === workpieceId ? current.value.linkedModelId : null
-  const inRoom = Boolean(linked) && workspace.model?.id === linked
+  // Auch ein Tab, der den Share nicht selbst gestartet hat, zeigt das Raummodell: erkennbar am Link im Modell.
+  const inRoom = (Boolean(linked) && workspace.model?.id === linked) || linkOf(workspace.preferences)?.workpieceId === workpieceId
   let saved: Model | null = null
   try {
     // A workpiece that was never written has nothing to save.
@@ -480,6 +481,11 @@ export const checkIdleShare = async (router: Router) => {
   try {
     const { data } = await httpClient.get<{ roomId: string; workpieceId: string | null; ended: boolean; endingSoon: boolean; modelId: string | null }>('/v1/share')
     idleWarning.value = data.endingSoon
+    // Der Raum des Hosts bleibt nach dem Schließen bestehen, nur ohne Werkstück: dann ist der Share weg.
+    if (!data.workpieceId) {
+      await leaveGoneRoom(router)
+      return
+    }
     // A share from before the backend kept the model is known only to the browser that started it.
     const modelId = data.modelId ?? (current.value?.roomId === data.roomId ? current.value.privateModelId : null)
     if (data.ended && data.workpieceId && modelId) {
