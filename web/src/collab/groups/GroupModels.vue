@@ -42,7 +42,7 @@
           <RenameField v-if="renaming === `course:${key}`" :name="mark.course" label="Course name" :busy="renameBusy" @save="renameCourse(key, mark.course, $event)" @close="renaming = null" />
           <button v-else type="button" class="course__toggle" :aria-expanded="isOpen(key)" @click="toggle(key)">
             <v-icon :icon="isOpen(key) ? 'mdi-chevron-down' : 'mdi-chevron-right'" size="20" />
-            <span class="course__name">{{ mark.course || 'Without course' }}</span>
+            <span class="course__name" :data-tour="key === tourCourse ? 'group-work-rename' : undefined">{{ mark.course || 'Without course' }}</span>
             <v-icon v-if="mark.course" icon="mdi-pencil-outline" size="14" class="pencil" role="button" tabindex="0" aria-label="Rename the course" @click.stop="renaming = `course:${key}`" @keydown.enter.stop="renaming = `course:${key}`" />
             <v-chip size="x-small" label>{{ rooms.length }} {{ rooms.length === 1 ? 'group' : 'groups' }}</v-chip>
             <v-chip v-if="selecting && chosenIn(rooms).length" size="x-small" label color="info" variant="tonal">{{ chosenIn(rooms).length }} selected</v-chip>

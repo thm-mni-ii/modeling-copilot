@@ -90,9 +90,10 @@ TOURS = {
             ("history", "Share history"),
             ("share", "Share it"),
         )),
-        Tour("share-host", "Sharing: while you share", 1, (
+        Tour("share-host", "Sharing: while you share", 2, (
             ("mode", "Sharing bar"),
             ("mode-buttons", "Quick switches"),
+            ("code", "Join code"),
             ("link", "Copy the link"),
             ("settings", "Settings"),
             ("people", "People"),
@@ -123,10 +124,11 @@ TOURS = {
             ("models", "Models of the room"),
             ("open", "Open a model"),
         )),
-        Tour("group-work-overview", "Group work tab: overview", 3, (
+        Tour("group-work-overview", "Group work tab: overview", 4, (
             ("search", "Search"),
             ("info", "Rules in short"),
             ("new", "New course"),
+            ("select", "Several groups at once"),
             ("import", "Import CSV"),
             ("archive", "Archive"),
             ("rooms", "Courses"),
@@ -137,10 +139,10 @@ TOURS = {
             ("example", "Example CSV"),
             ("after", "After loading"),
         )),
-        Tour("group-work-groups", "Group work tab: groups after the import", 3, (
+        Tour("group-work-groups", "Group work tab: groups after the import", 4, (
             ("course", "A course"),
+            ("rename", "Rename"),
             ("newgroup", "Add a group"),
-            ("choose", "Several groups at once"),
             ("task", "A task for one group"),
             ("member", "A person for one group"),
             ("remove", "Remove again"),

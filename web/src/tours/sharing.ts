@@ -22,7 +22,7 @@ export const shareOverviewTour: TourDefinition = {
   steps: [
     { id: 'collab-tab', element: target('sidebar-tab-sync'), title: 'Working together', description: 'The <b>Collab</b> tab is where you share this model and see who is working on it.', side: 'left' },
     { id: 'status', element: target('share-status'), title: 'Sharing status', description: '<b>not shared</b> means only you work on this model. While you share, it says <b>live</b>.', side: 'left' },
-    { id: 'share', element: target('share-button'), title: 'Share your model', description: 'Click <b>Share</b> to invite others through a link.', side: 'left' },
+    { id: 'share', element: target('share-button'), title: 'Share your model', description: 'Click <b>Share</b> to invite others through a link or a four-character code.', side: 'left' },
     { id: 'tours', element: target('share-tours'), title: 'Want more?', description: 'All sharing tours are <b>here</b>, for example sharing your model step by step.', side: 'left' }
   ]
 }
@@ -44,7 +44,7 @@ export const shareStartTour: TourDefinition = {
     { id: 'open', element: target('share-button'), title: 'Start sharing', description: 'Click <b>Share</b>.', side: 'left', buttons: ['next', 'close'], done: () => shareDialog.value === 'ask', auto: true },
     { id: 'visitors', element: target('share-visitors'), title: 'What visitors may do', description: 'Turn on what you want to allow, for example <b>May edit</b> to change the model together. You can change this later while sharing.', side: 'right', buttons: ['next', 'close'] },
     { id: 'history', element: target('share-history'), title: 'How much history', description: 'Choose what visitors see of the past: only the <b>current state</b>, the <b>versions</b> or <b>every change</b>.', side: 'right', buttons: ['next', 'close'] },
-    { id: 'share', element: target('share-confirm'), title: 'Share it', description: 'Click <b>Share</b>. Then you get the link to send to others.', side: 'top', buttons: ['close'] }
+    { id: 'share', element: target('share-confirm'), title: 'Share it', description: 'Click <b>Share</b>. Then you get the link and a four-character code to give to others.', side: 'top', buttons: ['close'] }
   ]
 }
 
@@ -74,6 +74,8 @@ export const shareHostTour: TourDefinition = {
         ]),
       side: 'bottom'
     },
+    // Ohne Code (die Freigabe hat keinen) zeigt der Schritt den Link.
+    { id: 'code', element: () => document.querySelector(target('share-code')) ?? document.querySelector(target('share-link')), title: 'The code', description: 'Visitors without the link type this code under <b>My Models</b>, <b>Join Model</b>, or on the start page. Read it out or show it on screen; click the card to copy it.', side: 'left' },
     { id: 'link', element: target('share-link'), title: 'The link again', description: 'Copy the link here whenever you want to invite more people.', side: 'left' },
     { id: 'settings', element: target('share-settings'), title: 'Settings', description: 'The same switches as in the bar, plus <b>New visitors</b>: turn it off, and nobody else can join.', side: 'left' },
     { id: 'people', element: target('share-people'), title: 'People', description: 'Who is in the model right now.', side: 'left' },

@@ -38,7 +38,7 @@
       <template v-if="inShare">
         <template v-if="isHost">
           <!-- Der Code steht oben und groß: der Host zeigt oder sagt ihn an, der Link wird verschickt. -->
-          <ShareCodeCard v-if="share?.code" :code="share.code" compact class="sync-link" @copied="notifySuccess('Code copied')" />
+          <ShareCodeCard v-if="share?.code" :code="share.code" compact class="sync-link" data-tour="share-code" @copied="notifySuccess('Code copied')" />
           <ShareCopyCard :link="link" :hint="share?.code ? 'Or send it to visitors' : 'Send it to visitors'" class="sync-link" data-tour="share-link" />
           <v-btn color="error" variant="flat" size="small" prepend-icon="mdi-logout" data-tour="share-quit" :loading="quitting" @click="quit">Quit sharing</v-btn>
           <ShareSettings data-tour="share-settings" />

@@ -20,8 +20,9 @@ export const groupWorkOverviewTour: TourDefinition = {
   keepPendingOnLeave: true,
   steps: [
     { id: 'search', element: target('group-work-search'), title: 'Find a room', description: 'Search rooms, people or models of all imported courses.', side: 'bottom' },
-    { id: 'info', element: target('group-work-info'), title: 'The rules in short', description: 'Groups and rooms, course names, importing again and people who are not in the Feedbacksystem yet.', side: 'bottom' },
+    { id: 'info', element: target('group-work-info'), title: 'The rules in short', description: 'Groups and rooms, course names, importing again, adding by hand, renaming and people who are not in the Feedbacksystem yet.', side: 'bottom' },
     { id: 'new', element: target('group-work-new'), title: 'A course by hand', description: 'Opens a bar for the name of a new course, without a CSV. It stays a draft until you add its first group.', side: 'bottom' },
+    { id: 'select', element: target('group-work-select'), title: 'Several groups at once', description: '<b>Select</b> shows a box in front of each group and course, in all courses at once. Tick some; a bar at the top then adds a task or people to all of them. <b>Done</b> hides the boxes again.', side: 'bottom' },
     { id: 'import', element: target('group-work-import-button'), title: 'Import a participant list', description: 'The CSV from Moodle gives each group a room of the same name, with a model for each of its case studies, if the CSV has them.', side: 'left' },
     // Ohne Archiv (ausgeschaltet oder ohne „manage everywhere“) gibt es den Knopf nicht; dann zeigt der Schritt den Import.
     { id: 'archive', element: () => document.querySelector(target('group-work-archive')) ?? document.querySelector(target('group-work-import-button')), title: 'Archive', description: 'Finished courses and removed models go to the archive. Open it to bring them back. It shows only where the archive is on and you may manage everywhere.', side: 'bottom' },
@@ -51,16 +52,16 @@ export const groupWorkGroupsTour: TourDefinition = {
   id: 'group-work-groups',
   number: 3,
   title: 'Groups after the import',
-  description: 'Add groups, tasks and people, and remove them again.',
+  description: 'Add groups, tasks and people, rename them and remove them again.',
   locale: 'en',
   options: lookAround,
   keepPendingOnLeave: true,
   steps: [
-    { id: 'course', element: target('group-work-course-box'), title: 'A course', description: 'Its groups, the last import and what you can do with the whole course. <b>Archive course</b>, where the archive is on, takes all its rooms, groups and models into the archive at once.', side: 'bottom' },
+    { id: 'course', element: target('group-work-course-box'), title: 'A course', description: 'Its groups and the last import. <b>Add group</b> works on the whole course, and so does <b>Archive course</b>, where the archive is on: it takes all its rooms, groups and models into the archive at once.', side: 'bottom' },
+    { id: 'rename', element: target('group-work-rename'), title: 'Rename', description: 'The pencil next to a name, shown when you hover it, renames the course; every group name has one too. Enter saves, Escape cancels. A name that is taken is refused.', side: 'bottom' },
     { id: 'newgroup', element: target('group-work-add-group'), title: 'Add a group', description: 'Opens a bar for the name of a new group in this course; it gets its own room. Add people and tasks afterwards with the plus in its row.', side: 'bottom' },
-    { id: 'choose', element: target('group-work-select'), title: 'Several groups at once', description: '<b>Select</b> shows a box in front of each group and course, in all courses at once. Tick some; a bar at the top then adds a task or people to all of them. <b>Done</b> hides the boxes again.', side: 'bottom' },
-    { id: 'task', element: target('group-work-add-task'), title: 'A task for one group', description: 'Any task with a release, also long after the import. The group gets its own model; a group that has the task already is skipped.', side: 'bottom' },
-    { id: 'member', element: target('group-work-add-member'), title: 'A person for one group', description: 'By login name or email. Only people who have signed in to the Feedbacksystem once can be added.', side: 'left' },
+    { id: 'task', element: target('group-work-add-task'), title: 'A task for one group', description: 'Opens a bar below the row for the task and its release, also long after the import. The group gets its own model; a group that has the task already is skipped.', side: 'bottom' },
+    { id: 'member', element: target('group-work-add-member'), title: 'A person for one group', description: 'Opens a bar below the row for login names or emails, several separated by commas. Only people who have signed in to the Feedbacksystem once can be added.', side: 'left' },
     { id: 'remove', element: target('group-work-row'), title: 'Remove again', description: 'Hover a name for <b>×</b>: the person leaves the group, their work stays. Hover a model for the archive icon: it goes to the Archive with its task.', side: 'top' }
   ]
 }
