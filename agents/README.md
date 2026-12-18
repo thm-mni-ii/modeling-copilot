@@ -73,7 +73,7 @@ to `stopped`, finishes interrupted stops, marks crashed pods `failed` and stops 
 docker compose up agents-sync
 ```
 
-Builds `modeling-copilot/agents:v2` when `agents/` changed, imports it into the `desktop-control-plane` kind node,
+Builds `modeling-copilot/agents:v4` when `agents/` changed, imports it into the `desktop-control-plane` kind node,
 applies `agents/infra/kubernetes.yaml` and `agents/infra/dev/kubernetes.yaml` (namespace `agent-runtime`), creates
 the Secret `agent-secrets` from the compose environment, waits for the orchestrator and Ollama (`agent-models`) and
 pulls the configured local model once. Nothing is deleted.
@@ -82,3 +82,29 @@ NodePorts on the node: `30089` orchestrator (`/healthz`), `30090` Ollama (`/v1/m
 
 Tag rule: every code change bumps `modeling-copilot/agents:vN` in `docker-compose.yaml` and in the image and
 `AGENTS_IMAGE` entries of `agents/infra/kubernetes.yaml`.
+
+## Tracing (optional)
+
+Set `PHOENIX_COLLECTOR_ENDPOINT` (e.g. `http://host.docker.internal:6006`) and the session runtime exports LangChain and
+LangGraph spans (sessions by `thread_id`, user by owner id) to that Phoenix collector over OTLP HTTP. Unset: tracing is
+off and nothing changes. `agents-sync` adds the variable to `agent-secrets` only when it is set in its environment.
+
+```powershell
+docker compose --profile observability up -d phoenix   # UI on http://127.0.0.1:6006, data in volume phoenix-data
+$env:PHOENIX_COLLECTOR_ENDPOINT = "http://host.docker.internal:6006"
+docker compose up agents-sync
+```
+
+Langfuse instead (evaluation B2): set `LANGFUSE_BASE_URL`, `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`; each run then
+gets the Langfuse LangChain callback with the session id and owner id. The dev values match the headless init in
+`docker-compose.yaml`.
+
+```powershell
+docker compose --profile observability up -d langfuse-web   # UI on http://127.0.0.1:3000
+$env:LANGFUSE_BASE_URL = "http://host.docker.internal:3000"
+$env:LANGFUSE_PUBLIC_KEY = "pk-lf-dev-modeling-agents"
+$env:LANGFUSE_SECRET_KEY = "sk-lf-dev-modeling-agents"
+docker compose up agents-sync
+```
+
+New sessions pick the variables up when they start; running session pods keep their old environment.

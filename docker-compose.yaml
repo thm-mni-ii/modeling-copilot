@@ -109,9 +109,158 @@ services:
     restart: "no"
 
   agents:
-    image: modeling-copilot/agents:v2
+    image: modeling-copilot/agents:v4
     build: ./agents
     profiles: [agents]
+
+  # Optional local tracing backend: docker compose --profile observability up -d phoenix
+  # Pods send spans to http://host.docker.internal:6006 (set PHOENIX_COLLECTOR_ENDPOINT for agents-sync).
+  # No authentication: local development only, bound to 127.0.0.1.
+  phoenix:
+    image: arizephoenix/phoenix:version-23.0.0
+    profiles: [observability]
+    environment:
+      PHOENIX_TELEMETRY_ENABLED: "false"
+      # The image requires an API key by default; local development runs without.
+      PHOENIX_ENABLE_AUTH: "false"
+      # The built-in assistant keeps a connection to the vendor docs server; keep all traffic local.
+      PHOENIX_DISABLE_AGENT_ASSISTANT: "true"
+      PHOENIX_WORKING_DIR: /data
+    ports:
+      - "127.0.0.1:6006:6006"
+    volumes:
+      - phoenix-data:/data
+    restart: unless-stopped
+
+  # Optional Langfuse evaluation (B2 in agents/docs/observability-evaluation.md): docker compose --profile observability up -d langfuse-web
+  # Local development only: fixed dev credentials, UI on 127.0.0.1:3000 (login and API keys below), no ports for the backends.
+  # Pods send traces to http://host.docker.internal:3000 (set LANGFUSE_BASE_URL, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY for agents-sync).
+  langfuse-worker:
+    image: langfuse/langfuse-worker:4.101.0
+    profiles: [observability]
+    depends_on: &langfuse-depends-on
+      langfuse-postgres: {condition: service_healthy}
+      langfuse-minio: {condition: service_healthy}
+      langfuse-redis: {condition: service_healthy}
+      langfuse-clickhouse: {condition: service_healthy}
+    environment: &langfuse-env
+      NEXTAUTH_URL: http://localhost:3000
+      DATABASE_URL: postgresql://postgres:postgres@langfuse-postgres:5432/postgres
+      SALT: dev-salt
+      ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+      TELEMETRY_ENABLED: "false"
+      CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+      CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: clickhouse
+      CLICKHOUSE_CLUSTER_ENABLED: "false"
+      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
+      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: miniosecret
+      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+      LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+      LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+      LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: minio
+      LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: miniosecret
+      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+      LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+      LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
+      REDIS_HOST: langfuse-redis
+      REDIS_PORT: "6379"
+      REDIS_AUTH: myredissecret
+    restart: unless-stopped
+
+  langfuse-web:
+    image: langfuse/langfuse:4.101.0
+    profiles: [observability]
+    depends_on:
+      <<: *langfuse-depends-on
+      langfuse-worker: {condition: service_started}
+    environment:
+      <<: *langfuse-env
+      NEXTAUTH_SECRET: dev-nextauth-secret
+      LANGFUSE_DISABLE_SIGNUP_ONBOARDING: "true"
+      # Headless init: org, project, API keys and a local login, all dev-only values.
+      LANGFUSE_INIT_ORG_ID: modeling-copilot
+      LANGFUSE_INIT_ORG_NAME: Modeling Copilot
+      LANGFUSE_INIT_PROJECT_ID: modeling-agents
+      LANGFUSE_INIT_PROJECT_NAME: modeling-agents
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: pk-lf-dev-modeling-agents
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: sk-lf-dev-modeling-agents
+      LANGFUSE_INIT_USER_EMAIL: dev@modeling-copilot.test
+      LANGFUSE_INIT_USER_NAME: Dev
+      LANGFUSE_INIT_USER_PASSWORD: dev-langfuse-password
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+
+  langfuse-clickhouse:
+    image: clickhouse/clickhouse-server:26.3.62.3
+    profiles: [observability]
+    user: "101:101"
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: clickhouse
+    volumes:
+      - langfuse-clickhouse-data:/var/lib/clickhouse
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 1s
+    restart: unless-stopped
+
+  langfuse-minio:
+    image: cgr.dev/chainguard/minio@sha256:a9e0dbb756a51d4fdbf529f1b8918ef497578517cb964d9a1c57ab7978dacd4a  # Chainguard publishes only latest; pinned by digest
+    profiles: [observability]
+    entrypoint: sh
+    command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: miniosecret
+    volumes:
+      - langfuse-minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 1s
+      timeout: 5s
+      retries: 5
+      start_period: 1s
+    restart: unless-stopped
+
+  langfuse-redis:
+    image: redis:7
+    profiles: [observability]
+    command: --requirepass myredissecret --maxmemory-policy noeviction
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 10s
+      retries: 10
+    restart: unless-stopped
+
+  langfuse-postgres:
+    image: postgres:17
+    profiles: [observability]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - langfuse-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
 
   # Local Docker Desktop/kind only: build and deploy the agent runtime into the cluster.
   agents-sync:
@@ -125,6 +274,10 @@ services:
       ROUTER_BASE_URL: ${ROUTER_BASE_URL:-}
       ROUTER_API_KEY: ${ROUTER_API_KEY:-}
       ROUTER_MODEL: ${ROUTER_MODEL:-}
+      PHOENIX_COLLECTOR_ENDPOINT: ${PHOENIX_COLLECTOR_ENDPOINT:-}
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
     volumes:
       - .:/workspace:ro
       - /var/run/docker.sock:/var/run/docker.sock
@@ -250,6 +403,10 @@ volumes:
   ck-mongo-data:
   workflow-sync-state:
   agents-sync-state:
+  phoenix-data:
+  langfuse-postgres-data:
+  langfuse-clickhouse-data:
+  langfuse-minio-data:
 
 networks:
   database:

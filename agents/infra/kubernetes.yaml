@@ -75,13 +75,13 @@ spec:
       securityContext: {runAsNonRoot: true}
       containers:
         - name: orchestrator
-          image: modeling-copilot/agents:v2
+          image: modeling-copilot/agents:v4
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef: {name: agent-config}
             - secretRef: {name: agent-secrets}
           env:
-            - {name: AGENTS_IMAGE, value: modeling-copilot/agents:v2}
+            - {name: AGENTS_IMAGE, value: modeling-copilot/agents:v4}
             - name: POD_NAMESPACE
               valueFrom: {fieldRef: {fieldPath: metadata.namespace}}
           ports: [{name: http, containerPort: 8080}]

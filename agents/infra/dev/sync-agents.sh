@@ -30,11 +30,15 @@ if [ -z "$cached" ] || [ "$(cat "/state/$key" 2>/dev/null || true)" != "$digest"
 fi
 kube_in apply -f - < agents/infra/kubernetes.yaml
 kube_in apply -f - < agents/infra/dev/kubernetes.yaml
-# Optional router settings are only added when set.
+# Optional router and tracing settings are only added when set.
 set -- --from-literal=MONGODB_URI="$MONGODB_URI" --from-literal=AGENTS_SERVICE_KEY="$AGENTS_SERVICE_KEY"
 [ -z "${ROUTER_BASE_URL:-}" ] || set -- "$@" --from-literal=ROUTER_BASE_URL="$ROUTER_BASE_URL"
 [ -z "${ROUTER_API_KEY:-}" ] || set -- "$@" --from-literal=ROUTER_API_KEY="$ROUTER_API_KEY"
 [ -z "${ROUTER_MODEL:-}" ] || set -- "$@" --from-literal=ROUTER_MODEL="$ROUTER_MODEL"
+[ -z "${PHOENIX_COLLECTOR_ENDPOINT:-}" ] || set -- "$@" --from-literal=PHOENIX_COLLECTOR_ENDPOINT="$PHOENIX_COLLECTOR_ENDPOINT"
+[ -z "${LANGFUSE_BASE_URL:-}" ] || set -- "$@" --from-literal=LANGFUSE_BASE_URL="$LANGFUSE_BASE_URL"
+[ -z "${LANGFUSE_PUBLIC_KEY:-}" ] || set -- "$@" --from-literal=LANGFUSE_PUBLIC_KEY="$LANGFUSE_PUBLIC_KEY"
+[ -z "${LANGFUSE_SECRET_KEY:-}" ] || set -- "$@" --from-literal=LANGFUSE_SECRET_KEY="$LANGFUSE_SECRET_KEY"
 kube -n "$ns" create secret generic agent-secrets "$@" --dry-run=client -o yaml | kube_in apply -f -
 # Also cover a rebuilt local image whose tag was left unchanged.
 [ -z "$changed" ] || kube -n "$ns" rollout restart deployment/agent-orchestrator

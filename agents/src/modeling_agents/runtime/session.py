@@ -13,6 +13,7 @@ from ..definitions import Definition, definition_hash
 from ..events import EventStore
 from ..persistence import create_checkpointer
 from ..settings import Settings
+from ..tracing import run_config, user_context
 
 TRANSIENT = {"message_delta", "pong", "ready", "error"}
 
@@ -24,11 +25,15 @@ def _iso(ts: datetime) -> str:
 class SessionRuntime:
     """Serves exactly one session: agent, event log, connected sockets, one active run."""
 
-    def __init__(self, settings: Settings, definition: Definition) -> None:
+    def __init__(
+        self, settings: Settings, definition: Definition, owner_id: str | None = None, callbacks: list[Any] | None = None
+    ) -> None:
         if not settings.session_id:
             raise ValueError("SESSION_ID is required to run the session server")
         self.session_id = settings.session_id
         self.definition = definition
+        self.owner_id = owner_id
+        self.callbacks = callbacks or []
         self.definition_hash = definition_hash(definition)
         self.events = EventStore(settings)
         self.agent = build_agent(definition, checkpointer=create_checkpointer(settings))
@@ -102,13 +107,14 @@ class SessionRuntime:
     async def _run(self, run_id: str, text: str) -> None:
         snapshots: list[dict[str, Any]] = []
         try:
-            async for part in self.agent.astream(
-                {"messages": [HumanMessage(text)]},
-                self.config,
-                stream_mode=["messages", "custom", "updates"],
-                version="v2",
-            ):
-                await self._map(run_id, part, snapshots)
+            with user_context(self.owner_id):
+                async for part in self.agent.astream(
+                    {"messages": [HumanMessage(text)]},
+                    run_config(self.config, self.callbacks, self.session_id, self.owner_id),
+                    stream_mode=["messages", "custom", "updates"],
+                    version="v2",
+                ):
+                    await self._map(run_id, part, snapshots)
             exact = [s for s in snapshots if s["exact"]]
             await self.emit(
                 "run_completed",

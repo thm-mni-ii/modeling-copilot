@@ -8,3 +8,7 @@ fastapi==0.168.1
 uvicorn[standard]==0.58.0
 kubernetes==37.0.3
 websockets==17.4
+openinference-instrumentation-langchain==0.1.94
+opentelemetry-sdk==1.46.2
+opentelemetry-exporter-otlp-proto-http==1.46.2
+langfuse==5.3.0

@@ -7,22 +7,25 @@ from pymongo import AsyncMongoClient
 
 from ..definitions import Definition, load_definition
 from ..settings import Settings
+from ..tracing import setup_tracing
 from .session import SessionRuntime
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    callbacks = setup_tracing()
     settings = Settings.from_env()
     client = AsyncMongoClient(settings.mongodb_uri, tz_aware=True)
     doc = await client[settings.agents_database]["agent_sessions"].find_one({"_id": settings.session_id})
     await client.close()
+    owner_id = doc["owner_id"] if doc else None
     if doc:
         definition = Definition(**doc["definition"])
     else:  # local dev without orchestrator
         definition = load_definition(settings.definition_id)
         if settings.model_id:
             definition = definition.model_copy(update={"model": settings.model_id})
-    app.state.runtime = runtime = SessionRuntime(settings, definition)
+    app.state.runtime = runtime = SessionRuntime(settings, definition, owner_id, callbacks)
     await runtime.init()
     yield
     await runtime.shutdown()
