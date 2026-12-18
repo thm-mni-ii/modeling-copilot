@@ -45,6 +45,10 @@ def other_model_shared() -> ApiError:
     return ApiError(409, "SHARE_OTHER_MODEL", "Another model is still shared. Quit that sharing first.")
 
 
+def share_not_saved() -> ApiError:
+    return ApiError(409, "SHARE_NOT_SAVED", "The last sharing ended and is still being saved. Try again in a moment.")
+
+
 def share_invalid() -> ApiError:
     return ApiError(409, "SHARE_INVALID", "The share of this room is inconsistent.")
 

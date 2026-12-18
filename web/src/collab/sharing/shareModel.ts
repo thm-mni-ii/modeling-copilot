@@ -345,6 +345,7 @@ const leaveLinked = async (router: Router, model: Model | null) => {
   const target = pendingTarget.value
   pendingTarget.value = null
   current.value = null
+  idleWarning.value = false
   settingsLoaded.value = false
   presenting.value = false
   personColors.value = {}
@@ -469,10 +470,17 @@ export const checkIdleShare = async (router: Router) => {
     idleWarning.value = data.endingSoon
     // A share from before the backend kept the model is known only to the browser that started it.
     const modelId = data.modelId ?? (current.value?.roomId === data.roomId ? current.value.privateModelId : null)
-    if (data.ended && data.workpieceId && modelId) await finishEndedShare(router, data.workpieceId, modelId)
+    if (data.ended && data.workpieceId && modelId) {
+      const { workpieceId } = data
+      const finish = () => finishEndedShare(router, workpieceId, modelId)
+      // Mehrere Tabs desselben Hosts: nur einer speichert, die anderen prüfen später wieder (dann gibt es den Share nicht mehr).
+      if (navigator.locks) await navigator.locks.request('share-finish', { ifAvailable: true }, (lock) => (lock ? finish() : undefined))
+      else await finish()
+    }
   } catch (error) {
     // No share, or no answer: the next check asks again.
-    if ((error as AxiosError).response?.status !== 404) console.warn('The share could not be checked.', error)
+    if ((error as AxiosError).response?.status === 404) idleWarning.value = false
+    else console.warn('The share could not be checked.', error)
   } finally {
     checking = false
   }

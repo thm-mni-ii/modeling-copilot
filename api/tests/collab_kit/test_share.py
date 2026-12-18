@@ -842,6 +842,20 @@ def test_a_change_in_the_room_keeps_the_share(ck, updates):
     assert asyncio.run(share.own_share("42"))["ended"] is False
 
 
+def test_sharing_again_does_not_discard_an_ended_share_that_is_not_saved_yet(ck, presence):
+    rooms, _, _, _ = ck
+    asyncio.run(share.share("42", anonymous=False, edit=True, comment=True, model_id="m1", **ARGS))
+    presence.append({"actorId": "42"})
+    asyncio.run(store.save("R0", activeAt=LONG_AGO))
+    asyncio.run(sweep.sweep_once(now=0))
+
+    with pytest.raises(ApiError) as refused:
+        asyncio.run(share.share("42", anonymous=False, edit=True, comment=True, model_id="m1", **ARGS))
+
+    assert refused.value.code == "SHARE_NOT_SAVED"
+    assert rooms["R0"]["workpieces"] == ["W0"]
+
+
 def test_another_model_is_not_put_into_a_running_share(ck):
     asyncio.run(share.share("42", anonymous=False, edit=True, comment=True, model_id="m1", **ARGS))
 

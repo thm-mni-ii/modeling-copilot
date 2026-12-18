@@ -10,7 +10,7 @@ from typing import Any
 from modeling_api.core.errors import ApiError, not_found
 from modeling_api.services import models
 from modeling_api.services.collab_kit import archive, client, store
-from modeling_api.services.collab_kit.errors import link_closed, not_sharing, other_model_shared
+from modeling_api.services.collab_kit.errors import link_closed, not_sharing, other_model_shared, share_not_saved
 from modeling_api.services.collab_kit.workpieces import create_model_workpiece
 
 # The host may do everything in the room.
@@ -114,6 +114,9 @@ async def share(
         if current.get("modelId") and current["modelId"] != model_id:
             raise other_model_shared()
         if current.get("ended"):
+            # The browser of the host still has to save the state into the model; discarding it here would lose it.
+            if current.get("modelId"):
+                raise share_not_saved()
             # Without a model nothing can be saved: the old workpieces leave the room as they are.
             await _remove_workpieces(current)
         elif current["open"]:
@@ -190,11 +193,13 @@ async def end(current: dict[str, Any]) -> None:
     """Ends a share without changes: nobody gets in anymore, the workpieces stay until the host has saved and closed."""
     room_id = current["roomId"]
     here = await _connected(room_id)
-    await store.save(room_id, open=False, ended=True, autoLocked=False)
+    # Lock first, `ended` last: if a step fails, the room is not ended yet and the sweep tries again.
+    await store.save(room_id, open=False, autoLocked=False)
     await _remove_visitors(current)
     # The copies of visitors who are still connected go when they leave, as on `close`.
     if here is not None:
         await models.delete_room_models(room_id, except_owners=here | {current["hostId"]})
+    await store.save(room_id, ended=True)
 
 
 def _restored(before: dict[str, Any]) -> list[str]:
