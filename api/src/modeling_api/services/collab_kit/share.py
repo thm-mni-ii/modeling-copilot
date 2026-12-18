@@ -4,6 +4,8 @@ Each host has exactly one room with the groups "hosts" and "visitors"; it is cre
 first share and reused afterwards. Sharing happens in a new workpiece inside it.
 """
 
+import secrets
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -18,6 +20,15 @@ HOST_RIGHTS = ["see", "speak", "edit", "plan", "decide", "manage"]
 
 # This long before a share without changes ends, the host is asked.
 WARN_SECONDS = 300
+
+# The code of a share: four characters, without those that look alike (0/O, 1/I); 32**4 are about a million.
+CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+CODE_LENGTH = 4
+
+# Whoever misses this often within the window must wait; four characters could otherwise be guessed.
+CODE_MISSES = 10
+CODE_WINDOW_SECONDS = 600
+_misses: dict[str, list[float]] = {}
 
 # What goes back to the visitors on reopening; the backend restores nothing more.
 RESTORABLE = ["see", "speak", "edit"]
@@ -41,6 +52,33 @@ async def _create_room(host_id: str, name: str) -> dict[str, Any]:
     groups = {store.HOSTS: hosts["_id"], store.VISITORS: visitors["_id"]}
     await store.save(room_id, open=False, workpieceId=None, groups=groups)
     return {"roomId": room_id, "open": False, "workpieceId": None, "groups": groups}
+
+
+async def _new_code() -> str:
+    """A code that no running share has."""
+    taken = {current["code"] for current in await store.open_rooms()}
+    while True:
+        code = "".join(secrets.choice(CODE_CHARS) for _ in range(CODE_LENGTH))
+        if code not in taken:
+            return code
+
+
+async def room_of_code(user_id: str, code: str) -> str:
+    """The room of a running share with this code, whatever the case; unknown codes are a 404 and count as a miss.
+
+    Too many misses of one user in a short time are a 429 until the oldest has left the window.
+    """
+    now = time.monotonic()
+    misses = [at for at in _misses.get(user_id, []) if now - at < CODE_WINDOW_SECONDS]
+    if len(misses) >= CODE_MISSES:
+        _misses[user_id] = misses
+        raise ApiError(429, "CODE_TRIES", "Too many wrong codes. Try again in a few minutes.")
+    wanted = code.strip().upper()
+    for current in await store.open_rooms():
+        if current["code"] == wanted:
+            return current["roomId"]
+    _misses[user_id] = [*misses, now]
+    raise not_found()
 
 
 async def join(user_id: str, room_id: str) -> tuple[str, str, str]:
@@ -140,6 +178,7 @@ async def share(
         activeAt=_now().isoformat(),
         ended=False,
         modelId=model_id,
+        code=await _new_code(),
     )
     return room_id, workpiece_id, True
 
@@ -275,5 +314,5 @@ async def close(host_id: str) -> None:
     # Before forgetting the IDs, so that a repeated call also catches up on archiving.
     await archive.archive_closed_share([current["workpieceId"], current["taskWorkpieceId"]])
     await store.save(
-        room_id, workpieceId=None, taskWorkpieceId=None, before=None, autoLocked=False, ended=False, modelId=None
+        room_id, workpieceId=None, taskWorkpieceId=None, before=None, autoLocked=False, ended=False, modelId=None, code=None
     )

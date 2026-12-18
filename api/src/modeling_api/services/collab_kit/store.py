@@ -8,7 +8,7 @@ Room:   {"share": {"open": true, "joinable": true, "workpieceId": "…", "taskWo
                    "groups": {"hosts": "…", "visitors": "…"},
                    "before": {"rights": […], "anonymous": false} (only while locked),
                    "autoLocked": true (only while the sweep keeps it locked for a missing host),
-                   "activeAt": "…", "modelId": "…",
+                   "activeAt": "…", "modelId": "…", "code": "K7P2",
                    "ended": true (only after a time without changes, until the host has saved)}}
 Group:  {"share": {"role": "hosts" | "visitors", "roomId": "…", "ownerId": "…" (hosts only)}}
 """
@@ -129,11 +129,13 @@ async def read(room_id: str, known: dict[str, dict[str, Any]] | None = None) -> 
         "ended": share.get("ended") is True,
         # The private model of the host that the state is saved into.
         "modelId": share.get("modelId"),
+        # The short code that leads to this room as a second way next to the link, as long as the share runs.
+        "code": share.get("code") if isinstance(share.get("code"), str) else None,
     }
 
 
 async def save(room_id: str, **fields: Any) -> None:
-    """Sets `open`, `joinable`, `workpieceId`, `taskWorkpieceId`, `groups`, `before`, `autoLocked`, `activeAt`, `ended` or `modelId` and leaves all other settings of the room alone."""
+    """Sets `open`, `joinable`, `workpieceId`, `taskWorkpieceId`, `groups`, `before`, `autoLocked`, `activeAt`, `ended`, `modelId` or `code` and leaves all other settings of the room alone."""
     room = await client.get_room(room_id)
     current = room["settings"] if isinstance(room["settings"], dict) else {}
     await client.update_room_settings(

@@ -39,6 +39,8 @@ interface Share {
   workpieceId: string
   /** The ID of the host, so everyone can tell whose cursor is the presenter's; empty for a share stored before this was kept. */
   hostId: string
+  /** The short code next to the link that leads to the room; null for visitors and for a share from before codes. */
+  code: string | null
   /** The host's private model; it stays unlinked while sharing. Null for visitors. */
   privateModelId: string | null
   /** The model linked to the workpiece, open in the editor; it has no access after closing and is deleted. */
@@ -51,7 +53,7 @@ const SHARE_KEY = 'collabShare'
 const storedShare = (): Share | null => {
   try {
     const stored = JSON.parse(localStorage.getItem(SHARE_KEY) ?? 'null') as Partial<Share> | null
-    return typeof stored?.roomId === 'string' && typeof stored.workpieceId === 'string' ? ({ ...stored, hostId: typeof stored.hostId === 'string' ? stored.hostId : '' } as Share) : null
+    return typeof stored?.roomId === 'string' && typeof stored.workpieceId === 'string' ? ({ ...stored, hostId: typeof stored.hostId === 'string' ? stored.hostId : '', code: typeof stored.code === 'string' ? stored.code : null } as Share) : null
   } catch {
     return null
   }
@@ -242,7 +244,7 @@ export const shareModel = async (router: Router, { history = 'none', ...options 
 
   const { name, contract, units } = newWorkpiece('', privateModel.name, languages, history)
   const task = options.task && Boolean(workspace.taskReference)
-  const shared = await request(() => httpClient.post<{ roomId: string; workpieceId: string; hostId: string; created: boolean }>('/v1/share', { name, contract, units, ...options, task, modelId: privateModel.id }))
+  const shared = await request(() => httpClient.post<{ roomId: string; workpieceId: string; hostId: string; created: boolean; code: string | null }>('/v1/share', { name, contract, units, ...options, task, modelId: privateModel.id }))
   const ck = await loadCollabKit()
   const [room, workpiece] = await Promise.all([ck.rooms.get(shared.roomId), ck.workpieces.get(shared.workpieceId)])
   // The host already shares: the workpiece holds the live state, which must not be overwritten.
@@ -262,8 +264,20 @@ export const shareModel = async (router: Router, { history = 'none', ...options 
   }
 
   const linkedModelId = await openWorkpiece(router, room, workpiece, { modelId: privateModel.id, ...(await roomHistoryStart(ck, workpiece)) })
-  current.value = { roomId: shared.roomId, workpieceId: shared.workpieceId, hostId: shared.hostId, privateModelId: privateModel.id, linkedModelId }
+  current.value = { roomId: shared.roomId, workpieceId: shared.workpieceId, hostId: shared.hostId, code: shared.code, privateModelId: privateModel.id, linkedModelId }
   return shareLink(router, shared.roomId)
+}
+
+/** Joins with the code of a share, in any case; the backend finds the room, then it goes on as through the link. */
+export const joinByCode = async (router: Router, code: string) => {
+  let roomId: string
+  try {
+    roomId = (await httpClient.post<{ roomId: string }>('/v1/share/join-code', { code })).data.roomId
+  } catch (error) {
+    if ((error as AxiosError).response?.status === 404) throw new Error('No shared model has this code.')
+    throw new Error(apiErrorMessage(error))
+  }
+  return joinShare(router, roomId)
 }
 
 /** Joins through the link and opens the workpiece; the host of the room passes as host. */
@@ -273,7 +287,7 @@ export const joinShare = async (router: Router, roomId: string) => {
   const [room, workpiece] = await Promise.all([ck.rooms.get(joined.roomId), ck.workpieces.get(joined.workpieceId)])
   if (joined.role === 'host') return openWorkpiece(router, room, workpiece)
   // Set before the editor mounts, so the connection of the visitor finds the share.
-  current.value = { roomId, workpieceId: joined.workpieceId, hostId: joined.hostId, privateModelId: null, linkedModelId: null }
+  current.value = { roomId, workpieceId: joined.workpieceId, hostId: joined.hostId, code: null, privateModelId: null, linkedModelId: null }
   // The ID from openWorkpiece, not from the store: on switching to an existing model the store still holds the one before.
   try {
     current.value = { ...current.value, linkedModelId: await openWorkpiece(router, room, workpiece) }

@@ -9,11 +9,16 @@
     <section aria-labelledby="workspace-title">
       <h2 id="workspace-title" class="text-h6 mb-4">Get started</h2>
       <div class="tile-grid">
-        <v-card v-for="item in navigation.workspaceItems" :key="item.route" :to="{ name: item.route }" variant="outlined" rounded="lg" class="feature-tile">
+        <v-card v-for="item in navigation.workspaceItems" :key="item.route" :to="item.route === 'JoinCode' ? undefined : { name: item.route }" variant="outlined" rounded="lg" class="feature-tile" :class="{ 'feature-tile--join': item.route === 'JoinCode' }" @click="item.route === 'JoinCode' && router.push({ name: item.route })">
           <div class="tile-icon"><v-icon :icon="item.icon" size="28" /></div>
           <h3 class="text-h6 mt-5 mb-2">{{ item.title }}</h3>
           <p class="text-body-2 text-medium-emphasis mb-5">{{ item.description }}</p>
-          <div class="tile-action text-body-2 font-weight-medium">Open {{ item.title }}<v-icon icon="mdi-arrow-right" size="20" aria-hidden="true" /></div>
+          <!-- Die Kachel zum Beitreten ist kein Link, weil das Codefeld in ihr sitzt: ein Klick daneben und die Zeile unten führen auf die Seite. -->
+          <template v-if="item.route === 'JoinCode'">
+            <div class="mb-4" @click.stop><JoinWithCode /></div>
+            <RouterLink :to="{ name: item.route }" class="tile-action text-body-2 font-weight-medium" @click.stop>Open {{ item.title }}<v-icon icon="mdi-arrow-right" size="20" aria-hidden="true" /></RouterLink>
+          </template>
+          <div v-else class="tile-action text-body-2 font-weight-medium">Open {{ item.title }}<v-icon icon="mdi-arrow-right" size="20" aria-hidden="true" /></div>
         </v-card>
       </div>
     </section>
@@ -37,9 +42,12 @@
 </template>
 
 <script setup lang="ts">
+import { RouterLink, useRouter } from 'vue-router'
 import { useNavigationStore } from '@/stores/navigation'
+import JoinWithCode from '@/collab/sharing/JoinWithCode.vue'
 
 const navigation = useNavigationStore()
+const router = useRouter()
 </script>
 
 <style scoped>
@@ -65,6 +73,10 @@ const navigation = useNavigationStore()
   text-decoration: none;
 }
 
+.feature-tile--join {
+  cursor: pointer;
+}
+
 .feature-tile:focus-visible {
   outline: 3px solid rgb(var(--v-theme-primary-dark));
   outline-offset: 3px;
@@ -87,6 +99,7 @@ const navigation = useNavigationStore()
 }
 
 .tile-action {
+  text-decoration: none;
   display: flex;
   align-items: center;
   justify-content: space-between;

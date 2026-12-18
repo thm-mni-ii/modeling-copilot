@@ -37,7 +37,9 @@
 
       <template v-if="inShare">
         <template v-if="isHost">
-          <ShareCopyCard :link="link" hint="Send it to visitors" class="sync-link" data-tour="share-link" />
+          <!-- Der Code steht oben und groß: der Host zeigt oder sagt ihn an, der Link wird verschickt. -->
+          <ShareCodeCard v-if="share?.code" :code="share.code" compact class="sync-link" @copied="notifySuccess('Code copied')" />
+          <ShareCopyCard :link="link" :hint="share?.code ? 'Or send it to visitors' : 'Send it to visitors'" class="sync-link" data-tour="share-link" />
           <v-btn color="error" variant="flat" size="small" prepend-icon="mdi-logout" data-tour="share-quit" :loading="quitting" @click="quit">Quit sharing</v-btn>
           <ShareSettings data-tour="share-settings" />
         </template>
@@ -61,10 +63,11 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CollabLog from '@/collab/connection/CollabLog.vue'
 import CollabPeople from '@/collab/presence/CollabPeople.vue'
+import ShareCodeCard from '@/collab/sharing/ShareCodeCard.vue'
 import ShareCopyCard from '@/collab/sharing/ShareCopyCard.vue'
 import ShareSettings from '@/collab/sharing/ShareSettings.vue'
 import { askSharedTab, currentShare as share, isSharedModel, openQuitDialog, sharedTabOpen as tabOpen, shareDialog, shareLink } from '@/collab/sharing/shareModel'
-import { notifyError } from '@/composables/useNotifications'
+import { notifyError, notifySuccess } from '@/composables/useNotifications'
 import { useCollabConnection } from '@/collab/connection/useCollabConnection'
 import { roomRole } from '@/collab/rooms/roomRole'
 import { useGraphContext } from '@/composables/useGraphContext'

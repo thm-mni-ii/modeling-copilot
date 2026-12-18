@@ -74,6 +74,7 @@ def test_read_returns_the_share_when_the_groups_vouch_for_it(ck):
         "activeAt": None,
         "ended": False,
         "modelId": None,
+        "code": None,
     }
 
 

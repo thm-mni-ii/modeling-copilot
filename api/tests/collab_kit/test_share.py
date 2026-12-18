@@ -284,6 +284,56 @@ def test_a_visitor_joins_once_and_the_host_stays_out_of_the_visitors(ck):
     assert members_of(groups, "visitors") == ["99"]
 
 
+def test_a_share_has_a_code_that_leads_to_its_room_in_any_case_and_ends_with_the_share(ck):
+    share._misses.clear()
+    room_id, _, _ = asyncio.run(share.share("42", anonymous=False, edit=True, comment=True, **ARGS))
+    code = asyncio.run(share.own_share("42"))["code"]
+
+    assert len(code) == share.CODE_LENGTH and set(code) <= set(share.CODE_CHARS)
+    assert asyncio.run(share.room_of_code("99", code.lower())) == room_id
+    # Another host gets another code.
+    asyncio.run(share.share("43", anonymous=False, edit=True, comment=True, **ARGS))
+    assert asyncio.run(share.own_share("43"))["code"] != code
+
+    asyncio.run(share.close("42"))
+    assert asyncio.run(share.own_share("42"))["code"] is None
+    with pytest.raises(ApiError) as error:
+        asyncio.run(share.room_of_code("99", code))
+    assert error.value.status == 404
+
+
+def test_many_wrong_codes_in_a_row_block_the_user_for_a_while(ck):
+    share._misses.clear()
+    asyncio.run(share.share("42", anonymous=False, edit=True, comment=True, **ARGS))
+    for _ in range(share.CODE_MISSES):
+        with pytest.raises(ApiError) as error:
+            asyncio.run(share.room_of_code("99", "ZZZZ"))
+        assert error.value.status == 404
+    with pytest.raises(ApiError) as error:
+        asyncio.run(share.room_of_code("99", asyncio.run(share.own_share("42"))["code"]))
+    assert error.value.status == 429
+
+
+def test_the_join_code_route_takes_the_visitor_into_the_room_of_the_code(ck, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from modeling_api.core.auth import User, get_user
+    from modeling_api.main import app
+
+    share._misses.clear()
+    room_id, workpiece_id, _ = asyncio.run(share.share("42", anonymous=False, edit=True, comment=True, **ARGS))
+    code = asyncio.run(share.own_share("42"))["code"]
+    monkeypatch.setitem(app.dependency_overrides, get_user, lambda: User(id="99", global_role="USER"))
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer token"}
+
+    joined = client.post("/v1/share/join-code", json={"code": code.lower()}, headers=headers)
+    assert joined.status_code == 200
+    assert joined.json() == {"roomId": room_id, "workpieceId": workpiece_id, "role": "visitor", "hostId": "42"}
+    assert client.post("/v1/share/join-code", json={"code": "ZZZZ"}, headers=headers).status_code == 404
+    assert client.post("/v1/share/join-code", json={"code": "ab"}, headers=headers).status_code == 422
+
+
 def test_a_visitor_can_leave_at_any_time_and_leaving_again_or_from_a_missing_room_changes_nothing(ck, deleted):
     _, groups, _, _ = ck
     room_id = start()
