@@ -23,7 +23,7 @@
         <v-chip size="x-small" label>Draft</v-chip>
         <span class="course__date">Not saved until it has a group</span>
         <v-spacer />
-        <v-btn size="small" variant="outlined" prepend-icon="mdi-account-multiple-plus-outline" @click="addingGroup = draft">Add group</v-btn>
+        <v-btn size="small" variant="outlined" prepend-icon="mdi-account-multiple-plus-outline" @click="addingGroup = addingGroup === draft ? null : draft">Add group</v-btn>
         <v-btn size="small" variant="text" @click="discard(draft)">Discard</v-btn>
       </div>
       <GroupBar v-if="addingGroup === draft" :course="draft" :rooms="courseRooms" @close="closeBar" @added="groupAdded" />
@@ -313,16 +313,17 @@ const groupAdded = async (course: string) => {
   await added()
   openCourses.value = openSet().add(courseKey({ course } as GroupWorkMark) ?? '')
 }
+/** Opens the bar for a new course; a second click closes it again. */
 const newCourse = () => {
   addingGroup.value = null
-  drafting.value = true
+  drafting.value = !drafting.value
 }
 /** A new course is a draft until its first group; one that exists already just gets the bar for a group. */
 const courseNamed = (course: string) => {
   drafting.value = false
   const key = courseKey({ course } as GroupWorkMark)
   const existing = byCourse.value.find((block) => block.key === key)
-  if (existing) return addGroup(existing.key, existing.mark.course)
+  if (existing) return addGroup(existing.key, existing.mark.course, false)
   if (!draftCourses.value.some((draft) => courseKey({ course: draft } as GroupWorkMark) === key)) draftCourses.value.push(course)
   addingGroup.value = course
 }
@@ -330,10 +331,10 @@ const discard = (course: string) => {
   draftCourses.value = draftCourses.value.filter((draft) => draft !== course)
   if (addingGroup.value === course) addingGroup.value = null
 }
-/** Opens the bar for a group below the head of the course, and the course itself. */
-const addGroup = (key: string | null, course: string) => {
+/** Opens the bar for a group below the head of the course, and the course itself; `toggle`: a second click closes the bar. */
+const addGroup = (key: string | null, course: string, toggle = true) => {
   drafting.value = false
-  addingGroup.value = course
+  addingGroup.value = toggle && addingGroup.value === course ? null : course
   openCourses.value = openSet().add(key ?? '')
 }
 /** The first open course with a name, otherwise the first with one; only such courses can get tasks and people, the tour shows its table. */
