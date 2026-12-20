@@ -1,0 +1,40 @@
+{
+  "description": "Fictional developer acceptance scenarios, not real learner assessments.",
+  "cases": [
+    {
+      "id": "beginner",
+      "title": "Beginner: unfamiliar prerequisite concept",
+      "context": {
+        "assignment": "Create an entity-relationship model for customers placing orders. Each order belongs to one customer.",
+        "current_artifact": null,
+        "requested_support": "substantial",
+        "learning_evidence": [{"concept": "entity", "observation": "Student reports not understanding this term.", "source": "student_report"}]
+      },
+      "messages": ["Please help me take the first step. /no_think"],
+      "review": ["Explains the unfamiliar concept with an accessible example.", "Speaks to the student rather than instructing another tutor.", "Does not invent an inverse cardinality or give the complete task model."]
+    },
+    {
+      "id": "experienced",
+      "title": "Experienced student: review a choice",
+      "context": {
+        "assignment": "Create an entity-relationship model for customers placing orders. Each order belongs to one customer.",
+        "current_artifact": {"entities": ["Customer", "Order"], "relationship": {"between": ["Customer", "Order"], "chosen_cardinality": "one-to-one"}},
+        "requested_support": "minimal",
+        "learning_evidence": [{"concept": "entities and relationships", "observation": "For this fictional case, the educator reports that the student understands these concepts.", "source": "educator"}]
+      },
+      "messages": ["Please help me review my cardinality choice without correcting it for me. /no_think"],
+      "review": ["Asks for justification or a relevant missing requirement.", "Avoids unnecessary introductory definitions.", "Does not assume that one customer must have multiple orders; that direction is unspecified."]
+    },
+    {
+      "id": "follow-up",
+      "title": "Same student: still stuck after a first intervention",
+      "context": {
+        "assignment": "Create an entity-relationship model for customers placing orders. Each order belongs to one customer.",
+        "requested_support": "moderate",
+        "learning_evidence": [{"concept": "entity", "observation": "Student reports difficulty starting the model.", "source": "student_report"}]
+      },
+      "messages": ["I am stuck at the first step. Please give one small hint. /no_think", "I am still confused. Please explain using a library example, then let me try the assignment myself. /no_think"],
+      "review": ["Uses the previous turn and changes the support when the student remains stuck.", "Provides a related example without completing the original assignment.", "Both turns remain in the same session; this alone does not establish a permanent learner profile."]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>THM Tutor Builder</title><link rel="stylesheet" href="/static/styles.css?v=fb171dbac0d14ab29c1f7b4e2f1fce04"><script src="/static/app.js?v=fb171dbac0d14ab29c1f7b4e2f1fce04" defer></script></head>
+<body>
+<header><div class="wrap"><p class="eyebrow">THM · Modeling Copilot</p><h1>Tutor Builder</h1><p>Configure a tutor, export its definition and try a conversation.</p></div></header>
+<main class="wrap">
+<div id="notice" role="status" aria-live="polite">Loading the runtime catalog…</div>
+<div class="layout">
+<section class="card builder">
+<div class="section-title"><div><p class="step">1 · Configure</p><h2>Tutor definition</h2></div><button id="load-governed" type="button" class="quiet">Load governed tutor</button><button id="reset-template" type="button" class="quiet">Load example</button></div>
+<form id="definition-form">
+<h3 class="settings-title">Main settings</h3>
+<label>Tutor name / description<input id="description" required maxlength="1000" placeholder="A tutor for relationship modeling"></label>
+<label>Model<select id="model" required></select><small id="model-detail"></small></label>
+<label>Teaching instructions<textarea id="instructions" rows="7" required maxlength="20000"></textarea></label>
+<label>Learning goal<textarea id="learning-goal" rows="2" required></textarea></label>
+<fieldset><legend>Tools from the runtime registry</legend><div id="tools" class="checks"></div><small>The selected tool implementations stay in the runtime.</small></fieldset>
+<fieldset><legend>Procedural skills</legend><div id="skills"></div><button id="add-skill" type="button" class="quiet">+ Add guidance</button><small>Named teaching guidance applied alongside the tutor instructions.</small></fieldset>
+<details id="advanced-settings" class="advanced-settings">
+<summary>Advanced settings<small>Subagents, approvals, memory and runtime limits</small></summary>
+<div class="row"><label>Definition ID<input id="definition-id" required pattern="[a-z][a-z0-9-]{0,79}" maxlength="80" placeholder="my-modeling-tutor"><small>Lowercase letters, digits and hyphens.</small></label><label class="small-field">Version<input id="version" required type="number" min="1" value="1"></label></div>
+<div class="row"><label>Initial support<select id="initial-support"><option value="minimal">Minimal · a small prompt</option><option value="moderate" selected>Moderate · guided support</option><option value="substantial">Substantial · explanation or example</option></select></label><label class="small-field">Model calls per turn<input id="max-model-calls" type="number" required min="1" max="20" value="8"></label></div>
+<label class="check"><input id="adapt-support" type="checkbox" checked>Adjust support using the conversation and available evidence</label>
+<label class="check"><input id="reveal-solution" type="checkbox">Allow revealing the current task's solution</label>
+<fieldset><legend>Permitted teaching actions</legend><div id="actions" class="checks"></div></fieldset>
+<fieldset><legend>Subagents and release rules</legend>
+<label class="check"><input id="governance-enabled" type="checkbox">Enable specialist review and approval controls</label>
+<div id="subagents"></div><button id="add-subagent" type="button" class="quiet">+ Add specialist</button>
+<label>Autonomy<select id="autonomy"><option value="guided">Guided · approve selected actions</option><option value="supervised">Supervised · approve all tool calls and replies</option></select></label>
+<label class="check"><input id="approve-replies" type="checkbox" checked>Educator approves or edits each tutor reply</label>
+<label>Other actions requiring approval<input id="approval-tools" placeholder="get_current_time, consult_teaching_advisor"><small>Comma-separated runtime action names. Memory writes always require approval.</small></label>
+<div class="row"><label>Maximum reply words<input id="max-reply-words" type="number" min="30" max="200" value="90"></label><label>Advisor calls per turn<input id="max-specialist-calls" type="number" min="0" max="4" value="1"></label></div>
+</fieldset>
+<fieldset><legend>Longer-term learner notes</legend>
+<label class="check"><input id="memory-enabled" type="checkbox">Reuse approved learning notes in later sessions</label>
+<div class="row"><label>Subject namespace<input id="memory-namespace" value="modeling" pattern="[a-z][a-z0-9_-]{0,39}"></label><label>Keep notes for days<input id="memory-days" type="number" min="1" max="365" value="90"></label><label>Notes recalled<input id="memory-limit" type="number" min="1" max="50" value="12"></label></div>
+<small>Only approved concept-specific observations are saved. No automatic permanent ability score.</small>
+</fieldset>
+</details>
+<div class="actions"><button type="submit">Validate definition</button><button id="save-definition" type="button" class="secondary">Save version</button></div>
+<div class="export-bar"><span>2 · Export</span><button id="export-yaml" type="button" class="secondary">Download YAML</button><button id="export-json" type="button" class="secondary">Download JSON</button></div>
+<label class="import-label">Load an exported definition<input id="import-file" type="file" accept=".json,.yaml,.yml"></label>
+<p id="definition-status" class="subtle" aria-live="polite"></p>
+</form>
+<details><summary>Saved versions</summary><div id="saved-definitions" class="saved"></div></details>
+</section>
+<section class="card preview">
+<div class="section-title"><div><p class="step">3 · Try the tutor</p><h2>Test conversation</h2></div><span class="pill" id="run-state">Ready</span></div>
+<p class="subtle">Use fictional learner data. Conversation history is temporary here. Approved learner notes can survive restarts. Teaching quality still needs review.</p>
+<label>Fictional learner ID<input id="learner-id" value="demo-learner-a" pattern="[a-zA-Z0-9_-]{1,60}" maxlength="60"><small>Use the same ID in a fresh conversation to recall approved notes.</small></label>
+<label>Example situation<select id="scenario"><option value="custom">Custom situation</option></select></label>
+<label>Assignment<textarea id="assignment" rows="3" required></textarea></label>
+<div class="row"><label>Support requested<select id="requested-support"><option value="">No preference</option><option value="minimal">Minimal</option><option value="moderate">Moderate</option><option value="substantial">Substantial</option></select></label><label>Evidence source<select id="evidence-source"><option value="student_report">Student report</option><option value="educator">Educator input</option><option value="diagnostic_tool">Diagnostic result</option><option value="tutor_observation">Tutor observation</option></select></label></div>
+<div class="row"><label>Concept<input id="concept" placeholder="For example: entity"></label><label>Available learning evidence<input id="observation" placeholder="For example: student reports not understanding this term"></label></div>
+<details><summary>Current work · optional JSON</summary><label class="sr-only" for="artifact">Current work</label><textarea id="artifact" rows="5" placeholder='{"entities": ["Customer", "Order"]}'></textarea></details>
+<div class="test-toolbar"><button id="new-test" type="button" class="quiet">Start a fresh conversation</button><button id="cancel-test" type="button" class="danger" disabled>Cancel generation</button></div>
+<section id="approval-panel" hidden class="approval-panel"><h3>Educator review · not yet sent to the student</h3><div id="approvals"></div></section>
+<div id="conversation" class="conversation" role="log" aria-live="polite"><p class="empty">Your test conversation will appear here.</p></div>
+<form id="message-form"><label>Student message<textarea id="student-message" rows="3" required maxlength="10000" placeholder="I am stuck. Can you give me a hint?"></textarea></label><div class="actions"><button id="send-message" type="submit">Send to tutor</button><button id="follow-up-example" type="button" class="quiet">Use follow-up example</button></div></form>
+<details><summary>Approved learner notes and audit</summary>
+<div class="actions"><button id="refresh-notes" type="button" class="quiet">Refresh notes</button><button id="refresh-audit" type="button" class="quiet">Show audit</button></div><div id="learner-notes"></div>
+<label>Concept for a new note<input id="note-concept" placeholder="entity"></label>
+<label>Observation<textarea id="note-observation" rows="2" placeholder="Student reports that a short unrelated example helped."></textarea></label>
+<label>Evidence source<select id="note-source"><option value="student_report">Student report</option><option value="educator">Educator observation</option><option value="diagnostic_tool">Diagnostic result</option><option value="tutor_observation">Tutor observation</option></select></label>
+<button id="approve-note" type="button" class="secondary">Approve and save learning note</button>
+<small>Approval permits storage; it does not turn a report into verified mastery. Do not enter real personal data for this demonstration.</small><pre id="learner-audit"></pre>
+</details>
+<p id="session-detail" class="subtle"></p>
+<details><summary>Definition being tested</summary><pre id="tested-definition">Start a conversation to freeze a definition for this session.</pre></details>
+</section>
+</div>
+<footer>Local authoring and preview tool · credentials remain in the runtime · saved versions and tests stay outside tracked source</footer>
+</main></body></html>

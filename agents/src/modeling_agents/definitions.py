@@ -5,12 +5,21 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
 from .settings import Settings
+from .tutoring import TutoringConfig
+from .governance_config import AgentPolicy, MemoryPolicy, SubagentDefinition
 
 
 class Limits(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     max_model_calls: int = Field(ge=1)
+
+
+class SkillDefinition(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=100)
+    content: str = Field(min_length=1, max_length=10000)
 
 
 class Definition(BaseModel):
@@ -23,6 +32,11 @@ class Definition(BaseModel):
     instructions: str
     tools: list[str]
     limits: Limits
+    tutoring: TutoringConfig | None = None
+    skills: list[SkillDefinition] = Field(default_factory=list, max_length=20)
+    subagents: list[SubagentDefinition] = Field(default_factory=list, max_length=4)
+    memory: MemoryPolicy | None = None
+    policy: AgentPolicy | None = None
 
 
 def load_definition(definition_id: str) -> Definition:
@@ -35,6 +49,16 @@ def load_definition(definition_id: str) -> Definition:
     return definition
 
 
+def definition_document(definition: Definition) -> dict:
+    data = definition.model_dump(mode="json", exclude_none=True)
+    if not data.get("skills"):
+        data.pop("skills", None)
+    if not data.get("subagents"):
+        data.pop("subagents", None)
+    return data
+
+
 def definition_hash(definition: Definition) -> str:
-    payload = json.dumps(definition.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+    # Optional extensions must not change the hash of older definitions.
+    payload = json.dumps(definition_document(definition), sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()

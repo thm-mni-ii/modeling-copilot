@@ -9,6 +9,7 @@ models:
     api_key: not-needed
     model: ${LOCAL_MODEL}
     context_window: 32768
+    structured_output: provider
   router:
     provider: openai_compatible
     base_url: ${ROUTER_BASE_URL}

@@ -3,7 +3,7 @@ import os
 import re
 import time
 import uuid
-from typing import Any, AsyncIterator, Iterator
+from typing import Any, AsyncIterator, Iterator, Literal
 
 import yaml
 from langchain_core.callbacks import AsyncCallbackManagerForLLMRun, CallbackManagerForLLMRun
@@ -18,6 +18,7 @@ from .settings import Settings
 class ModelSpec(BaseModel):
     id: str
     provider: str
+    structured_output: Literal["tool", "provider"] = "tool"
     context_window: int
     base_url: str | None = None
     api_key: str | None = None
