@@ -38,7 +38,8 @@
             <span class="title">{{ shown.title }}</span>
             <v-spacer />
             <v-text-field v-model="search" :placeholder="course ? 'Search this course' : `Search ${shown.title.toLowerCase()}`" prepend-inner-icon="mdi-magnify" density="compact" variant="outlined" hide-details clearable class="search" />
-            <v-btn v-if="course" color="primary" variant="flat" data-tour="group-archive-restore-course" :loading="restoring" :disabled="busy !== null" @click="restoreCourse">Restore course</v-btn>
+            <v-btn v-if="course" color="primary" variant="flat" data-tour="group-archive-restore-course" :loading="restoring" :disabled="busy !== null || purging" @click="restoreCourse">Restore course</v-btn>
+            <v-btn v-if="course && deleteOffered()" color="error" variant="outlined" :disabled="busy !== null || restoring || purging" @click="deletingCourse = course">Delete course</v-btn>
           </div>
           <div class="callout">{{ shown.about }}</div>
           <p v-if="!rows.length" class="text-medium-emphasis mb-0">Nothing matches.</p>
@@ -51,8 +52,8 @@
                 <td>{{ entry.name }}</td>
                 <td class="text-medium-emphasis">{{ day(entry.archivedAt) }}</td>
                 <td class="text-right text-no-wrap">
-                  <v-btn size="small" variant="text" :loading="busy === entry._id" :disabled="busy !== null || restoring" @click="restore(entry)">Restore</v-btn>
-                  <v-btn v-if="deleteOffered()" size="small" variant="text" color="error" :disabled="busy !== null || restoring" @click="deleting = entry">Delete</v-btn>
+                  <v-btn size="small" variant="text" :loading="busy === entry._id" :disabled="busy !== null || restoring || purging" @click="restore(entry)">Restore</v-btn>
+                  <v-btn v-if="deleteOffered()" size="small" variant="text" color="error" :disabled="busy !== null || restoring || purging" @click="deleting = entry">Delete</v-btn>
                 </td>
               </tr>
             </tbody>
@@ -71,6 +72,16 @@
       </v-card-actions>
     </v-card>
   </v-dialog>
+  <v-dialog :model-value="deletingCourse !== null" width="440" persistent>
+    <v-card v-if="deletingCourse" :title="`Delete ${deletingCourse.name} for good?`">
+      <v-card-text class="pt-0">{{ contents(deletingCourse) }} of this course are deleted with everything that hangs on them. This can't be undone.</v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn variant="text" :disabled="purging" @click="deletingCourse = null">Cancel</v-btn>
+        <v-btn color="error" variant="text" :loading="purging" @click="removeCourse">Delete course</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
 
 <script setup lang="ts">
@@ -78,7 +89,7 @@ import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { notifyError, notifySuccess } from '@/composables/useNotifications'
 import httpClient from '@/services/api/httpClient'
 import { apiErrorMessage, collabErrorMessage, loadCollabKit } from '@/collab/kit/collabKit'
-import type { ArchiveEntry, ArchiveKind } from '@/collab/kit/collabKitV1'
+import type { ArchiveEntry, ArchiveKind, CollabKitError } from '@/collab/kit/collabKitV1'
 import { deleteOffered } from '@/collab/settings/collabSettings'
 import TourBeacon from '@/components/tours/TourBeacon.vue'
 import { useTours } from '@/composables/useTours'
@@ -114,6 +125,8 @@ const search = ref<string | null>('')
 const busy = ref<string | null>(null)
 const restoring = ref(false)
 const deleting = shallowRef<ArchiveEntry | null>(null)
+const deletingCourse = shallowRef<Course | null>(null)
+const purging = ref(false)
 
 const isCourseEntry = (entry: ArchiveEntry) => !!entry.reason?.startsWith(COURSE_REASON)
 /** Alles, was nicht mit einem Kurs archiviert wurde, je Art. */
@@ -134,13 +147,21 @@ const courses = computed(() => {
 })
 const course = computed(() => courses.value.find((each) => each.key === selected.value) ?? null)
 
+/** Was in einem Kurs liegt, für Hinweis und Rückfrage. */
+const contents = ({ entries }: Course) => {
+  const count = (kind: ArchiveKind, one: string, many: string) => {
+    const n = entries.filter((entry) => entry.kind === kind).length
+    return `${n} ${n === 1 ? one : many}`
+  }
+  return `${count('room', 'room', 'rooms')}, ${count('group', 'group', 'groups')} and ${count('workpiece', 'model or task', 'models and tasks')}`
+}
+
 /** Was rechts steht: Titel, Hinweis und die Einträge dazu. */
 const shown = computed(() => {
   if (course.value) {
-    const count = (kind: ArchiveKind) => course.value!.entries.filter((entry) => entry.kind === kind).length
     return {
       title: course.value.name,
-      about: `Archived on ${day(course.value.at)}: ${count('room')} rooms, ${count('group')} groups and ${count('workpiece')} models and tasks. Restoring brings all of it back at once, each into its place.`,
+      about: `Archived on ${day(course.value.at)}: ${contents(course.value)}. Restoring brings all of it back at once, each into its place.`,
       entries: course.value.entries
     }
   }
@@ -211,6 +232,36 @@ const restoreCourse = async () => {
     notifyError(`The course could not be restored: ${apiErrorMessage(error)}`)
   } finally {
     restoring.value = false
+  }
+}
+
+/** Löscht alle Einträge eines Kurses; was CK ablehnt, bleibt im Archiv, ein neuer Versuch löscht den Rest. */
+const removeCourse = async () => {
+  const target = deletingCourse.value
+  if (!target) return
+  purging.value = true
+  const failed: string[] = []
+  let reason = ''
+  try {
+    const { archive } = await loadCollabKit()
+    for (const entry of target.entries) {
+      try {
+        await archive.remove(entry._id)
+      } catch (error) {
+        // 404: inzwischen schon gelöscht oder wiederhergestellt.
+        if ((error as CollabKitError).status === 404) continue
+        failed.push(entry.name)
+        reason = collabErrorMessage(error)
+      }
+    }
+    if (failed.length) notifyError(`Not deleted: ${failed.join(', ')} (${reason}). Delete the course again to finish.`)
+    else notifySuccess(`${target.name} deleted.`)
+    deletingCourse.value = null
+    await load()
+  } catch (error) {
+    notifyError(`${target.name} could not be deleted: ${collabErrorMessage(error)}`)
+  } finally {
+    purging.value = false
   }
 }
 
