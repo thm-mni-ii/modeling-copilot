@@ -69,7 +69,7 @@
     </v-card>
   </v-dialog>
 
-  <v-dialog :model-value="idleWarning && !shareDialog" width="420" persistent>
+  <v-dialog :model-value="showIdleWarning && !shareDialog" width="420" persistent>
     <v-card title="Are you still there?" text="Nothing changed in the shared room for a while. In a few minutes sharing ends: the state is saved as a version and visitors leave.">
       <v-card-text v-if="error" class="pt-0">
         <v-alert type="error" variant="tonal" density="compact">{{ error }}</v-alert>
@@ -127,7 +127,7 @@ import ShareCodeCard from './ShareCodeCard.vue'
 import ShareCopyCard from './ShareCopyCard.vue'
 import { useCollabConnection } from '@/collab/connection/useCollabConnection'
 import { historyChoices, leaveChoices, visitorCase, visitorCases, visitorChoices, visitorSettings, type LeaveTarget, type VisitorChoice } from './shareChoices'
-import { currentShare, hostClosed, idleWarning, keepShare, leaveAsVisitor, leaveShare, pendingTarget, reopenShare, shareChoice as options, shareDialog, shareLink, shareModel, shareProgress } from './shareModel'
+import { currentShare, hostClosed, keepShare, leaveAsVisitor, leaveShare, pendingTarget, reopenShare, shareChoice as options, shareDialog, shareLink, shareModel, shareProgress, showIdleWarning } from './shareModel'
 
 const router = useRouter()
 const workspace = useModelWorkspaceStore()

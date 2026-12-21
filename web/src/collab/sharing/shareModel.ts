@@ -93,16 +93,21 @@ const inSharedTab = () => Boolean(current.value?.linkedModelId) && useModelWorks
 
 tabs?.addEventListener('message', (event: MessageEvent<string>) => {
   if (event.data === 'ping' && inSharedTab()) tabs.postMessage('here')
-  else if (event.data === 'here') sharedTabOpen.value = true
+  else if (event.data === 'here') sharedTabOpen.value = answered = true
   else if (event.data === 'gone') sharedTabOpen.value = false
+  // In einem anderen Tab wurde „Keep open“ geklickt: die Rückfrage hier hat sich erledigt.
+  else if (event.data === 'kept') idleWarning.value = false
 })
 
-/** Asks whether the tab with the shared model is open; without an answer shortly it counts as closed. */
-export const askSharedTab = () => {
-  sharedTabOpen.value = null
+let answered = false
+
+/** Asks whether the tab with the shared model is open; without an answer shortly it counts as closed. `reset: false` keeps the last answer until then, so nothing flickers. */
+export const askSharedTab = (reset = true) => {
+  if (reset) sharedTabOpen.value = null
   if (!tabs) return void (sharedTabOpen.value = false)
+  answered = false
   tabs.postMessage('ping')
-  setTimeout(() => (sharedTabOpen.value ??= false), collabSettings.sharing.tabCheckMs)
+  setTimeout(() => answered || (sharedTabOpen.value = false), collabSettings.sharing.tabCheckMs)
 }
 
 /** Announces the tab while it has the shared model in the editor, and signs it off on closing or leaving; for CollabConnector. */
@@ -440,10 +445,14 @@ export const leaveAsVisitor = async (router: Router, keep: boolean, name?: strin
 /** Whether the share of the host ends soon for lack of changes; the dialog then asks. */
 export const idleWarning = ref(false)
 
+/** Gefragt wird im Tab mit dem geteilten Modell; in den anderen Editor-Tabs nur, wenn es keinen gibt, sonst endet der Share unbemerkt. */
+export const showIdleWarning = computed(() => idleWarning.value && (inSharedTab() || sharedTabOpen.value === false))
+
 /** Keeps the room open: the time without changes starts again. */
 export const keepShare = async () => {
   await reopenShare()
   idleWarning.value = false
+  tabs?.postMessage('kept')
 }
 
 /**
@@ -468,23 +477,27 @@ const finishEndedShare = async (router: Router, workpieceId: string, privateMode
   }
   await request(() => httpClient.post('/v1/share/close'))
   idleWarning.value = false
+  // „Quit sharing“ kann noch offen sein: es gibt nichts mehr zu entscheiden. Wohin der Host wollte, merkt sich `pendingTarget`.
+  shareDialog.value = null
   if (saved) notifySuccess(`Sharing ended after a while without changes. The state was saved as a version of "${saved.name}".`)
-  if (inRoom) await leaveLinked(router, saved)
-  else current.value = null
+  // Ohne eigenes Ziel geht es zur Startseite, nicht zurück in den Editor.
+  if (inRoom) await leaveLinked(router, null)
+  else {
+    pendingTarget.value = null
+    current.value = null
+  }
 }
 
 let checking = false
 
-/** Der Tab zeigt noch das Raummodell eines Shares, den ein anderer Tab geschlossen hat; das Backend hat es gelöscht, der Host geht zu seinem eigenen Modell zurück. */
+/** Der Tab zeigt noch das Raummodell eines Shares, den ein anderer Tab geschlossen hat; das Backend hat es gelöscht, der Host geht zur Startseite. */
 const leaveGoneRoom = async (router: Router) => {
   const host = linkOf(useModelWorkspaceStore().preferences)?.host
-  if (!host || shareDialog.value) return
-  const model = await modelService.get(host.modelId).then(
-    (answer) => answer.data,
-    () => null
-  )
-  notifySuccess('Sharing ended. Your own model is open again.')
-  await leaveLinked(router, model)
+  // Mit `current` und offenem Dialog verlässt dieser Tab den Raum gerade selbst; ohne `current` ist der Dialog verwaist.
+  if (!host || (shareDialog.value && current.value)) return
+  shareDialog.value = null
+  notifySuccess('Sharing ended.')
+  await leaveLinked(router, null)
 }
 
 /** Asks the backend about the own share: warns before it ends for lack of changes, and saves and closes an ended one. */
@@ -495,6 +508,8 @@ export const checkIdleShare = async (router: Router) => {
   try {
     const { data } = await httpClient.get<{ roomId: string; workpieceId: string | null; ended: boolean; endingSoon: boolean; modelId: string | null }>('/v1/share')
     idleWarning.value = data.endingSoon
+    // Bei jeder Prüfung neu fragen: ein abgestürzter oder verworfener Tab meldet sich nicht ab.
+    if (data.endingSoon && !inSharedTab()) askSharedTab(false)
     // Der Raum des Hosts bleibt nach dem Schließen bestehen, nur ohne Werkstück: dann ist der Share weg.
     if (!data.workpieceId) {
       await leaveGoneRoom(router)
