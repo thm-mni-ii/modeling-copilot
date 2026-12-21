@@ -683,6 +683,10 @@ export interface ManagementOptions {
     archive: boolean | undefined;
     /** Whether the archive offers deleting for good; left out, it does not. CK refuses it unless ARCHIVE_DELETE is true. */
     archiveDelete: boolean | undefined;
+    /** Replaces the line under the title; empty, there is none; left out, CK's own. */
+    intro: string | undefined;
+    /** false hides the info button and its box; left out, both are there. */
+    info: boolean | undefined;
     /** Tabs of the tool after the own ones, each showing the slot of its id; left out, none. */
     extraTabs: readonly ManagementTab[] | undefined;
 }

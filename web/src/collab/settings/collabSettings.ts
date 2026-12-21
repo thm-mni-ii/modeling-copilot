@@ -21,6 +21,8 @@ export const COLLAB_LIMITS = {
     hostGraceSeconds: backendLimits.sharing.hostGraceSeconds,
     // How long the host may be away before the sweep takes all visitors out.
     hostEndSeconds: backendLimits.sharing.hostEndSeconds,
+    // After this long without a change in the room the share ends; the host is asked 5 minutes before.
+    idleSeconds: backendLimits.sharing.idleSeconds,
     // How long the host is away before a visitor is told; a reload of the host takes less.
     hostAwayMs: { default: 30_000, min: 5_000, max: 600_000 },
     // How often the sweep looks; shorter keeps the waits more exact and asks collab-kit more often.
@@ -102,7 +104,7 @@ export const COLLAB_LIMITS = {
     enabled: backendLimits.archive.enabled,
     // Whether an ended share archives its workpieces (model and task) instead of leaving them without a room; only with enabled.
     archiveOnShareClose: backendLimits.archive.archiveOnShareClose,
-    // Whether the Archive tab offers deleting for good; only with enabled. collab-kit also refuses it unless the server has ARCHIVE_DELETE=true.
+    // Whether the archive offers deleting for good; only with enabled. collab-kit also refuses it unless the server has ARCHIVE_DELETE=true.
     allowDelete: backendLimits.archive.allowDelete,
     // After this many days without activity the backend archives workpieces of ended shares that lie in no room; 0 means never, only with enabled.
     archiveUnusedAfterDays: backendLimits.archive.archiveUnusedAfterDays

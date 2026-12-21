@@ -8,11 +8,11 @@
       </div>
       <!-- Properties of the element, set as they are named there; a hyphen would name another one. -->
       <!-- eslint-disable-next-line vue/attribute-hyphenation -->
-      <ck-management v-if="ck" ref="management" lang="en" theme="light" class="collab-view" .ck="ck" .newWorkpiece="createWorkpiece" .archive="archiveOffered()" .archiveDelete="deleteOffered()" .extraTabs="extraTabs" @ck-open="open">
+      <ck-management v-if="ck" ref="management" lang="en" theme="light" class="collab-view" .ck="ck" .newWorkpiece="createWorkpiece" .archive="archiveOffered()" .archiveDelete="deleteOffered()" .tabs="[]" .info="false" .intro="''" .extraTabs="extraTabs" @ck-open="open">
         <!-- The "Group work" tab shows this slot; the content stays in the light DOM, so with Vuetify. -->
         <!-- The native slot of the web component, not the old slot of Vue 2. -->
         <!-- eslint-disable-next-line vue/no-deprecated-slot-attribute -->
-        <GroupWork slot="group-work" @created="reload" />
+        <GroupWork slot="group-work" :can-archive="manager" @created="reload" />
         <!-- eslint-disable-next-line vue/no-deprecated-slot-attribute -->
         <CollabSettings v-if="manager" slot="collab-settings" :ck="ck" />
       </ck-management>
@@ -24,8 +24,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import TourBeacon from '@/components/tours/TourBeacon.vue'
 import TourList from '@/components/tours/TourList.vue'
-import { useTours } from '@/composables/useTours'
-import { beaconAtTarget, collabArchiveEntryTour, collabArchiveTour, collabGroupsTour, collabGroupTour, collabRoomsTour, collabRoomTour, collabTabTours, collabWorkpiecesTour, collabWorkpieceTour, readCollabState } from '@/tours/collabAdmin'
+import { beaconAtTarget, collabTabTours, readCollabState } from '@/tours/collabAdmin'
 import { notifyError } from '@/composables/useNotifications'
 import { collabErrorMessage, loadCollabKit } from '@/collab/kit/collabKit'
 import type { CollabKitApi, ManagementElement, ManagementOpen, ManagementTab, Room } from '@/collab/kit/collabKitV1'
@@ -62,25 +61,15 @@ const open = async ({ detail }: CustomEvent<ManagementOpen>) => {
   notifyError('This is the task of a shared model, and the model is no longer in this room.')
 }
 
-// The tabs and the room page live in the shadow DOM and report nothing, so a look every half second tells which tab is open and what the tours there may start on.
-const tab = ref('Rooms')
-const state = ref(readCollabState())
+// The tabs live in the shadow DOM and report nothing, so a look every half second tells which tab is open and which tours to list.
+const tab = ref('Group work')
 const look = () => {
-  const now = readCollabState()
-  if (JSON.stringify(now) !== JSON.stringify(state.value)) state.value = now
-  if (now.tab) tab.value = now.tab
+  const now = readCollabState().tab
+  if (now) tab.value = now
 }
 const lookAtTabs = window.setInterval(look, 500)
 onBeforeUnmount(() => window.clearInterval(lookAtTabs))
 const tabTours = computed(() => collabTabTours[tab.value] ?? [])
-
-const { register } = useTours()
-const tableTours = { Rooms: collabRoomsTour, Groups: collabGroupsTour, Workpieces: collabWorkpiecesTour, Archive: collabArchiveTour }
-for (const [label, tour] of Object.entries(tableTours)) register({ ...tour, available: () => (state.value.tab !== label ? `Open the ${label} tab.` : state.value.table || 'Go back to the list first.') })
-register({ ...collabRoomTour, available: () => state.value.room || 'Open a room you manage first.' })
-register({ ...collabGroupTour, available: () => state.value.group || 'Open a group you manage first.' })
-register({ ...collabWorkpieceTour, available: () => state.value.workpiece || 'Open a workpiece first.' })
-register({ ...collabArchiveEntryTour, available: () => state.value.entry || 'Open an archived entry first.' })
 
 // The element is defined once collab-kit is loaded, and shows nothing before ck; what each one may do there, collab-kit decides.
 onMounted(async () => {

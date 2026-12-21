@@ -32,6 +32,14 @@ class JoinRoom(ApiSchema):
     room_id: str = Field(pattern=r"^[0-9a-f]{24}$", description="ID of the room, as in the link.")
 
 
+class JoinCode(ApiSchema):
+    """The code of a shared room, as the host reads it out."""
+
+    code: str = Field(
+        min_length=4, max_length=4, pattern=r"^[A-Za-z0-9]{4}$", description="Code of the share, in any case."
+    )
+
+
 class JoinedRoom(ApiSchema):
     """The workpiece to open and how the user takes part."""
 
@@ -66,6 +74,7 @@ class SharedRoom(ApiSchema):
     created: bool = Field(
         description="False if the host was already sharing and this is the workpiece in use."
     )
+    code: str | None = Field(description="The code that leads to the room next to the link.")
 
 
 class ShareState(ApiSchema):
@@ -77,3 +86,9 @@ class ShareState(ApiSchema):
     auto_locked: bool = Field(
         description="True if the room was locked because the host was gone, not by the host."
     )
+    ended: bool = Field(
+        description="True if the share ended for lack of changes and still has to be saved and closed."
+    )
+    ending_soon: bool = Field(description="True if the share ends in a few minutes unless something changes.")
+    model_id: str | None = Field(description="The private model of the host that was shared.")
+    code: str | None = Field(description="The code that leads to the room next to the link; None for a share from before codes.")

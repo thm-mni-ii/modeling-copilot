@@ -9,15 +9,16 @@
     </div>
     <!-- Rechts neben den Reitern die Touren zu Gruppenmodellen; nur dort ist die Tour angemeldet. -->
     <div class="d-flex align-center mb-3">
-      <v-tabs v-model="viewTab"><v-tab value="free">My Models</v-tab><v-tab value="tasks">Tasks</v-tab><v-tab value="groups">Group Models</v-tab><v-tab value="archive">Archive</v-tab></v-tabs>
+      <v-tabs v-model="viewTab"><v-tab value="free">My Models</v-tab><v-tab value="tasks">Tasks</v-tab><v-tab value="groups">Group Models</v-tab><v-tab value="join">Join Model</v-tab><v-tab value="archive">Archive</v-tab></v-tabs>
       <v-spacer />
       <!-- Der blaue Punkt zeigt die Tour an, solange sie nicht gemacht ist; sie startet nicht von selbst. -->
       <TourBeacon v-for="id in viewTab === 'groups' ? [groupModelsTour.id] : []" :key="id" :tour-id="id" class="mr-2" />
       <TourList v-if="viewTab === 'groups'" :tour-ids="[groupModelsTour.id]" locale="en" title="Group tours" subtitle="Click a tour to start it." label="Open the group tours" :show-badge="false" />
     </div>
     <GroupModels v-if="viewTab === 'groups'" @loaded="groupsReady = true" />
-    <v-text-field v-show="viewTab !== 'groups'" :model-value="query" label="Search models" density="compact" prepend-inner-icon="mdi-magnify" clearable class="mb-3" @update:model-value="searchModels" />
-    <v-data-table-server v-if="viewTab !== 'groups'" v-model:page="page" v-model:items-per-page="itemsPerPage" v-model:sort-by="sortBy" :expanded="expanded" :headers="headers" :items="models" :items-length="tableTotal" :loading="loading" item-value="id" show-expand hover must-sort @click:row="toggleExpanded" @update:options="updateTableOptions" @update:expanded="setExpanded">
+    <JoinPanel v-if="viewTab === 'join'" autofocus />
+    <v-text-field v-show="listTab" :model-value="query" label="Search models" density="compact" prepend-inner-icon="mdi-magnify" clearable class="mb-3" @update:model-value="searchModels" />
+    <v-data-table-server v-if="listTab" v-model:page="page" v-model:items-per-page="itemsPerPage" v-model:sort-by="sortBy" :expanded="expanded" :headers="headers" :items="models" :items-length="tableTotal" :loading="loading" item-value="id" show-expand hover must-sort @click:row="toggleExpanded" @update:options="updateTableOptions" @update:expanded="setExpanded">
       <template #[`item.updatedAt`]="{ item }">{{ formattedDate(asModel(item).updatedAt) }}</template>
       <template #[`item.taskVersion`]="{ item }">{{ taskName(asModel(item)) }}</template>
       <template #[`item.actions`]="{ item }"
@@ -64,6 +65,7 @@ import ModelSnapshotList from '@/components/modeling/versions/ModelSnapshotList.
 import TaskEditEditor from '@/components/tasks/TaskEditEditor.vue'
 import CreateModelFromTaskDialog from '@/components/tasks/CreateModelFromTaskDialog.vue'
 import GroupModels from '@/collab/groups/GroupModels.vue'
+import JoinPanel from '@/collab/sharing/JoinPanel.vue'
 import modelService from '@/services/model/model.service'
 import taskService from '@/services/task/task.service'
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
@@ -83,7 +85,7 @@ interface ModelTableOptions {
 const router = useRouter()
 const route = useRoute()
 const workspace = useModelWorkspaceStore()
-const tabs = ['free', 'tasks', 'groups', 'archive'] as const
+const tabs = ['free', 'tasks', 'groups', 'join', 'archive'] as const
 const routeTab = computed(() => tabs.find((tab) => tab === route.query.tab) ?? 'free')
 const routeSearch = computed(() => typeof route.query.q === 'string' ? route.query.q : '')
 const routePage = computed(() => {
@@ -106,6 +108,8 @@ const viewTab = computed({
     void updateOverview({ tab: tab === 'free' ? undefined : tab, q: query.value || undefined, page: undefined, ...resetRow })
   }
 })
+// The tabs with the model list; Group Models and Join Model bring their own content.
+const listTab = computed(() => viewTab.value !== 'groups' && viewTab.value !== 'join')
 const models = ref<Model[]>([])
 const versions = ref<Record<string, ModelVersionInfo[]>>({})
 const expanded = computed(() => typeof route.query.row === 'string' ? [route.query.row] : [])
@@ -293,7 +297,7 @@ watch([routeTab, routeSearch, routePage, routeSize, routeSort, routeOrder], ([ta
   page.value = currentPage
   itemsPerPage.value = size
   sortBy.value = [{ key: sort, order }]
-  if (tab === 'groups') {
+  if (tab === 'groups' || tab === 'join') {
     modelsRequest += 1
     loading.value = false
   } else {
@@ -318,7 +322,7 @@ watch(() => models.value.find((model) => model.id === expanded.value[0]), async 
 
 watch([modelsScroll, loading, versionsLoading, groupsReady], ([position]) => {
   if (!position || route.name !== 'Models') return
-  if (viewTab.value === 'groups' ? !groupsReady.value : loading.value || versionsLoading.value) return
+  if (viewTab.value === 'groups' ? !groupsReady.value : !listTab.value ? false : loading.value || versionsLoading.value) return
   window.scrollTo(position)
   modelsScroll.value = null
 }, { flush: 'post', immediate: true })

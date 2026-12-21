@@ -3,18 +3,16 @@
     <div class="modeling-header__main">
       <ModelingToolbarGroup title="Model" class="modeling-header__identity">
         <div class="modeling-header__identity-actions">
-          <slot v-if="backPlacement === 'title'" name="model-back" />
-          <span class="modeling-header__name" :title="modelName">{{ modelName }}</span>
-          <v-btn icon="mdi-pencil-outline" size="x-small" variant="text" color="dark-gray" aria-label="Change model name" @click="openRename" />
-          <v-menu v-if="$slots['model-back']" location="bottom end">
-            <template #activator="{ props }">
-              <v-btn v-bind="props" icon="mdi-dock-window" size="x-small" variant="text" color="dark-gray" aria-label="Back button position" title="Back button position" />
-            </template>
-            <v-list density="compact" aria-label="Back button position">
-              <v-list-item title="Next to model name" role="menuitemradio" :aria-checked="backPlacement === 'title'" :active="backPlacement === 'title'" :append-icon="backPlacement === 'title' ? 'mdi-check' : undefined" @click="backPlacement = 'title'" />
-              <v-list-item title="Right end of toolbar" role="menuitemradio" :aria-checked="backPlacement === 'right'" :active="backPlacement === 'right'" :append-icon="backPlacement === 'right' ? 'mdi-check' : undefined" @click="backPlacement = 'right'" />
-            </v-list>
-          </v-menu>
+          <slot name="model-back" />
+          <span class="modeling-header__name-wrap">
+            <span class="modeling-header__name" :class="{ 'modeling-header__name--sizer': renaming }" :title="modelName" @dblclick="openRename">{{ modelName }}</span>
+            <input v-if="renaming" ref="nameInput" v-model="editedName" class="modeling-header__name modeling-header__name--editing" maxlength="256" aria-label="Model name" @keydown.enter.prevent="saveName" @keydown.esc.prevent="renaming = false" />
+          </span>
+          <template v-if="renaming">
+            <v-btn icon="mdi-check" size="x-small" variant="text" color="success" :disabled="!editedName.trim()" title="Save name" aria-label="Save model name" @click="saveName" />
+            <v-btn icon="mdi-close" size="x-small" variant="text" color="error" title="Cancel" aria-label="Cancel renaming" @click="renaming = false" />
+          </template>
+          <v-btn v-else icon="mdi-pencil-outline" size="x-small" variant="text" color="dark-gray" aria-label="Change model name" @click="openRename" />
         </div>
       </ModelingToolbarGroup>
 
@@ -46,26 +44,14 @@
     <div class="modeling-header__right">
       <slot name="autonomy" />
       <slot name="sidebar-toggle" />
-      <slot v-if="backPlacement === 'right'" name="model-back" />
     </div>
-
-    <v-dialog v-model="renameDialog" max-width="460">
-      <v-card>
-        <v-card-title>Change model name</v-card-title>
-        <v-card-text>
-          <v-text-field v-model="editedName" label="Model name" autofocus @keyup.enter="saveName" />
-        </v-card-text>
-        <v-card-actions><v-spacer /><v-btn @click="renameDialog = false">Cancel</v-btn><v-btn color="primary" :disabled="!editedName.trim()" @click="saveName">Save</v-btn></v-card-actions>
-      </v-card>
-    </v-dialog>
 
     <ModelTimelineDialog v-model="timelineDialog" />
   </header>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { useLocalStorage } from '@vueuse/core'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useGraphContext } from '@/composables/useGraphContext'
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
 import { exportModelAsXml } from '@/utils/modelPersistence'
@@ -75,13 +61,13 @@ import { notifyError } from '@/composables/useNotifications'
 import { useTaskHistory } from '@/collab/worksheet/useTaskHistory'
 
 const workspace = useModelWorkspaceStore()
-const backPlacement = useLocalStorage<'title' | 'right'>('modeling-back-button-position', 'title')
 // Im Raum ist eine Aufgabenänderung ungespeichert, ohne Patch; die Uhr soll dann wie der Slider orange sein.
 const task = useTaskHistory()
 const { graph } = useGraphContext()
 const modelName = computed(() => workspace.model?.name ?? workspace.data.name)
-const renameDialog = ref(false)
+const renaming = ref(false)
 const editedName = ref('')
+const nameInput = ref<HTMLInputElement | null>(null)
 const releaseMenu = ref(false)
 const releaseName = ref('')
 const releaseInput = ref<{ focus: () => void } | null>(null)
@@ -112,6 +98,7 @@ const saveCheckpoint = async () => {
 watch(() => workspace.model?.id, () => {
   releaseMenu.value = false
   releaseName.value = ''
+  renaming.value = false
 })
 
 const saveRelease = async () => {
@@ -134,14 +121,15 @@ const saveRelease = async () => {
 
 const openRename = () => {
   editedName.value = modelName.value
-  renameDialog.value = true
+  renaming.value = true
+  nextTick(() => nameInput.value?.select())
 }
 
 const saveName = async () => {
   if (!editedName.value.trim() || !workspace.model) return
   try {
     await workspace.rename(editedName.value)
-    renameDialog.value = false
+    renaming.value = false
   } catch {
     notifyError('Unable to change the model name.')
   }
@@ -202,8 +190,7 @@ const saveName = async () => {
 }
 
 .modeling-header__identity {
-  min-width: 150px;
-  max-width: min(30vw, 240px);
+  flex: 0 0 auto;
 }
 
 .modeling-header__identity :deep(.modeling-toolbar-group__content) {
@@ -232,6 +219,33 @@ const saveName = async () => {
   gap: 2px;
   min-width: 0;
   width: 100%;
+}
+
+.modeling-header__name-wrap {
+  display: grid;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: min(22.4vw, 256px);
+}
+
+.modeling-header__name-wrap > * {
+  grid-area: 1 / 1;
+}
+
+/* Keeps the cell as wide as the display name so the input matches it exactly. */
+.modeling-header__name--sizer {
+  visibility: hidden;
+}
+
+.modeling-header__name--editing {
+  width: 100%;
+  font-family: inherit;
+  padding: 0 4px;
+  margin: 0 -4px;
+  outline: none;
+  border-radius: 3px;
+  background: rgba(var(--v-theme-primary), 0.08);
+  box-shadow: inset 0 -2px 0 rgb(var(--v-theme-primary));
 }
 
 .modeling-header__identity-actions > .v-btn {

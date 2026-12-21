@@ -28,7 +28,7 @@ export const groupRoomTour: TourDefinition = {
   ]
 }
 
-/** Rundgang in My Models → Group Models, sobald es einen Raum gibt. */
+/** Rundgang in My Models → Group Models, sobald es ein Modell in einem Raum gibt. */
 export const groupModelsTour: TourDefinition = {
   id: 'group-models',
   number: 1,
@@ -38,8 +38,8 @@ export const groupModelsTour: TourDefinition = {
   options: lookAround,
   keepPendingOnLeave: true,
   steps: [
-    { id: 'room', element: target('group-models-room'), title: 'Your group room', description: 'Each card is the room of one of your groups.', side: 'bottom' },
-    { id: 'models', element: target('group-models-table'), title: 'The models of the room', description: 'One model per task. <b>Working now</b> shows who has it open at the moment.', side: 'top' },
-    { id: 'open', element: target('group-models-open'), title: 'Open a model', description: 'Click <b>Open</b> to work on it together with your group.', side: 'left' }
+    { id: 'room', element: target('group-models-room'), title: 'Your courses', description: 'Each box is a course with the rooms of your groups.', side: 'bottom' },
+    { id: 'models', element: target('group-models-table'), title: 'The models of your groups', description: 'Your group and its members, below them one tile per task with who has it open at the moment.', side: 'top' },
+    { id: 'open', element: target('group-models-open'), title: 'Join a model', description: 'Click <b>Join</b> to work on it together with your group.', side: 'left' }
   ]
 }

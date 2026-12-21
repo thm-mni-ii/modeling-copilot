@@ -66,7 +66,13 @@ def activity() -> dict:
 
 
 @pytest.fixture
-def ck(monkeypatch, tasks, presence, deleted, sharing, archiving, archived, archive_answers, activity):
+def updates() -> dict:
+    """Die Änderungen je Werkstück seit der gefragten Zeit; ohne Eintrag keine."""
+    return {}
+
+
+@pytest.fixture
+def ck(monkeypatch, tasks, presence, deleted, sharing, archiving, archived, archive_answers, activity, updates):
     """A small in-memory CK: creates, reads and changes the settings, remembers grants and workpieces."""
     rooms: dict[str, dict] = {}
     groups: dict[str, dict] = {}
@@ -120,6 +126,14 @@ def ck(monkeypatch, tasks, presence, deleted, sharing, archiving, archived, arch
             # Archiviertes ist nicht mehr live.
             gone = {entry["_id"] for entry in archived}
             return httpx.Response(200, json=[workpiece for workpiece in workpieces if workpiece["_id"] not in gone])
+        if (method, path) == ("GET", "/archive"):
+            kinds = {"W": "workpiece", "G": "group", "R": "room"}
+            return httpx.Response(200, json=[{**entry, "kind": kinds[entry["_id"][0]], "name": entry["_id"]} for entry in archived])
+        if method == "POST" and path.startswith("/archive/") and path.endswith("/restore"):
+            archived[:] = [entry for entry in archived if entry["_id"] != path.split("/")[2]]
+            return httpx.Response(200, json={"restored": True})
+        if method == "GET" and path.endswith("/updates"):
+            return httpx.Response(200, json=updates.get(path.split("/")[2], []))
         if method == "GET" and path.endswith("/activity"):
             return httpx.Response(200, json=activity.get(path.split("/")[2], []))
         if method == "POST" and path.endswith("/archive"):
@@ -150,10 +164,10 @@ def ck(monkeypatch, tasks, presence, deleted, sharing, archiving, archived, arch
         if method == "GET" and path.startswith("/rooms/") and path.split("/")[2] in rooms:
             return httpx.Response(200, json=rooms[path.split("/")[2]])
         if method == "PATCH" and path.startswith("/groups/"):
-            groups[path.split("/")[2]]["settings"] = body["settings"]
+            groups[path.split("/")[2]].update(body)
             return httpx.Response(200, json=groups[path.split("/")[2]])
         if method == "PATCH" and path.startswith("/rooms/"):
-            rooms[path.split("/")[2]]["settings"] = body["settings"]
+            rooms[path.split("/")[2]].update(body)
             return httpx.Response(200, json=rooms[path.split("/")[2]])
         return httpx.Response(404, json={"error": "unknown"})
 
@@ -268,6 +282,56 @@ def test_a_visitor_joins_once_and_the_host_stays_out_of_the_visitors(ck):
     assert asyncio.run(share.join("99", room_id)) == (workpiece_id, "visitor", "42")
     assert asyncio.run(share.join("42", room_id)) == (workpiece_id, "host", "42")
     assert members_of(groups, "visitors") == ["99"]
+
+
+def test_a_share_has_a_code_that_leads_to_its_room_in_any_case_and_ends_with_the_share(ck):
+    share._misses.clear()
+    room_id, _, _ = asyncio.run(share.share("42", anonymous=False, edit=True, comment=True, **ARGS))
+    code = asyncio.run(share.own_share("42"))["code"]
+
+    assert len(code) == share.CODE_LENGTH and set(code) <= set(share.CODE_CHARS)
+    assert asyncio.run(share.room_of_code("99", code.lower())) == room_id
+    # Another host gets another code.
+    asyncio.run(share.share("43", anonymous=False, edit=True, comment=True, **ARGS))
+    assert asyncio.run(share.own_share("43"))["code"] != code
+
+    asyncio.run(share.close("42"))
+    assert asyncio.run(share.own_share("42"))["code"] is None
+    with pytest.raises(ApiError) as error:
+        asyncio.run(share.room_of_code("99", code))
+    assert error.value.status == 404
+
+
+def test_many_wrong_codes_in_a_row_block_the_user_for_a_while(ck):
+    share._misses.clear()
+    asyncio.run(share.share("42", anonymous=False, edit=True, comment=True, **ARGS))
+    for _ in range(share.CODE_MISSES):
+        with pytest.raises(ApiError) as error:
+            asyncio.run(share.room_of_code("99", "ZZZZ"))
+        assert error.value.status == 404
+    with pytest.raises(ApiError) as error:
+        asyncio.run(share.room_of_code("99", asyncio.run(share.own_share("42"))["code"]))
+    assert error.value.status == 429
+
+
+def test_the_join_code_route_takes_the_visitor_into_the_room_of_the_code(ck, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from modeling_api.core.auth import User, get_user
+    from modeling_api.main import app
+
+    share._misses.clear()
+    room_id, workpiece_id, _ = asyncio.run(share.share("42", anonymous=False, edit=True, comment=True, **ARGS))
+    code = asyncio.run(share.own_share("42"))["code"]
+    monkeypatch.setitem(app.dependency_overrides, get_user, lambda: User(id="99", global_role="USER"))
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer token"}
+
+    joined = client.post("/v1/share/join-code", json={"code": code.lower()}, headers=headers)
+    assert joined.status_code == 200
+    assert joined.json() == {"roomId": room_id, "workpieceId": workpiece_id, "role": "visitor", "hostId": "42"}
+    assert client.post("/v1/share/join-code", json={"code": "ZZZZ"}, headers=headers).status_code == 404
+    assert client.post("/v1/share/join-code", json={"code": "ab"}, headers=headers).status_code == 422
 
 
 def test_a_visitor_can_leave_at_any_time_and_leaving_again_or_from_a_missing_room_changes_nothing(ck, deleted):
@@ -650,7 +714,7 @@ def test_the_grace_period_of_a_visitor_comes_from_the_collab_settings(ck, presen
 
 
 def test_a_time_out_of_bounds_of_another_type_or_unreadable_counts_as_its_default(ck, monkeypatch, sharing):
-    defaults = {"sweepSeconds": 30, "visitorGraceSeconds": 120, "hostGraceSeconds": 120, "hostEndSeconds": 300}
+    defaults = {"sweepSeconds": 30, "visitorGraceSeconds": 120, "hostGraceSeconds": 120, "hostEndSeconds": 300, "idleSeconds": 7200}
     # Zu kurz, ein Wahrheitswert statt einer Zahl, eine Zahl als Text und zu lang.
     sharing.update(visitorGraceSeconds=5, hostGraceSeconds=True, hostEndSeconds="600", sweepSeconds=500)
     assert asyncio.run(collab_settings.read("sharing")) == defaults
@@ -737,7 +801,7 @@ def test_the_sweep_never_opens_a_lock_of_the_host_and_never_locks_a_locked_room_
     assert shared()["open"] is False
 
 
-def test_after_the_end_period_the_visitors_go_but_the_share_stays_for_the_host_and_the_sweep_has_nothing_left_to_do(ck, presence):
+def test_after_the_end_period_the_visitors_go_but_the_share_stays_for_the_host_and_the_sweep_keeps_looking(ck, presence):
     rooms, groups, _, _ = ck
     room_id = start()
     asyncio.run(share.join("99", room_id))
@@ -750,7 +814,7 @@ def test_after_the_end_period_the_visitors_go_but_the_share_stays_for_the_host_a
     assert members_of(groups, "visitors") == ["99"]
 
     # Past the end period the visitors are out; the share and its workpiece stay, locked by the sweep.
-    assert asyncio.run(sweep.sweep_once(now=SHARING["hostEndSeconds"])) == 0
+    assert asyncio.run(sweep.sweep_once(now=SHARING["hostEndSeconds"])) == 1
     assert members_of(groups, "visitors") == []
     assert (shared()["open"], shared()["autoLocked"], shared()["workpieceId"]) == (False, True, "W0")
     assert rooms[room_id]["workpieces"] == ["W0"]
@@ -797,3 +861,55 @@ def test_a_new_share_starts_clean_after_one_the_sweep_had_locked(ck):
     start(dict(anonymous=False, edit=False, comment=False))
     assert (shared()["open"], shared()["autoLocked"], shared()["before"]) == (True, False, None)
     assert visitor_grant(grants, groups)["rights"] == ["see"]
+
+
+LONG_AGO = "2026-01-01T00:00:00+00:00"
+
+
+def test_a_share_without_changes_ends_and_keeps_the_workpiece_for_the_host(ck, presence):
+    rooms, groups, _, _ = ck
+    asyncio.run(share.share("42", anonymous=False, edit=True, comment=True, model_id="m1", **ARGS))
+    asyncio.run(share.join("7", "R0"))
+    presence.append({"actorId": "42"})
+    asyncio.run(store.save("R0", activeAt=LONG_AGO))
+
+    assert asyncio.run(sweep.sweep_once(now=0)) == 0
+
+    state = asyncio.run(share.own_share("42"))
+    assert (state["ended"], state["open"], state["workpieceId"]) == (True, False, "W0")
+    assert rooms["R0"]["workpieces"] == ["W0"]
+    assert all(g["members"] == [] for g in groups.values() if g["settings"]["share"]["role"] == "visitors")
+    with pytest.raises(ApiError):
+        asyncio.run(share.set_open("42", True))
+
+
+def test_a_change_in_the_room_keeps_the_share(ck, updates):
+    asyncio.run(share.share("42", anonymous=False, edit=True, comment=True, **ARGS))
+    asyncio.run(store.save("R0", activeAt=LONG_AGO))
+    updates["W0"] = [{"_id": "u"}]
+
+    assert asyncio.run(sweep.sweep_once(now=0)) == 1
+    assert asyncio.run(share.own_share("42"))["ended"] is False
+
+
+def test_sharing_again_does_not_discard_an_ended_share_that_is_not_saved_yet(ck, presence):
+    rooms, _, _, _ = ck
+    asyncio.run(share.share("42", anonymous=False, edit=True, comment=True, model_id="m1", **ARGS))
+    presence.append({"actorId": "42"})
+    asyncio.run(store.save("R0", activeAt=LONG_AGO))
+    asyncio.run(sweep.sweep_once(now=0))
+
+    with pytest.raises(ApiError) as refused:
+        asyncio.run(share.share("42", anonymous=False, edit=True, comment=True, model_id="m1", **ARGS))
+
+    assert refused.value.code == "SHARE_NOT_SAVED"
+    assert rooms["R0"]["workpieces"] == ["W0"]
+
+
+def test_another_model_is_not_put_into_a_running_share(ck):
+    asyncio.run(share.share("42", anonymous=False, edit=True, comment=True, model_id="m1", **ARGS))
+
+    with pytest.raises(ApiError) as refused:
+        asyncio.run(share.share("42", anonymous=False, edit=True, comment=True, model_id="m2", **ARGS))
+
+    assert refused.value.code == "SHARE_OTHER_MODEL"
