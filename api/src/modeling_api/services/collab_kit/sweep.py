@@ -7,9 +7,11 @@ end period it takes the visitors out; workpiece and state stay in the room, only
 them, and when the host is back the sweep opens the room again. It opens only a lock it set itself,
 never one of the host, and everything the host does clears the mark.
 
+Apart from who is there: if nothing changed in the room for `idleSeconds`, the share ends (`share.end`).
+The workpieces stay until the host's browser has saved them and closed the share.
+
 Collab-Kit tells who is connected only when asked, so a task asks every few seconds while there is
-something to look after, and ends itself when there is not: no open share, or only one whose host is
-gone and whose visitors are out. The host coming back wakes it again (`GET /v1/share`). Times are kept
+something to look after, and ends itself when there is not: no share, or only ended ones. Times are kept
 in memory only; after a restart or a sleep of the task they start again. Every step can be repeated,
 so several instances doing the same sweep do no harm.
 """
@@ -60,17 +62,23 @@ async def _sweep_host(room: dict, here: set[str], now: float, times: dict[str, i
 async def _sweep_room(room: dict, now: float, times: dict[str, int]) -> bool:
     """Looks after one room; gives back whether it still needs looking after."""
     room_id = room["roomId"]
+    if await share.idle(room, times["idleSeconds"]):
+        # Read again right before acting: the host may have ended or kept the share meanwhile.
+        fresh = await store.read(room_id)
+        if fresh["workpieceId"] and not fresh["ended"] and await share.idle(fresh, times["idleSeconds"]):
+            await share.end(fresh)
+        return False
     here = {entry["actorId"] for entry in await client.room_presence(room_id)}
     await _sweep_host(room, here, now, times)
     gone_since = _host_missing.get(room_id)
     # The host stayed away so long that the visitors are taken out; the share itself stays for the host.
-    ended = gone_since is not None and now - gone_since >= times["hostEndSeconds"]
+    host_ended = gone_since is not None and now - gone_since >= times["hostEndSeconds"]
     visitors = await client.get_group(room["groups"][store.VISITORS])
     members = set(visitors["members"])
     remaining = set(members)
     for actor in members:
         key = (room_id, actor)
-        if ended or (actor not in here and now - _missing.setdefault(key, now) >= times["visitorGraceSeconds"]):
+        if host_ended or (actor not in here and now - _missing.setdefault(key, now) >= times["visitorGraceSeconds"]):
             await client.remove_member(visitors["_id"], actor)
             # Whoever is taken out no longer needs their working copy, e.g. after a closed tab.
             await models.delete_room_models(room_id, actor)
@@ -81,8 +89,8 @@ async def _sweep_room(room: dict, now: float, times: dict[str, int]) -> bool:
     # Whoever is no visitor any more needs no time.
     for key in [key for key in _missing if key[0] == room_id and key[1] not in remaining]:
         del _missing[key]
-    # A share whose host is gone and whose visitors are out has nothing left to look after until the host is back.
-    return not (ended and not remaining)
+    # Also without host and visitors the share is looked after until it ends for lack of changes.
+    return True
 
 
 async def sweep_once(now: float | None = None) -> int:
@@ -90,7 +98,7 @@ async def sweep_once(now: float | None = None) -> int:
     global _sleep_seconds
     now = time.monotonic() if now is None else now
     active = 0
-    rooms = await store.open_rooms()
+    rooms = [room for room in await store.open_rooms() if not room["ended"]]
     # Read once per round, so a change in the tab applies from the next round at the latest.
     times = await collab_settings.read(AREA) if rooms else {}
     _sleep_seconds = times.get("sweepSeconds", _sleep_seconds)

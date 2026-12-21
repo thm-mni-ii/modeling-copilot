@@ -4,16 +4,31 @@ Each host has exactly one room with the groups "hosts" and "visitors"; it is cre
 first share and reused afterwards. Sharing happens in a new workpiece inside it.
 """
 
+import secrets
+import time
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from modeling_api.core.errors import ApiError, not_found
 from modeling_api.services import models
 from modeling_api.services.collab_kit import archive, client, store
-from modeling_api.services.collab_kit.errors import link_closed, not_sharing
+from modeling_api.services.collab_kit.errors import link_closed, not_sharing, other_model_shared, share_not_saved
 from modeling_api.services.collab_kit.workpieces import create_model_workpiece
 
 # The host may do everything in the room.
 HOST_RIGHTS = ["see", "speak", "edit", "plan", "decide", "manage"]
+
+# This long before a share without changes ends, the host is asked.
+WARN_SECONDS = 300
+
+# The code of a share: four characters, without those that look alike (0/O, 1/I); 32**4 are about a million.
+CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+CODE_LENGTH = 4
+
+# Whoever misses this often within the window must wait; four characters could otherwise be guessed.
+CODE_MISSES = 10
+CODE_WINDOW_SECONDS = 600
+_misses: dict[str, list[float]] = {}
 
 # What goes back to the visitors on reopening; the backend restores nothing more.
 RESTORABLE = ["see", "speak", "edit"]
@@ -37,6 +52,33 @@ async def _create_room(host_id: str, name: str) -> dict[str, Any]:
     groups = {store.HOSTS: hosts["_id"], store.VISITORS: visitors["_id"]}
     await store.save(room_id, open=False, workpieceId=None, groups=groups)
     return {"roomId": room_id, "open": False, "workpieceId": None, "groups": groups}
+
+
+async def _new_code() -> str:
+    """A code that no running share has."""
+    taken = {current["code"] for current in await store.open_rooms()}
+    while True:
+        code = "".join(secrets.choice(CODE_CHARS) for _ in range(CODE_LENGTH))
+        if code not in taken:
+            return code
+
+
+async def room_of_code(user_id: str, code: str) -> str:
+    """The room of a running share with this code, whatever the case; unknown codes are a 404 and count as a miss.
+
+    Too many misses of one user in a short time are a 429 until the oldest has left the window.
+    """
+    now = time.monotonic()
+    misses = [at for at in _misses.get(user_id, []) if now - at < CODE_WINDOW_SECONDS]
+    if len(misses) >= CODE_MISSES:
+        _misses[user_id] = misses
+        raise ApiError(429, "CODE_TRIES", "Too many wrong codes. Try again in a few minutes.")
+    wanted = code.strip().upper()
+    for current in await store.open_rooms():
+        if current["code"] == wanted:
+            return current["roomId"]
+    _misses[user_id] = [*misses, now]
+    raise not_found()
 
 
 async def join(user_id: str, room_id: str) -> tuple[str, str, str]:
@@ -91,6 +133,7 @@ async def share(
     edit: bool,
     comment: bool,
     task: dict[str, Any] | None = None,
+    model_id: str | None = None,
 ) -> tuple[str, str, bool]:
     """Shares in a new workpiece; the room and groups of the host are reused.
 
@@ -104,8 +147,18 @@ async def share(
     current = await store.find_by_owner(host_id) or await _create_room(host_id, name)
     room_id = current["roomId"]
 
-    if current["open"] and current["workpieceId"]:
-        return room_id, current["workpieceId"], False
+    if current["workpieceId"]:
+        # Otherwise the state of one model would end up in another one.
+        if current.get("modelId") and current["modelId"] != model_id:
+            raise other_model_shared()
+        if current.get("ended"):
+            # The browser of the host still has to save the state into the model; discarding it here would lose it.
+            if current.get("modelId"):
+                raise share_not_saved()
+            # Without a model nothing can be saved: the old workpieces leave the room as they are.
+            await _remove_workpieces(current)
+        elif current["open"]:
+            return room_id, current["workpieceId"], False
 
     await client.set_grant(
         current["groups"][store.VISITORS], visitor_rights(edit, comment), room_id, anonymous
@@ -122,6 +175,10 @@ async def share(
         taskWorkpieceId=task_workpiece_id,
         before=None,
         autoLocked=False,
+        activeAt=_now().isoformat(),
+        ended=False,
+        modelId=model_id,
+        code=await _new_code(),
     )
     return room_id, workpiece_id, True
 
@@ -132,6 +189,56 @@ async def own_share(host_id: str) -> dict[str, Any]:
     if current is None:
         raise not_found()
     return current
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+async def idle(current: dict[str, Any], seconds: int) -> bool:
+    """Whether nothing happened for that long: the host did not share, open or keep the room, and nobody changed anything."""
+    since = _now() - timedelta(seconds=seconds)
+    active_at = current.get("activeAt")
+    if active_at and datetime.fromisoformat(active_at) > since:
+        return False
+    for workpiece_id in filter(None, (current["workpieceId"], current["taskWorkpieceId"])):
+        if await client.changed_since(workpiece_id, since):
+            return False
+    return True
+
+
+async def _connected(room_id: str) -> set[str] | None:
+    """Who is connected right now; None if CK does not answer."""
+    try:
+        return {entry["actorId"] for entry in await client.room_presence(room_id)}
+    except ApiError:
+        return None
+
+
+async def _remove_visitors(current: dict[str, Any]) -> None:
+    visitors = await client.get_group(current["groups"][store.VISITORS])
+    for member in visitors["members"]:
+        await client.remove_member(visitors["_id"], member)
+
+
+async def _remove_workpieces(current: dict[str, Any]) -> None:
+    room = await client.get_room(current["roomId"])
+    for workpiece_id in (current["workpieceId"], current["taskWorkpieceId"]):
+        if workpiece_id in room["workpieces"]:
+            await client.remove_workpiece_from_room(current["roomId"], workpiece_id)
+
+
+async def end(current: dict[str, Any]) -> None:
+    """Ends a share without changes: nobody gets in anymore, the workpieces stay until the host has saved and closed."""
+    room_id = current["roomId"]
+    here = await _connected(room_id)
+    # Lock first, `ended` last: if a step fails, the room is not ended yet and the sweep tries again.
+    await store.save(room_id, open=False, autoLocked=False)
+    await _remove_visitors(current)
+    # The copies of visitors who are still connected go when they leave, as on `close`.
+    if here is not None:
+        await models.delete_room_models(room_id, except_owners=here | {current["hostId"]})
+    await store.save(room_id, ended=True)
 
 
 def _restored(before: dict[str, Any]) -> list[str]:
@@ -150,6 +257,8 @@ async def set_open(host_id: str, open_: bool, auto: bool = False) -> None:
     locks with `auto=True`, because the host is gone, and only such a lock does it open again.
     """
     current = await own_share(host_id)
+    if open_ and current["ended"]:
+        raise not_sharing()
     room_id, visitors = current["roomId"], current["groups"][store.VISITORS]
     if not open_:
         # Already locked: what was remembered stays, otherwise the already reduced rights would be in there.
@@ -170,7 +279,9 @@ async def set_open(host_id: str, open_: bool, auto: bool = False) -> None:
         await client.set_grant(
             visitors, _restored(current["before"]), room_id, current["before"].get("anonymous") is True
         )
-    await store.save(room_id, open=True, before=None, autoLocked=False)
+    # Opening by the host starts the time without changes again; the sweep opening it does not.
+    fresh = {} if auto else {"activeAt": _now().isoformat()}
+    await store.save(room_id, open=True, before=None, autoLocked=False, **fresh)
 
 
 async def set_joinable(host_id: str, joinable: bool) -> None:
@@ -189,19 +300,11 @@ async def close(host_id: str) -> None:
     current = await own_share(host_id)
     room_id = current["roomId"]
     # Whoever is connected right now still has their working copy open; it goes only with their `leave`.
-    try:
-        here: set[str] | None = {entry["actorId"] for entry in await client.room_presence(room_id)}
-    except ApiError:
-        here = None
-    visitors = await client.get_group(current["groups"][store.VISITORS])
+    here = await _connected(room_id)
     # Close first, so that nobody joins while cleaning up.
     await store.save(room_id, open=False)
-    for member in visitors["members"]:
-        await client.remove_member(visitors["_id"], member)
-    room = await client.get_room(room_id)
-    for workpiece_id in (current["workpieceId"], current["taskWorkpieceId"]):
-        if workpiece_id in room["workpieces"]:
-            await client.remove_workpiece_from_room(room_id, workpiece_id)
+    await _remove_visitors(current)
+    await _remove_workpieces(current)
     # The copy of the host always goes, they have saved; those of the visitors only if they are no longer connected.
     # If CK does not answer, the visitors' copies stay, and the next share cleans them up.
     if here is None:
@@ -210,4 +313,6 @@ async def close(host_id: str) -> None:
         await models.delete_room_models(room_id, except_owners=here - {host_id})
     # Before forgetting the IDs, so that a repeated call also catches up on archiving.
     await archive.archive_closed_share([current["workpieceId"], current["taskWorkpieceId"]])
-    await store.save(room_id, workpieceId=None, taskWorkpieceId=None, before=None, autoLocked=False)
+    await store.save(
+        room_id, workpieceId=None, taskWorkpieceId=None, before=None, autoLocked=False, ended=False, modelId=None, code=None
+    )

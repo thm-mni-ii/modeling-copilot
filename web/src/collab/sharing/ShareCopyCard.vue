@@ -15,6 +15,7 @@ import { notifyError } from '@/composables/useNotifications'
 import { collabSettings } from '@/collab/settings/collabSettings'
 
 const props = defineProps<{ link: string; hint: string }>()
+const emit = defineEmits<{ copied: [] }>()
 
 /** How long the card says "Link copied" before it offers the copy again. */
 
@@ -25,6 +26,7 @@ const copy = async () => {
   try {
     await navigator.clipboard.writeText(props.link)
     copied.value = true
+    emit('copied')
     if (timer) clearTimeout(timer)
     timer = setTimeout(() => (copied.value = false), collabSettings.hints.copiedMs)
   } catch {

@@ -138,6 +138,11 @@ const router = createRouter({
       component: () => import('@/collab/rooms/ViewCollab.vue')
     },
     {
+      path: '/join',
+      name: 'JoinCode',
+      component: () => import('../views/ViewJoinCode.vue')
+    },
+    {
       path: '/modeling/share/:roomId',
       name: 'Join',
       component: () => import('@/collab/sharing/ViewJoin.vue')
@@ -155,7 +160,7 @@ const router = createRouter({
 })
 
 // Everything outside this list requires ADMIN, including direct URL navigation.
-const nonAdminPages = ['Submissions', 'SubmissionRun', 'SubmissionReview', 'LearningPathRuns', 'Login', 'Home', 'Models', 'Modeling', 'Join', 'View404Page']
+const nonAdminPages = ['Submissions', 'SubmissionRun', 'SubmissionReview', 'LearningPathRuns', 'Login', 'Home', 'Models', 'Modeling', 'Join', 'JoinCode', 'View404Page']
 
 router.beforeEach(async (to) => {
   if (!isEmbedded && isFeedbacksystemCallback()) {

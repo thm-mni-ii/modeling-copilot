@@ -5,9 +5,9 @@ from fastapi import APIRouter, Response
 from modeling_api.core.errors import ApiError, conflict
 from modeling_api.db.client import db
 from modeling_api.routes.deps import CurrentUser
-from modeling_api.schemas.share import JoinedRoom, JoinRoom, SetJoinable, SetOpen, ShareModel, SharedRoom, ShareState
+from modeling_api.schemas.share import JoinCode, JoinedRoom, JoinRoom, SetJoinable, SetOpen, ShareModel, SharedRoom, ShareState
 from modeling_api.services import models
-from modeling_api.services.collab_kit import share as service, sweep
+from modeling_api.services.collab_kit import collab_settings, share as service, sweep
 
 router = APIRouter(prefix="/share", tags=["Share"])
 
@@ -35,13 +35,17 @@ async def share_model(body: ShareModel, user: CurrentUser, response: Response) -
             raise ApiError(422, "MODEL_MISSING", "Sharing the task needs the model it belongs to.")
         task = await models.get_shared_task(body.model_id, user)
     room_id, workpiece_id, created = await service.share(
-        user.id, body.name, body.contract, body.units, body.anonymous, body.edit, body.comment, task
+        user.id, body.name, body.contract, body.units, body.anonymous, body.edit, body.comment, task,
+        str(body.model_id) if body.model_id else None,
     )
     response.status_code = 201 if created else 200
     if created:
         # From now on someone looks that no visitor stays behind and that the host is not gone for long.
         sweep.ensure_running()
-    return SharedRoom(room_id=room_id, workpiece_id=workpiece_id, host_id=user.id, created=created)
+    return SharedRoom(
+        room_id=room_id, workpiece_id=workpiece_id, host_id=user.id, created=created,
+        code=(await service.own_share(user.id))["code"],
+    )
 
 
 @router.get(
@@ -55,13 +59,20 @@ async def share_model(body: ShareModel, user: CurrentUser, response: Response) -
 )
 async def own_share(user: CurrentUser) -> ShareState:
     current = await service.own_share(user.id)
-    if current["workpieceId"]:
+    ending_soon = False
+    if current["workpieceId"] and not current["ended"]:
         sweep.ensure_running()
+        times = await collab_settings.read("sharing")
+        ending_soon = await service.idle(current, times["idleSeconds"] - service.WARN_SECONDS)
     return ShareState(
         room_id=current["roomId"],
         workpiece_id=current["workpieceId"],
         open=current["open"],
         auto_locked=current["autoLocked"],
+        ended=current["ended"],
+        ending_soon=ending_soon,
+        model_id=current["modelId"],
+        code=current["code"],
     )
 
 
@@ -78,6 +89,23 @@ async def own_share(user: CurrentUser) -> ShareState:
 async def join_room(body: JoinRoom, user: CurrentUser) -> JoinedRoom:
     workpiece_id, role, host_id = await service.join(user.id, body.room_id)
     return JoinedRoom(room_id=body.room_id, workpiece_id=workpiece_id, role=role, host_id=host_id)
+
+
+@router.post(
+    "/join-code",
+    summary="Join a shared room with its code",
+    description=(
+        "The second way into a room next to the link: the host reads out the four characters, "
+        "in any case. After that it is the same as joining through the link, so a closed link or "
+        "a room that is not shared is refused alike. An unknown code is a 404, and many wrong "
+        "ones in a short time are a 429."
+    ),
+    response_description="The room, the workpiece to open and the role of the user.",
+)
+async def join_code(body: JoinCode, user: CurrentUser) -> JoinedRoom:
+    room_id = await service.room_of_code(user.id, body.code)
+    workpiece_id, role, host_id = await service.join(user.id, room_id)
+    return JoinedRoom(room_id=room_id, workpiece_id=workpiece_id, role=role, host_id=host_id)
 
 
 @router.post(

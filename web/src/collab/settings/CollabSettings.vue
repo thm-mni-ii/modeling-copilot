@@ -215,12 +215,13 @@ const SECTIONS: readonly Section[] = [
   {
     area: 'sharing',
     title: 'Sharing',
-    about: 'The host is the person who shares their model. This decides what happens when the host or a visitor of a shared model loses the connection: when visitors are told, when the room locks and when people are removed.',
+    about: 'The host is the person who shares their model. This decides what happens when the host or a visitor of a shared model loses the connection: when visitors are told, when the room locks and when people are removed. It also decides when a room without changes ends.',
     fields: [
       { key: 'visitorGraceSeconds', label: 'Visitor away until they leave', hint: 'The visitor leaves the room, and their working copy is deleted.' },
       { key: 'hostGraceSeconds', label: 'Host away until the room locks', hint: 'Nobody can edit or join until the host is back.' },
       { key: 'hostEndSeconds', label: 'Host away until all visitors leave', hint: 'The model stays for the host.' },
       { key: 'hostAwayMs', label: 'Host away until visitors are told', hint: 'Visitors see "The host is disconnected."' },
+      { key: 'idleSeconds', label: 'No change until sharing ends', hint: 'The host is asked 5 minutes before.' },
       { key: 'sweepSeconds', label: 'Look for absent people every', hint: 'Shorter: more exact timing, more load. Longer: less load, but locking and removing can come later, by up to this time.', advanced: true, group: 'Who is away' },
       { key: 'followMs', label: 'Visitors copy the room history every', hint: 'Visitors regularly copy what happened in the room. When they leave they take this copy along, so it is at most this old.', advanced: true, group: 'Who is away' },
       { key: 'roomPollMs', label: 'Ask whether data arrived every', hint: 'How often the Copilot asks while a history is written. Shorter: faster, more requests.', unit: 'ms', advanced: true, group: 'Saving to collab-kit' },
@@ -297,9 +298,9 @@ const SECTIONS: readonly Section[] = [
     title: 'Archive',
     about: 'Archived workpieces, rooms and groups can be restored or deleted for good. Turned off, there is no archive: no tab, no buttons to archive, and nothing is archived by itself. The collab-kit server must allow it too (ARCHIVE_ENABLED=true).',
     fields: [
-      { key: 'enabled', label: 'Use the archive', hint: 'Shows the Archive tab and the buttons to archive, and lets ended shares be archived. collab-kit also needs ARCHIVE_ENABLED=true on the server.' },
+      { key: 'enabled', label: 'Use the archive', hint: 'Shows the archive and the buttons to archive, and lets ended shares be archived. collab-kit also needs ARCHIVE_ENABLED=true on the server.' },
       { key: 'archiveOnShareClose', label: 'Archive ended shares', hint: 'The model and the task of a share go to the archive when the host ends it, instead of staying in collab-kit without a room. Only while the archive is on.' },
-      { key: 'allowDelete', label: 'Delete for good', hint: 'The Archive tab offers deleting archived items for good, after a confirmation. collab-kit also needs ARCHIVE_DELETE=true on the server. Only while the archive is on.' },
+      { key: 'allowDelete', label: 'Delete for good', hint: 'The archive offers deleting archived items for good, after a confirmation. collab-kit also needs ARCHIVE_DELETE=true on the server. Only while the archive is on.' },
       { key: 'archiveUnusedAfterDays', label: 'Archive unused shared models after', hint: 'Models and tasks of ended shares that lie in no room and nobody has used for so long; the backend looks once a day at 03:00 UTC. 0 never archives. Only while the archive is on.', unit: 'days' }
     ]
   }
@@ -459,6 +460,8 @@ const nonDefault = (area: CollabArea, key: string) => JSON.stringify(form[area][
 /** The canvases of the presence, log, hints and archive settings and the palette editor hold every field of these areas, so they are no rows. */
 const onCanvas = (area: CollabArea) => ['presence', 'colors', 'log', 'hints', 'archive'].includes(area)
 const WAIT_KEYS = ['hostAwayMs', 'hostGraceSeconds', 'hostEndSeconds', 'visitorGraceSeconds']
+// All that stands in a card of the explainer; the idle time is not on the timeline, so its reset leaves it alone.
+const CARD_KEYS = [...WAIT_KEYS, 'idleSeconds']
 const SHARE_KEYS = ['anonymous', 'edit', 'task', 'history']
 const labelOfKey = (area: CollabArea, key: string) => SECTIONS.find((section) => section.area === area)?.fields.find((field) => field.key === key)?.label ?? key
 const resetField = (area: CollabArea, key: string) => (form[area][key] = defaultOf(area, key))
@@ -474,8 +477,8 @@ const visible = computed<Entry[]>(() => {
   const groupOf = (area: CollabArea) => GROUPS.find((group) => group.areas.includes(area)) as Group
   if (filtering.value) return SECTIONS.map((section) => ({ section, group: groupOf(section.area), fields: section.fields.filter((field) => passes(section.area, field)) })).filter((entry) => entry.fields.length > 0)
   const group = GROUPS.find((entry) => entry.id === tab.value) as Group
-  // The four waits of the sharing area stand in the cards of the explainer, not as rows.
-  return sectionsOf(group).map((section) => ({ section, group, fields: section.fields.filter((field) => shown(section.area, field) && !onCanvas(section.area) && !(section.area === 'sharing' && WAIT_KEYS.includes(field.key))) }))
+  // The waits of the sharing area stand in the cards of the explainer, not as rows.
+  return sectionsOf(group).map((section) => ({ section, group, fields: section.fields.filter((field) => shown(section.area, field) && !onCanvas(section.area) && !(section.area === 'sharing' && CARD_KEYS.includes(field.key))) }))
 })
 /** The fields of an entry in two parts: the usual ones, and the technical ones in a panel of their own; a filter lists them all together. */
 const partsOf = (entry: Entry) => {
@@ -689,7 +692,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
   background: rgb(var(--v-theme-warning));
 }
 
-/* The timeline, the try-it part and the steps: one below the other, and where the area is wide, the steps beside the other two. */
+/* Timeline, try-it, steps and the idle card: one below the other; where the area is wide, the steps beside the first two and the idle card below both. */
 .sharing-wrap {
   container-type: inline-size;
 }
@@ -699,7 +702,8 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
   grid-template-areas:
     'timeline'
     'try'
-    'steps';
+    'steps'
+    'idle';
   grid-template-columns: minmax(0, 1fr);
   gap: 16px 32px;
   margin-bottom: 8px;
@@ -715,7 +719,8 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
   .sharing-top {
     grid-template-areas:
       'timeline steps'
-      'try steps';
+      'try steps'
+      'idle idle';
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }

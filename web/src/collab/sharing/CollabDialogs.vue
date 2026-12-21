@@ -25,7 +25,9 @@
   <v-dialog :model-value="shareDialog === 'link'" width="440" persistent>
     <v-card title="Your model is shared" text="Everyone who is signed in can join while you share.">
       <v-card-text class="pt-0">
-        <ShareCopyCard :link="link" hint="Send it to the people you want to work with" />
+        <!-- Der Code steht oben und groß: er wird vorgelesen oder gezeigt, der Link verschickt. -->
+        <ShareCodeCard v-if="currentShare?.code" :code="currentShare.code" class="mb-2" @copied="notifySuccess('Code copied')" />
+        <ShareCopyCard :link="link" :hint="currentShare?.code ? 'Or send the link to the people you want to work with' : 'Send it to the people you want to work with'" @copied="linkCopied" />
         <div class="share-section">Visitors</div>
         <v-chip v-for="chip in summary" :key="chip.key" :prepend-icon="chip.icon" size="small" variant="flat" class="share-chip mr-1" :class="{ 'share-chip--open': chip.open }">{{ chip.text }}</v-chip>
         <div class="share-section">History</div>
@@ -63,6 +65,18 @@
         <v-btn variant="text" :disabled="busy" @click="confirmDiscard = false">Back</v-btn>
         <v-spacer />
         <v-btn color="error" variant="text" :loading="busy" @click="quit">Quit without saving</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+
+  <v-dialog :model-value="showIdleWarning && !shareDialog" width="420" persistent>
+    <v-card title="Are you still there?" text="Nothing changed in the shared room for a while. In a few minutes sharing ends: the state is saved as a version and visitors leave.">
+      <v-card-text v-if="error" class="pt-0">
+        <v-alert type="error" variant="tonal" density="compact">{{ error }}</v-alert>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer />
+        <v-btn color="primary" variant="text" :loading="busy" @click="run(keepShare)">Keep open</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -107,11 +121,13 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
+import { notifySuccess } from '@/composables/useNotifications'
 import ChoiceCards from './ChoiceCards.vue'
+import ShareCodeCard from './ShareCodeCard.vue'
 import ShareCopyCard from './ShareCopyCard.vue'
 import { useCollabConnection } from '@/collab/connection/useCollabConnection'
 import { historyChoices, leaveChoices, visitorCase, visitorCases, visitorChoices, visitorSettings, type LeaveTarget, type VisitorChoice } from './shareChoices'
-import { currentShare, hostClosed, leaveAsVisitor, leaveShare, pendingTarget, reopenShare, shareChoice as options, shareDialog, shareLink, shareModel, shareProgress } from './shareModel'
+import { currentShare, hostClosed, keepShare, leaveAsVisitor, leaveShare, pendingTarget, reopenShare, shareChoice as options, shareDialog, shareLink, shareModel, shareProgress, showIdleWarning } from './shareModel'
 
 const router = useRouter()
 const workspace = useModelWorkspaceStore()
@@ -134,6 +150,12 @@ const closeDialog = () => {
 }
 
 const link = computed(() => (currentShare.value ? shareLink(router, currentShare.value.roomId) : ''))
+
+// Der Link ist kopiert: Dialog schließen, das Toast bestätigt es.
+const linkCopied = () => {
+  closeDialog()
+  notifySuccess('Link copied')
+}
 
 /** Runs one step of a dialog; a failure stays in the dialog, so the step can be tried again. */
 const run = async (step: () => Promise<void>) => {

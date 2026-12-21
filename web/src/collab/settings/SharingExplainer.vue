@@ -1,5 +1,5 @@
 <template>
-  <!-- Two parts, so the grid of the sharing area can place them apart (areas "try" and "steps"). -->
+  <!-- Three parts, so the grid of the sharing area can place them apart (areas "try", "steps" and "idle"). -->
   <div class="try">
     <div class="title">Try it: the host is gone</div>
     <div class="try__row">
@@ -59,6 +59,23 @@
       </div>
     </div>
   </div>
+
+  <!-- Apart from who is away, so across the whole width below everything else. -->
+  <div class="card card--warn card--idle">
+    <div class="card__title">After {{ timeLabel(idle) }} without changes: sharing ends</div>
+    <div class="idle">
+      <div>
+        <slot name="field" field-key="idleSeconds" />
+        <p>The state is saved as a version and visitors leave, even while the host is online.</p>
+      </div>
+      <div class="dialog">
+        <small>The host sees after {{ timeLabel(idle - 300) }}</small>
+        <b>Are you still there?</b>
+        <span>In a few minutes sharing ends.</span>
+        <em>Keep open</em>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -79,6 +96,7 @@ const notice = computed(() => numberOf('hostAwayMs', 30))
 const lock = computed(() => numberOf('hostGraceSeconds', 120))
 const end = computed(() => numberOf('hostEndSeconds', 300))
 const visitor = computed(() => numberOf('visitorGraceSeconds', 120))
+const idle = computed(() => numberOf('idleSeconds', 7200))
 
 // The bar shows its colors from the settings: normal and while the host is away.
 const normal = computed(() => collabSettings.colors.barColor)
@@ -113,7 +131,8 @@ const stage = computed(() => {
 
 <style scoped>
 .try,
-.steps {
+.steps,
+.card--idle {
   font-size: 13px;
 }
 
@@ -290,5 +309,32 @@ const stage = computed(() => {
 .card__title {
   font-size: 12px;
   font-weight: 600;
+}
+
+.card--idle {
+  grid-area: idle;
+}
+
+.idle {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.idle .dialog small {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.idle .dialog em {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+  text-align: right;
+  color: rgb(var(--v-theme-primary));
 }
 </style>

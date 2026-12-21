@@ -9,7 +9,7 @@ export interface GroupModel {
   people: string[]
 }
 
-/** A room of the group with its models; for imported rooms also the import and the names of the members. */
+/** A room of the group with its models and the names of its members; for imported rooms also the import. */
 export interface GroupRoom {
   room: Room
   models: GroupModel[]
@@ -86,10 +86,10 @@ const peopleByWorkpiece = async (ck: CollabKitApi, roomId: string) => {
 /**
  * The rooms one sees, with their models. Rooms from sharing are left out, they belong to the host and end with them;
  * so are the task workpieces, as the model that points to a task shows it. With `imported` only the rooms from a
- * participant list, with their import and their members.
+ * participant list.
  */
 export const loadGroupRooms = async (ck: CollabKitApi, { imported = false } = {}): Promise<GroupRoom[]> => {
-  const [rooms, visible, members] = await Promise.all([ck.me.rooms(), ck.workpieces.list(), imported ? membersByRoom(ck) : new Map<string, GroupMember[]>()])
+  const [rooms, visible, members] = await Promise.all([ck.me.rooms(), ck.workpieces.list(), membersByRoom(ck)])
   const workpieces = new Map(visible.map((workpiece) => [workpiece._id, workpiece]))
   return Promise.all(
     rooms
@@ -102,7 +102,7 @@ export const loadGroupRooms = async (ck: CollabKitApi, { imported = false } = {}
           return workpiece && workpiece.contract.format !== TASK_FORMAT ? [workpiece] : []
         })
         const models = await Promise.all(own.map(async (workpiece) => ({ workpiece, task: await taskTitle(ck, workpiece), people: people.get(workpiece._id) ?? [] })))
-        return imported ? { room, models, imported: groupWorkOf(room) ?? undefined, members: members.get(room._id) ?? [] } : { room, models }
+        return { room, models, imported: groupWorkOf(room) ?? undefined, members: members.get(room._id) ?? [] }
       })
   )
 }
