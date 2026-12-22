@@ -397,6 +397,17 @@ tasks, the case studies F1–F10, the EPK path and the UML order-management task
 Missing tasks are left out and a collection without tasks is skipped. Tasks,
 user collections and favorites stay unchanged.
 
+## Guided first EPK model (V29)
+
+Migration `29_epk_guided_first_model` follows `28_lecture_scenarios`. It publishes
+a new release of “Urlaubsantrag - EPK” with the pirate's guided steps
+(`steps.json`) and lets the station “Urlaubsantrag” use it. Learners build their
+first model sentence by sentence, with marked terms at first and none in the last
+checked step. The released sample solution is the reference model of the steps.
+The path's revision rises by one. Learners who already opened the station keep
+the previous release. A missing station, task or path, or one changed by an admin,
+is kept. Preview is read-only and interrupted runs can resume.
+
 ## Preview
 
 Migration `18_game_development` renames the shared graphical modeling

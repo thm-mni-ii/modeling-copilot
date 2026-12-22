@@ -1,0 +1,378 @@
+{
+  "steps": [
+    {
+      "id": "welcome",
+      "html": "<p><strong>Willkommen zurück!</strong> Die Regeln kennst du von der Schatzsuche. Jetzt machen wir aus einem Text dein erstes eigenes Modell.</p><p>Es geht um einen <strong>Urlaubsantrag</strong>. Wir lesen Satz für Satz und stellen immer dieselben zwei Fragen:</p><p><strong>Was ist eingetreten?</strong> Das wird ein Ereignis.</p><p><strong>Was wird getan?</strong> Das wird eine Funktion.</p><p>Am Anfang markiere ich dir die passenden Stellen. Später findest du sie selbst.</p>",
+      "tone": "normal",
+      "hint": null,
+      "success": null,
+      "validation": {
+        "mode": "validating",
+        "reportIncomplete": false
+      },
+      "trigger": "button",
+      "button": "Los geht’s",
+      "cells": [],
+      "allowExtras": true
+    },
+    {
+      "id": "trigger",
+      "html": "<p>„Ausgangspunkt ist, dass ein <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Urlaubswunsch besteht</span></mark>.“</p><p>Was löst den Prozess aus? Zieh das markierte Ereignis oben auf die Zeichenfläche.</p>",
+      "tone": "normal",
+      "hint": "<p>Halte die Maustaste auf „Urlaubswunsch besteht“ gedrückt und zieh es auf die Zeichenfläche. Lass darunter viel Platz.</p>",
+      "success": null,
+      "validation": {
+        "mode": "validating",
+        "reportIncomplete": false
+      },
+      "trigger": "auto",
+      "button": "Weiter",
+      "cells": [
+        {
+          "cellId": "36",
+          "anyLabel": false
+        }
+      ],
+      "allowExtras": true
+    },
+    {
+      "id": "fill-in",
+      "html": "<p>„Beschäftigte können dann ihren <mark data-color=\"#C8E6C9\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-function\" class=\"task-element-mark\" draggable=\"true\">Urlaubsantrag ausfüllen</span></mark>.“</p><p>Hier wird etwas <strong>getan</strong>. Setze die Funktion unter das Ereignis und verbinde beide.</p>",
+      "tone": "normal",
+      "hint": "<p>Der Pfeil beginnt bei „Urlaubswunsch besteht“ und endet bei „Urlaubsantrag ausfüllen“.</p>",
+      "success": null,
+      "validation": {
+        "mode": "validating",
+        "reportIncomplete": false
+      },
+      "trigger": "auto",
+      "button": "Weiter",
+      "cells": [
+        {
+          "cellId": "36",
+          "anyLabel": false
+        },
+        {
+          "cellId": "37",
+          "anyLabel": false
+        },
+        {
+          "cellId": "acc0262f-c0aa-44bf-8c0e-54504200e8fe",
+          "anyLabel": false
+        }
+      ],
+      "allowExtras": true
+    },
+    {
+      "id": "review",
+      "html": "<p>„Der <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Antrag ist gestellt</span></mark>, sobald er bei der Führungskraft eingeht. Diese wird anschließend den <mark data-color=\"#C8E6C9\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-function\" class=\"task-element-mark\" draggable=\"true\">Antrag prüfen</span></mark>.“</p><p>Zwei Elemente auf einmal: Was ist <strong>eingetreten</strong>, was wird danach <strong>getan</strong>? Setze die Kette fort.</p>",
+      "tone": "normal",
+      "hint": "<p>Die Reihenfolge ist: „Urlaubsantrag ausfüllen“, „Antrag ist gestellt“, „Antrag prüfen“. Dazu brauchst du zwei neue Pfeile.</p>",
+      "success": "<p>Siehst du das Muster? Ereignis und Funktion wechseln sich ab. Das Ereignis dazwischen hält fest, <strong>was die Funktion bewirkt hat</strong>.</p>",
+      "validation": {
+        "mode": "validating",
+        "reportIncomplete": false
+      },
+      "trigger": "auto",
+      "button": "Weiter",
+      "cells": [
+        {
+          "cellId": "36",
+          "anyLabel": false
+        },
+        {
+          "cellId": "37",
+          "anyLabel": false
+        },
+        {
+          "cellId": "acc0262f-c0aa-44bf-8c0e-54504200e8fe",
+          "anyLabel": false
+        },
+        {
+          "cellId": "38",
+          "anyLabel": false
+        },
+        {
+          "cellId": "39",
+          "anyLabel": false
+        },
+        {
+          "cellId": "4171a1b8-67f5-404c-bff6-f1f4763e720b",
+          "anyLabel": false
+        },
+        {
+          "cellId": "ce4d2f1d-69e8-4ca6-a553-4df9a484c469",
+          "anyLabel": false
+        }
+      ],
+      "allowExtras": true
+    },
+    {
+      "id": "decision",
+      "html": "<p>„Der <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Antrag ist genehmigt</span></mark>, oder der <mark data-color=\"#F8BBD0\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-event\" class=\"task-element-mark\" draggable=\"true\">Antrag ist abgelehnt</span></mark>.“</p><p>Die Prüfung hat zwei mögliche Ergebnisse. Überleg kurz: Kann <strong>beides zugleich</strong> eintreten?</p><p>Wähle den passenden <strong>Konnektor</strong> aus der Palette links und verbinde ihn mit der Prüfung und den beiden Ergebnissen.</p>",
+      "tone": "normal",
+      "hint": "<p>Ein Antrag wird genehmigt <strong>oder</strong> abgelehnt, nie beides. Dafür gibt es das <strong>XOR</strong>. Du brauchst drei Pfeile: einen von „Antrag prüfen“ zum XOR und zwei vom XOR zu den Ergebnissen.</p>",
+      "success": "<p>Genau, <strong>XOR</strong>: Es gilt immer nur eines der beiden Ergebnisse. Die Entscheidung fällt in der Funktion davor, also beim Prüfen.</p>",
+      "validation": {
+        "mode": "validating",
+        "reportIncomplete": false
+      },
+      "trigger": "auto",
+      "button": "Weiter",
+      "cells": [
+        {
+          "cellId": "36",
+          "anyLabel": false
+        },
+        {
+          "cellId": "37",
+          "anyLabel": false
+        },
+        {
+          "cellId": "acc0262f-c0aa-44bf-8c0e-54504200e8fe",
+          "anyLabel": false
+        },
+        {
+          "cellId": "38",
+          "anyLabel": false
+        },
+        {
+          "cellId": "39",
+          "anyLabel": false
+        },
+        {
+          "cellId": "4171a1b8-67f5-404c-bff6-f1f4763e720b",
+          "anyLabel": false
+        },
+        {
+          "cellId": "ce4d2f1d-69e8-4ca6-a553-4df9a484c469",
+          "anyLabel": false
+        },
+        {
+          "cellId": "46",
+          "anyLabel": false
+        },
+        {
+          "cellId": "42",
+          "anyLabel": false
+        },
+        {
+          "cellId": "40",
+          "anyLabel": false
+        },
+        {
+          "cellId": "bb26910b-60da-412a-b603-c441221fac5e",
+          "anyLabel": false
+        },
+        {
+          "cellId": "8651d865-b141-436e-a712-d64ec5312181",
+          "anyLabel": false
+        },
+        {
+          "cellId": "84570047-9f4d-46e4-88b9-110fb7a1eb4d",
+          "anyLabel": false
+        }
+      ],
+      "allowExtras": true
+    },
+    {
+      "id": "approved",
+      "html": "<p>„Genehmigte Anträge gehen an die Personalabteilung, die den <mark data-color=\"#C8E6C9\"><span data-task-element-language-id=\"2a611b6a-bd2a-4b08-a503-154920b428d9\" data-task-element-type=\"epk-function\" class=\"task-element-mark\" draggable=\"true\">Urlaub eintragen</span></mark> wird.“</p><p>Die Funktion habe ich dir markiert. Das Ereignis danach steht nicht im Satz: <strong>Was ist eingetreten</strong>, wenn die Personalabteilung fertig ist?</p><p>Hol dir ein Event aus der Palette, gib ihm einen passenden Namen und schließe den Weg ab.</p>",
+      "tone": "normal",
+      "hint": "<p>Formuliere das Ergebnis der Funktion als Zustand. Aus „Urlaub eintragen“ wird <strong>Urlaub ist eingetragen</strong>. Verbinde dann „Antrag ist genehmigt“, die Funktion und das neue Ereignis.</p>",
+      "success": "<p>Stark! Solche Ereignisse stehen oft nicht ausdrücklich im Text. Frag dich nach jeder Funktion: <strong>Was gilt jetzt?</strong></p>",
+      "validation": {
+        "mode": "validating",
+        "reportIncomplete": false
+      },
+      "trigger": "auto",
+      "button": "Weiter",
+      "cells": [
+        {
+          "cellId": "36",
+          "anyLabel": false
+        },
+        {
+          "cellId": "37",
+          "anyLabel": false
+        },
+        {
+          "cellId": "acc0262f-c0aa-44bf-8c0e-54504200e8fe",
+          "anyLabel": false
+        },
+        {
+          "cellId": "38",
+          "anyLabel": false
+        },
+        {
+          "cellId": "39",
+          "anyLabel": false
+        },
+        {
+          "cellId": "4171a1b8-67f5-404c-bff6-f1f4763e720b",
+          "anyLabel": false
+        },
+        {
+          "cellId": "ce4d2f1d-69e8-4ca6-a553-4df9a484c469",
+          "anyLabel": false
+        },
+        {
+          "cellId": "46",
+          "anyLabel": false
+        },
+        {
+          "cellId": "42",
+          "anyLabel": false
+        },
+        {
+          "cellId": "40",
+          "anyLabel": false
+        },
+        {
+          "cellId": "bb26910b-60da-412a-b603-c441221fac5e",
+          "anyLabel": false
+        },
+        {
+          "cellId": "8651d865-b141-436e-a712-d64ec5312181",
+          "anyLabel": false
+        },
+        {
+          "cellId": "84570047-9f4d-46e4-88b9-110fb7a1eb4d",
+          "anyLabel": false
+        },
+        {
+          "cellId": "43",
+          "anyLabel": false
+        },
+        {
+          "cellId": "45",
+          "anyLabel": false
+        },
+        {
+          "cellId": "f08c4a97-2424-4254-a23b-d2cce569e6ea",
+          "anyLabel": false
+        },
+        {
+          "cellId": "5b7c0fb0-faad-400f-9296-45862926f317",
+          "anyLabel": false
+        }
+      ],
+      "allowExtras": true
+    },
+    {
+      "id": "rejected",
+      "html": "<p>„Bei einer Ablehnung wird die Führungskraft persönlich die Mitarbeiterin informieren.“</p><p>Diesmal markiere ich nichts mehr. Modelliere den Weg <strong>bis zu seinem Ende</strong>: Was wird getan, und was gilt danach?</p>",
+      "tone": "normal",
+      "hint": "<p>Es fehlen eine Funktion und ein Ereignis: <strong>Mitarbeiterin informieren</strong> und <strong>Mitarbeiterin ist informiert</strong>. Beginne bei „Antrag ist abgelehnt“. Wer etwas tut, gehört hier nicht in den Namen.</p>",
+      "success": "<p>Diesen Weg hast du ganz ohne Markierungen aus dem Text gelesen!</p>",
+      "validation": {
+        "mode": "validating",
+        "reportIncomplete": false
+      },
+      "trigger": "auto",
+      "button": "Weiter",
+      "cells": [
+        {
+          "cellId": "36",
+          "anyLabel": false
+        },
+        {
+          "cellId": "37",
+          "anyLabel": false
+        },
+        {
+          "cellId": "acc0262f-c0aa-44bf-8c0e-54504200e8fe",
+          "anyLabel": false
+        },
+        {
+          "cellId": "38",
+          "anyLabel": false
+        },
+        {
+          "cellId": "39",
+          "anyLabel": false
+        },
+        {
+          "cellId": "4171a1b8-67f5-404c-bff6-f1f4763e720b",
+          "anyLabel": false
+        },
+        {
+          "cellId": "ce4d2f1d-69e8-4ca6-a553-4df9a484c469",
+          "anyLabel": false
+        },
+        {
+          "cellId": "46",
+          "anyLabel": false
+        },
+        {
+          "cellId": "42",
+          "anyLabel": false
+        },
+        {
+          "cellId": "40",
+          "anyLabel": false
+        },
+        {
+          "cellId": "bb26910b-60da-412a-b603-c441221fac5e",
+          "anyLabel": false
+        },
+        {
+          "cellId": "8651d865-b141-436e-a712-d64ec5312181",
+          "anyLabel": false
+        },
+        {
+          "cellId": "84570047-9f4d-46e4-88b9-110fb7a1eb4d",
+          "anyLabel": false
+        },
+        {
+          "cellId": "43",
+          "anyLabel": false
+        },
+        {
+          "cellId": "45",
+          "anyLabel": false
+        },
+        {
+          "cellId": "f08c4a97-2424-4254-a23b-d2cce569e6ea",
+          "anyLabel": false
+        },
+        {
+          "cellId": "5b7c0fb0-faad-400f-9296-45862926f317",
+          "anyLabel": false
+        },
+        {
+          "cellId": "41",
+          "anyLabel": false
+        },
+        {
+          "cellId": "44",
+          "anyLabel": false
+        },
+        {
+          "cellId": "064f5042-74f4-4254-a857-5f1ea8a240b9",
+          "anyLabel": false
+        },
+        {
+          "cellId": "46f98381-ca66-4352-97ea-627a614d7e4f",
+          "anyLabel": false
+        }
+      ],
+      "allowExtras": true
+    },
+    {
+      "id": "farewell",
+      "html": "<p><strong>Dein erstes Modell steht!</strong> Geh es noch einmal von oben nach unten durch und erzähl dir den Ablauf dabei selbst.</p><p>Die beiden Wege laufen hier <strong>nicht</strong> wieder zusammen. Das ist richtig so, denn nach der Entscheidung endet jeder für sich.</p><p>Nimm die zwei Fragen in die nächste Aufgabe mit: <strong>Was ist eingetreten? Was wird getan?</strong></p>",
+      "tone": "important",
+      "hint": null,
+      "success": null,
+      "validation": {
+        "mode": "validating",
+        "reportIncomplete": true
+      },
+      "trigger": "button",
+      "button": "Modell abschließen",
+      "cells": [],
+      "allowExtras": true
+    }
+  ]
+}
