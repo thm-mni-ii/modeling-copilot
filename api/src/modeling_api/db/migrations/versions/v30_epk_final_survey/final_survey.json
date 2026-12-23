@@ -1,0 +1,1462 @@
+{
+  "survey": {
+    "id": "c3f0a9d2-5b1e-4c67-9a38-e27d4b816f05",
+    "versionId": "8e61b7c4-02df-4a95-b3e7-90c5d1fa2b68",
+    "title": "Abschlussbefragung EPK",
+    "definition": {
+      "introduction": "Diese Abschlussbefragung verbindet den Rückblick auf alle Aufgaben des Lernpfads mit der Bewertung der Studienteilnahme. Bitte denke bei den Fragen an die gesamte Zeit im Lernpfad und nicht nur an die letzte Aufgabe.",
+      "showQuestionNumbers": "off",
+      "pages": [
+        {
+          "name": "difficulty_start",
+          "title": "Wahrgenommene Schwierigkeit: die ersten Aufgaben",
+          "description": "Denke hier an deine ersten EPK-Aufgaben: die Schatzsuche und den Urlaubsantrag."
+        },
+        {
+          "name": "difficulty_end",
+          "title": "Wahrgenommene Schwierigkeit: die letzten Aufgaben",
+          "description": "Denke hier an deine letzten EPK-Aufgaben: die Kfz-Schadensmeldung und die Reklamation mit Ersatzlieferung."
+        },
+        {
+          "name": "guidance",
+          "title": "Schritt-für-Schritt-Anleitung des Piraten",
+          "description": "Zu Beginn des Lernpfads hat dich der Pirat Schritt für Schritt durch die Aufgaben geführt. Danach hast du selbstständig modelliert."
+        },
+        {
+          "name": "support",
+          "title": "Genutzte und fehlende Unterstützung",
+          "description": "Die Schritt-für-Schritt-Anleitung des Piraten ist hier nicht gemeint."
+        },
+        {
+          "name": "feedback_usage",
+          "title": "Automatisches Feedback: Nutzung"
+        },
+        {
+          "name": "feedback_check",
+          "title": "Rückmeldung: Prüfung / Bestätigung",
+          "description": "Du hast dein gesamtes Modell prüfen lassen; als richtig erkannte Elemente wurden im Diagramm hervorgehoben. Wenn du mehrere Prüfungen gemacht hast, denke an deinen Gesamteindruck."
+        },
+        {
+          "name": "feedback_explanation",
+          "title": "Rückmeldung: Erklärung",
+          "description": "Du hast für markierte Elemente eine Beschreibung bekommen, ob sie eindeutig, vorläufig oder gar nicht zugeordnet wurden und ob Typ und Verbindungen vollständig sind. Wenn du mehrere Erklärungen bekommen hast, denke an deinen Gesamteindruck."
+        },
+        {
+          "name": "feedback_next_step",
+          "title": "Rückmeldung: Hinweis zum nächsten Schritt",
+          "description": "Du hast einen einzelnen Hinweis bekommen, was du als Nächstes an deinem Modell tun kannst. Wenn du mehrere Hinweise bekommen hast, denke an deinen Gesamteindruck."
+        },
+        {
+          "name": "feedback_example",
+          "title": "Rückmeldung: Beispiel",
+          "description": "Du hast ein Beispiel bekommen, wie die Umgebung eines markierten Elements aufgebaut sein kann, teilweise mit Platzhaltern statt Beschriftungen. Wenn du mehrere Beispiele bekommen hast, denke an deinen Gesamteindruck."
+        },
+        {
+          "name": "feedback_solution",
+          "title": "Rückmeldung: Konkrete Lösung",
+          "description": "Du hast für markierte Elemente einen konkreten Korrekturvorschlag bekommen. Wenn du mehrere bekommen hast, denke an deinen Gesamteindruck."
+        },
+        {
+          "name": "path_feedback",
+          "title": "Automatisches Feedback im Lernpfad",
+          "description": "Jetzt geht es nicht mehr um einzelne Rückmeldungen, sondern um deinen Gesamteindruck vom automatischen Feedback."
+        },
+        {
+          "name": "feedback_overall",
+          "title": "Automatisches Feedback insgesamt und offener Bedarf"
+        },
+        {
+          "name": "completion",
+          "title": "Freiwilliger Aufgabenabschluss"
+        },
+        {
+          "name": "confidence",
+          "title": "Selbsteinschätzung"
+        },
+        {
+          "name": "feature_pulse",
+          "title": "Spontane Zwischenfragen des Piraten",
+          "description": "Während der Modellierungsaufgaben konntest du über den Button 'Ich brauche Hilfe' Schwierigkeiten melden. Außerdem wurden während der Bearbeitung gelegentlich kurze Zwischenfragen durch den Piraten eingeblendet. Für beantwortete Zwischenfragen konntest du Coins erhalten. Wir möchten erfahren, wie du diese Funktionen und den damit verbundenen zusätzlichen Aufwand empfunden hast. Standardskala: 1 Stimme überhaupt nicht zu … 5 Stimme vollständig zu."
+        },
+        {
+          "name": "feature_incentives",
+          "title": "Anreize durch Coins"
+        },
+        {
+          "name": "feature_overall",
+          "title": "Gesamtbewertung"
+        }
+      ],
+      "elements": [
+        {
+          "type": "rating",
+          "name": "T1_start",
+          "page": "difficulty_start",
+          "isRequired": true,
+          "title": "Wie schwierig war der Einstieg mit den ersten EPK-Aufgaben für dich?",
+          "rateMin": 1,
+          "rateMax": 5,
+          "minRateDescription": "überhaupt nicht schwierig",
+          "maxRateDescription": "sehr schwierig",
+          "description": "1 = Überhaupt nicht schwierig; 5 = Sehr schwierig"
+        },
+        {
+          "type": "checkbox",
+          "name": "T2_start",
+          "page": "difficulty_start",
+          "isRequired": true,
+          "title": "Wobei hast du bei den ersten EPK-Aufgaben Unterstützung benötigt?",
+          "description": "Mehrfachauswahl",
+          "choices": [
+            "Keine Unterstützung benötigt",
+            "Aufgabenstellung verstehen",
+            "Die Modellierungssprache korrekt anwenden (Syntax)",
+            "Entscheiden, wie ich beim Modellieren weiter vorgehe",
+            "Fehler erkennen",
+            "Lernplattform bedienen",
+            "Sonstiges"
+          ],
+          "exclusiveChoices": [
+            "Keine Unterstützung benötigt"
+          ]
+        },
+        {
+          "type": "comment",
+          "name": "T2_start_other",
+          "page": "difficulty_start",
+          "isRequired": true,
+          "title": "Sonstiges: Wobei hast du Unterstützung benötigt?",
+          "visibleIf": "{T2_start} contains 'Sonstiges'"
+        },
+        {
+          "type": "rating",
+          "name": "T1_end",
+          "page": "difficulty_end",
+          "isRequired": true,
+          "title": "Wie schwierig waren die letzten EPK-Aufgaben für dich?",
+          "rateMin": 1,
+          "rateMax": 5,
+          "minRateDescription": "überhaupt nicht schwierig",
+          "maxRateDescription": "sehr schwierig",
+          "description": "1 = Überhaupt nicht schwierig; 5 = Sehr schwierig"
+        },
+        {
+          "type": "checkbox",
+          "name": "T2_end",
+          "page": "difficulty_end",
+          "isRequired": true,
+          "title": "Wobei hast du bei den letzten EPK-Aufgaben Unterstützung benötigt?",
+          "description": "Mehrfachauswahl",
+          "choices": [
+            "Keine Unterstützung benötigt",
+            "Aufgabenstellung verstehen",
+            "Die Modellierungssprache korrekt anwenden (Syntax)",
+            "Entscheiden, wie ich beim Modellieren weiter vorgehe",
+            "Fehler erkennen",
+            "Lernplattform bedienen",
+            "Sonstiges"
+          ],
+          "exclusiveChoices": [
+            "Keine Unterstützung benötigt"
+          ]
+        },
+        {
+          "type": "comment",
+          "name": "T2_end_other",
+          "page": "difficulty_end",
+          "isRequired": true,
+          "title": "Sonstiges: Wobei hast du Unterstützung benötigt?",
+          "visibleIf": "{T2_end} contains 'Sonstiges'"
+        },
+        {
+          "name": "PG1",
+          "page": "guidance",
+          "title": "Die Schritt-für-Schritt-Anleitung des Piraten hat mir den Einstieg in die Modellierung erleichtert.",
+          "isRequired": true,
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "cannot_judge"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5",
+            "cannot_judge": "Kann ich nicht beurteilen"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "PG2",
+          "page": "guidance",
+          "title": "Wie hast du das Tempo empfunden, in dem die Unterstützung durch den Piraten weniger wurde?",
+          "isRequired": true,
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "cannot_judge"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5",
+            "cannot_judge": "Kann ich nicht beurteilen"
+          },
+          "description": "1 = Viel zu langsam; 5 = Viel zu schnell",
+          "minRateDescription": "Viel zu langsam",
+          "maxRateDescription": "Viel zu schnell"
+        },
+        {
+          "type": "checkbox",
+          "name": "T5",
+          "page": "support",
+          "isRequired": true,
+          "title": "Welche Unterstützung hast du während der Aufgaben genutzt?",
+          "description": "Mehrfachauswahl",
+          "choices": [
+            "Keine, ich habe es allein versucht (z. B. durch Ausprobieren)",
+            "Automatische Modellprüfung (Fehlermeldungen am blinkenden Warnsymbol)",
+            "Automatisches Feedback über 'Ich brauche Hilfe'",
+            "Fortschrittsanzeige bei der Abgabe",
+            "Bereitgestellte Lehrmaterialien oder Vorlesungsinhalte",
+            "Kommilitoninnen oder Kommilitonen",
+            "Lehrende oder Tutorinnen und Tutoren",
+            "Internetrecherche, Tutorials oder Foren",
+            "Generative KI, z. B. ChatGPT",
+            "Sonstiges"
+          ],
+          "exclusiveChoices": [
+            "Keine, ich habe es allein versucht (z. B. durch Ausprobieren)"
+          ]
+        },
+        {
+          "type": "comment",
+          "name": "T5_other",
+          "page": "support",
+          "isRequired": true,
+          "title": "Sonstiges: Welche Unterstützungsquelle hast du genutzt?",
+          "visibleIf": "{T5} contains 'Sonstiges'"
+        },
+        {
+          "type": "radiogroup",
+          "name": "T10_mode",
+          "page": "support",
+          "isRequired": true,
+          "title": "Könntest du auf eine der genutzten Unterstützungsquellen verzichten?",
+          "description": "Wenn du auf mindestens eine Quelle verzichten könntest, kannst du die genutzten Quellen anschließend sortieren. Bei nur einer Quelle ist keine Sortierung nötig.",
+          "choices": [
+            "rank",
+            "none",
+            "unknown"
+          ],
+          "choiceLabels": {
+            "rank": "Ja, auf mindestens eine",
+            "none": "Nein, auf keine",
+            "unknown": "Kann ich nicht einschätzen"
+          },
+          "visibleIf": "{T5} notcontains 'Keine, ich habe es allein versucht (z. B. durch Ausprobieren)'"
+        },
+        {
+          "type": "ranking",
+          "name": "T10",
+          "page": "support",
+          "isRequired": true,
+          "title": "Ordne die genutzten Unterstützungsquellen.",
+          "description": "Rang 1 = Darauf könnte ich am ehesten verzichten; letzter Rang = Darauf könnte ich am wenigsten verzichten. Ziehe die Einträge in die passende Reihenfolge.",
+          "choicesFromQuestion": "T5",
+          "choicesFromQuestionMode": "selected",
+          "visibleIf": "{T10_mode} = 'rank'"
+        },
+        {
+          "type": "radiogroup",
+          "name": "T6",
+          "page": "support",
+          "isRequired": true,
+          "title": "Gab es während der Aufgaben Situationen, in denen du Unterstützung gebraucht hättest, aber keine passende erhalten hast?",
+          "choices": [
+            "Nein",
+            "Selten",
+            "Manchmal",
+            "Häufig",
+            "Kann ich nicht beurteilen"
+          ]
+        },
+        {
+          "type": "radiogroup",
+          "name": "F3",
+          "page": "support",
+          "isRequired": true,
+          "title": "Wie hoch empfandest du den zusätzlichen Aufwand durch die Nutzung des Buttons 'Ich brauche Hilfe'?",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "1 = Sehr gering; 5 = Sehr hoch",
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "visibleWhen": "help_requested",
+          "minRateDescription": "Sehr gering",
+          "maxRateDescription": "Sehr hoch",
+          "exampleImages": [
+            {
+              "src": "/images/surveys/game-development/help-button.png",
+              "alt": "Button 'Ich brauche Hilfe' als Holzschild.",
+              "caption": "Der Button 'Ich brauche Hilfe'."
+            }
+          ]
+        },
+        {
+          "name": "N3",
+          "page": "feedback_usage",
+          "title": "Welche Arten von automatischem Feedback hast du bei den Aufgaben über 'Ich brauche Hilfe' genutzt?",
+          "isRequired": true,
+          "type": "checkbox",
+          "choices": [
+            "Prüfung / Bestätigung",
+            "Erklärung",
+            "Hinweis zum nächsten Schritt",
+            "Beispiel",
+            "Konkrete Lösung",
+            "Keines (ich habe kein automatisches Feedback genutzt)"
+          ],
+          "description": "Mehrfachauswahl",
+          "exclusiveChoices": [
+            "Keines (ich habe kein automatisches Feedback genutzt)"
+          ],
+          "exampleImages": [
+            {
+              "src": "/images/surveys/game-development/feedback-overview.png",
+              "alt": "Übersicht der fünf Feedbackarten: Prüfung, Erklärung, nächster Schritt, Beispiel und Lösung.",
+              "caption": "Die fünf Arten des automatischen Feedbacks."
+            }
+          ]
+        },
+        {
+          "name": "N4",
+          "page": "feedback_usage",
+          "title": "Warum hast du kein automatisches Feedback genutzt?",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Keines (ich habe kein automatisches Feedback genutzt)'",
+          "type": "radiogroup",
+          "choices": [
+            "Ich brauchte keine Hilfe.",
+            "Ich wollte es selbst schaffen.",
+            "Ich habe die Funktion nicht bemerkt.",
+            "Ich wusste nicht, wie sie funktioniert.",
+            "Das Markieren und Auswählen war mir zu umständlich.",
+            "Andere Hilfe war mir lieber.",
+            "Ich traute dem Feedback nicht zu, mir zu helfen.",
+            "Sonstiges"
+          ]
+        },
+        {
+          "name": "N4_other",
+          "page": "feedback_usage",
+          "title": "Sonstiges: Warum hast du kein automatisches Feedback genutzt?",
+          "isRequired": true,
+          "visibleIf": "{N4} = 'Sonstiges'",
+          "type": "comment"
+        },
+        {
+          "name": "PR1",
+          "page": "feedback_check",
+          "title": "Wie sehr hat dir die Prüfung bei deinen Problemen geholfen?",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Prüfung / Bestätigung'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = gar nicht; 5 = vollständig",
+          "minRateDescription": "gar nicht",
+          "maxRateDescription": "vollständig"
+        },
+        {
+          "name": "PR2",
+          "page": "feedback_check",
+          "title": "Hättest du nach der Prüfung noch weitere Hilfe bei diesen Problemen gebraucht?",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Prüfung / Bestätigung'",
+          "type": "radiogroup",
+          "choices": [
+            "Nein",
+            "Teils, teils",
+            "Ja"
+          ]
+        },
+        {
+          "name": "PR3",
+          "page": "feedback_check",
+          "title": "Die Prüfung war genau das, was ich mir von der Hilfe gewünscht hatte.",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Prüfung / Bestätigung'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "PR4",
+          "page": "feedback_check",
+          "title": "Die Prüfung hat mein Modell fachlich richtig beurteilt.",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Prüfung / Bestätigung'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "cannot_judge"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5",
+            "cannot_judge": "Kann ich nicht beurteilen"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "PR5",
+          "page": "feedback_check",
+          "title": "Die Prüfung hat mir geholfen, Fehler in meinem Modell zu erkennen.",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Prüfung / Bestätigung'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "PR6",
+          "page": "feedback_check",
+          "title": "Was hast du nach der Prüfung meistens als Erstes gemacht?",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Prüfung / Bestätigung'",
+          "type": "radiogroup",
+          "choices": [
+            "Ich habe mein Modell geändert.",
+            "Ich habe selbst weitergearbeitet, ohne etwas zu ändern.",
+            "Ich habe weitere Hilfe in der Plattform geholt.",
+            "Ich habe mir Hilfe außerhalb der Plattform gesucht.",
+            "Ich habe eine Pause gemacht oder die Aufgabe abgebrochen.",
+            "Nichts davon."
+          ]
+        },
+        {
+          "name": "KL1",
+          "page": "feedback_explanation",
+          "title": "Wie sehr hat dir die Erklärung bei deinen Problemen geholfen?",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Erklärung'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = gar nicht; 5 = vollständig",
+          "minRateDescription": "gar nicht",
+          "maxRateDescription": "vollständig"
+        },
+        {
+          "name": "KL2",
+          "page": "feedback_explanation",
+          "title": "Hättest du nach der Erklärung noch weitere Hilfe bei diesen Problemen gebraucht?",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Erklärung'",
+          "type": "radiogroup",
+          "choices": [
+            "Nein",
+            "Teils, teils",
+            "Ja"
+          ]
+        },
+        {
+          "name": "KL3",
+          "page": "feedback_explanation",
+          "title": "Die Erklärung war genau das, was ich mir von der Hilfe gewünscht hatte.",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Erklärung'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "KL4",
+          "page": "feedback_explanation",
+          "title": "Die Erklärung war leicht zu verstehen.",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Erklärung'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "cannot_judge"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5",
+            "cannot_judge": "Kann ich nicht beurteilen"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "KL5",
+          "page": "feedback_explanation",
+          "title": "Die Erklärung hat mein Verständnis der Aufgabe wirklich verbessert.",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Erklärung'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "KL6",
+          "page": "feedback_explanation",
+          "title": "Was hast du nach der Erklärung meistens als Erstes gemacht?",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Erklärung'",
+          "type": "radiogroup",
+          "choices": [
+            "Ich habe mein Modell geändert.",
+            "Ich habe selbst weitergearbeitet, ohne etwas zu ändern.",
+            "Ich habe weitere Hilfe in der Plattform geholt.",
+            "Ich habe mir Hilfe außerhalb der Plattform gesucht.",
+            "Ich habe eine Pause gemacht oder die Aufgabe abgebrochen.",
+            "Nichts davon."
+          ]
+        },
+        {
+          "name": "NS1",
+          "page": "feedback_next_step",
+          "title": "Wie sehr hat dir der Hinweis bei deinen Problemen geholfen?",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Hinweis zum nächsten Schritt'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = gar nicht; 5 = vollständig",
+          "minRateDescription": "gar nicht",
+          "maxRateDescription": "vollständig"
+        },
+        {
+          "name": "NS2",
+          "page": "feedback_next_step",
+          "title": "Hättest du nach dem Hinweis noch weitere Hilfe bei diesen Problemen gebraucht?",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Hinweis zum nächsten Schritt'",
+          "type": "radiogroup",
+          "choices": [
+            "Nein",
+            "Teils, teils",
+            "Ja"
+          ]
+        },
+        {
+          "name": "NS3",
+          "page": "feedback_next_step",
+          "title": "Der Hinweis war genau das, was ich mir von der Hilfe gewünscht hatte.",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Hinweis zum nächsten Schritt'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "NS4",
+          "page": "feedback_next_step",
+          "title": "Der Hinweis war leicht zu verstehen.",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Hinweis zum nächsten Schritt'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "cannot_judge"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5",
+            "cannot_judge": "Kann ich nicht beurteilen"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "NS5",
+          "page": "feedback_next_step",
+          "title": "Nach dem Hinweis wusste ich, was ich als Nächstes tun kann.",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Hinweis zum nächsten Schritt'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "NS6",
+          "page": "feedback_next_step",
+          "title": "Was hast du nach dem Hinweis meistens als Erstes gemacht?",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Hinweis zum nächsten Schritt'",
+          "type": "radiogroup",
+          "choices": [
+            "Ich habe mein Modell geändert.",
+            "Ich habe selbst weitergearbeitet, ohne etwas zu ändern.",
+            "Ich habe weitere Hilfe in der Plattform geholt.",
+            "Ich habe mir Hilfe außerhalb der Plattform gesucht.",
+            "Ich habe eine Pause gemacht oder die Aufgabe abgebrochen.",
+            "Nichts davon."
+          ]
+        },
+        {
+          "name": "BE1",
+          "page": "feedback_example",
+          "title": "Wie sehr hat dir das Beispiel bei deinen Problemen geholfen?",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Beispiel'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = gar nicht; 5 = vollständig",
+          "minRateDescription": "gar nicht",
+          "maxRateDescription": "vollständig"
+        },
+        {
+          "name": "BE2",
+          "page": "feedback_example",
+          "title": "Hättest du nach dem Beispiel noch weitere Hilfe bei diesen Problemen gebraucht?",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Beispiel'",
+          "type": "radiogroup",
+          "choices": [
+            "Nein",
+            "Teils, teils",
+            "Ja"
+          ]
+        },
+        {
+          "name": "BE3",
+          "page": "feedback_example",
+          "title": "Das Beispiel war genau das, was ich mir von der Hilfe gewünscht hatte.",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Beispiel'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "BE4",
+          "page": "feedback_example",
+          "title": "Das Beispiel war leicht zu verstehen.",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Beispiel'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "cannot_judge"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5",
+            "cannot_judge": "Kann ich nicht beurteilen"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "BE5",
+          "page": "feedback_example",
+          "title": "Das Beispiel ließ sich gut auf mein eigenes Modell übertragen.",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Beispiel'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "BE6",
+          "page": "feedback_example",
+          "title": "Was hast du nach dem Beispiel meistens als Erstes gemacht?",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Beispiel'",
+          "type": "radiogroup",
+          "choices": [
+            "Ich habe mein Modell geändert.",
+            "Ich habe selbst weitergearbeitet, ohne etwas zu ändern.",
+            "Ich habe weitere Hilfe in der Plattform geholt.",
+            "Ich habe mir Hilfe außerhalb der Plattform gesucht.",
+            "Ich habe eine Pause gemacht oder die Aufgabe abgebrochen.",
+            "Nichts davon."
+          ]
+        },
+        {
+          "name": "LO1",
+          "page": "feedback_solution",
+          "title": "Wie sehr hat dir der Korrekturvorschlag bei deinen Problemen geholfen?",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Konkrete Lösung'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = gar nicht; 5 = vollständig",
+          "minRateDescription": "gar nicht",
+          "maxRateDescription": "vollständig"
+        },
+        {
+          "name": "LO2",
+          "page": "feedback_solution",
+          "title": "Hättest du nach dem Korrekturvorschlag noch weitere Hilfe bei diesen Problemen gebraucht?",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Konkrete Lösung'",
+          "type": "radiogroup",
+          "choices": [
+            "Nein",
+            "Teils, teils",
+            "Ja"
+          ]
+        },
+        {
+          "name": "LO3",
+          "page": "feedback_solution",
+          "title": "Der Korrekturvorschlag war genau das, was ich mir von der Hilfe gewünscht hatte.",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Konkrete Lösung'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "LO4",
+          "page": "feedback_solution",
+          "title": "Der Korrekturvorschlag war fachlich richtig.",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Konkrete Lösung'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "cannot_judge"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5",
+            "cannot_judge": "Kann ich nicht beurteilen"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "LO5",
+          "page": "feedback_solution",
+          "title": "Ich habe den Korrekturvorschlag übernommen, ohne ihn ganz zu verstehen.",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Konkrete Lösung'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "LO6",
+          "page": "feedback_solution",
+          "title": "Was hast du nach dem Korrekturvorschlag meistens als Erstes gemacht?",
+          "isRequired": true,
+          "visibleIf": "{N3} contains 'Konkrete Lösung'",
+          "type": "radiogroup",
+          "choices": [
+            "Ich habe mein Modell geändert.",
+            "Ich habe selbst weitergearbeitet, ohne etwas zu ändern.",
+            "Ich habe weitere Hilfe in der Plattform geholt.",
+            "Ich habe mir Hilfe außerhalb der Plattform gesucht.",
+            "Ich habe eine Pause gemacht oder die Aufgabe abgebrochen.",
+            "Nichts davon."
+          ]
+        },
+        {
+          "name": "G15",
+          "page": "path_feedback",
+          "title": "Welche Art von Rückmeldung hat dir insgesamt am meisten geholfen?",
+          "isRequired": true,
+          "visibleIf": "{N3} notcontains 'Keines (ich habe kein automatisches Feedback genutzt)'",
+          "type": "radiogroup",
+          "choices": [
+            "Prüfung / Bestätigung",
+            "Erklärung",
+            "Hinweis zum nächsten Schritt",
+            "Beispiel",
+            "Konkrete Lösung",
+            "Keine davon hat mir geholfen"
+          ]
+        },
+        {
+          "name": "G4",
+          "page": "path_feedback",
+          "title": "Das automatische Feedback war im Vergleich zu anderen Lernmöglichkeiten (z. B. Vorlesungsfolien, Tutorials, generative KI) besonders hilfreich.",
+          "isRequired": true,
+          "visibleIf": "{N3} notcontains 'Keines (ich habe kein automatisches Feedback genutzt)'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "G17",
+          "page": "path_feedback",
+          "title": "Hast du dir außerhalb der Plattform Hilfe gesucht, weil dir das automatische Feedback nicht gereicht hat?",
+          "isRequired": true,
+          "visibleIf": "{N3} notcontains 'Keines (ich habe kein automatisches Feedback genutzt)'",
+          "type": "radiogroup",
+          "choices": [
+            "Nein",
+            "Ja, manchmal",
+            "Ja, häufig"
+          ]
+        },
+        {
+          "name": "G7",
+          "page": "path_feedback",
+          "title": "Ich kann dem automatischen Feedback vertrauen.",
+          "isRequired": true,
+          "visibleIf": "{N3} notcontains 'Keines (ich habe kein automatisches Feedback genutzt)'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "FB_fair",
+          "page": "feedback_overall",
+          "title": "Das automatische Feedback hat mein Modell auch dann fair bewertet, wenn ich etwas anders gelöst oder benannt hatte als vorgesehen.",
+          "isRequired": true,
+          "visibleIf": "{N3} notcontains 'Keines (ich habe kein automatisches Feedback genutzt)'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "cannot_judge"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5",
+            "cannot_judge": "Kann ich nicht beurteilen"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "FB_misled",
+          "page": "feedback_overall",
+          "title": "Das automatische Feedback hat mich manchmal in eine falsche Richtung geführt.",
+          "isRequired": true,
+          "visibleIf": "{N3} notcontains 'Keines (ich habe kein automatisches Feedback genutzt)'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "FB_wait",
+          "page": "feedback_overall",
+          "title": "Die Wartezeit auf das automatische Feedback war angemessen.",
+          "isRequired": true,
+          "visibleIf": "{N3} notcontains 'Keines (ich habe kein automatisches Feedback genutzt)'",
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "C1",
+          "page": "feedback_overall",
+          "title": "Wenn du an alle Aufgaben zurückdenkst: Hast du von der Plattform die Hilfe bekommen, die du gebraucht hast?",
+          "isRequired": true,
+          "type": "radiogroup",
+          "choices": [
+            "Ja, vollständig",
+            "Teilweise",
+            "Nein",
+            "Ich habe keine Hilfe der Plattform genutzt",
+            "Kann ich nicht beurteilen"
+          ]
+        },
+        {
+          "name": "C2",
+          "page": "feedback_overall",
+          "title": "Hättest du am Ende der Aufgaben noch weitere Hilfe gebraucht?",
+          "isRequired": true,
+          "visibleIf": "{C1} != 'Ja, vollständig'",
+          "type": "radiogroup",
+          "choices": [
+            "Nein",
+            "Teils, teils",
+            "Ja",
+            "Kann ich nicht beurteilen"
+          ]
+        },
+        {
+          "name": "C3",
+          "page": "feedback_overall",
+          "title": "Was hat dir am automatischen Feedback gefehlt, oder was sollte besser werden?",
+          "isRequired": false,
+          "visibleIf": "{N3} notcontains 'Keines (ich habe kein automatisches Feedback genutzt)'",
+          "type": "comment"
+        },
+        {
+          "type": "radiogroup",
+          "name": "T7",
+          "page": "completion",
+          "isRequired": true,
+          "title": "Was war meistens der wichtigste Grund dafür, dass du eine Aufgabe beendet hast?",
+          "choices": [
+            "Ich bin mit meinem Modell zufrieden.",
+            "Ich habe das Gefühl, das Lernziel ausreichend erreicht zu haben.",
+            "Ich wusste nicht mehr, wie ich mein Modell verbessern könnte.",
+            "Ich wollte nicht noch mehr Zeit investieren.",
+            "Ich wollte mit der nächsten Aufgabe weitermachen.",
+            "Ich hatte keine Zeit mehr.",
+            "Das automatische Feedback hat mir bestätigt, dass mein Modell ausreichend ist.",
+            "Technische oder andere Gründe"
+          ]
+        },
+        {
+          "type": "comment",
+          "name": "T7_other",
+          "page": "completion",
+          "isRequired": true,
+          "title": "Technische oder andere Gründe:",
+          "visibleIf": "{T7} = 'Technische oder andere Gründe'"
+        },
+        {
+          "type": "rating",
+          "name": "T9",
+          "page": "confidence",
+          "isRequired": true,
+          "title": "Hättest du die Aufgaben auch ohne die von dir genutzte Unterstützung lösen können?",
+          "rateMin": 1,
+          "rateMax": 5,
+          "minRateDescription": "Ja, auf jeden Fall.",
+          "maxRateDescription": "Nein, auf keinen Fall.",
+          "description": "1 = Ja, auf jeden Fall.; 5 = Nein, auf keinen Fall."
+        },
+        {
+          "type": "radiogroup",
+          "name": "F5",
+          "page": "feature_pulse",
+          "isRequired": true,
+          "title": "Wie hast du die Häufigkeit der spontanen Zwischenfragen des Piraten empfunden?",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "Ich habe keine Zwischenfragen wahrgenommen"
+          ],
+          "description": "1 = Viel zu selten; 5 = Viel zu häufig",
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5",
+            "Ich habe keine Zwischenfragen wahrgenommen": "Ich habe keine Zwischenfragen wahrgenommen"
+          },
+          "minRateDescription": "Viel zu selten",
+          "maxRateDescription": "Viel zu häufig"
+        },
+        {
+          "type": "radiogroup",
+          "name": "F6",
+          "page": "feature_pulse",
+          "isRequired": true,
+          "title": "Die spontanen Zwischenfragen des Piraten haben meine eigentliche Modellierungsarbeit spürbar unterbrochen.",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "cannot_judge"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5",
+            "cannot_judge": "Kann ich nicht beurteilen"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "type": "radiogroup",
+          "name": "F7",
+          "page": "feature_pulse",
+          "isRequired": true,
+          "title": "Wie hoch empfandest du den zusätzlichen Aufwand durch die Beantwortung der spontanen Zwischenfragen des Piraten?",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "description": "1 = Sehr gering; 5 = Sehr hoch",
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "visibleWhen": "pulse_answered",
+          "minRateDescription": "Sehr gering",
+          "maxRateDescription": "Sehr hoch"
+        },
+        {
+          "type": "radiogroup",
+          "name": "F8",
+          "page": "feature_pulse",
+          "isRequired": true,
+          "title": "Die spontanen Zwischenfragen des Piraten haben mich gelegentlich dazu angeregt, meinen aktuellen Hilfebedarf bewusster wahrzunehmen.",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "cannot_judge"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5",
+            "cannot_judge": "Kann ich nicht beurteilen"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "type": "radiogroup",
+          "name": "F9",
+          "page": "feature_incentives",
+          "isRequired": true,
+          "title": "Die Möglichkeit, für beantwortete Zwischenfragen des Piraten Coins zu erhalten, hat mich motiviert, diese Fragen zu beantworten.",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "type": "radiogroup",
+          "name": "F12",
+          "page": "feature_overall",
+          "isRequired": true,
+          "title": "Insgesamt empfand ich den zusätzlichen Aufwand durch die Studienteilnahme, einschließlich des 'Ich brauche Hilfe'-Buttons und der spontanen Zwischenfragen des Piraten, angesichts der angebotenen Coins als angemessen.",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "G11",
+          "page": "feature_overall",
+          "title": "Ich traue mir zu, ähnliche Aufgaben in Zukunft ohne automatisches Feedback erfolgreich zu bearbeiten.",
+          "isRequired": true,
+          "type": "radiogroup",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "choiceLabels": {
+            "1": "1",
+            "2": "2",
+            "3": "3",
+            "4": "4",
+            "5": "5"
+          },
+          "description": "1 = Stimme überhaupt nicht zu; 5 = Stimme vollständig zu",
+          "minRateDescription": "Stimme überhaupt nicht zu",
+          "maxRateDescription": "Stimme vollständig zu"
+        },
+        {
+          "name": "G19",
+          "page": "feature_overall",
+          "title": "Welche Unterstützung hätte dir beim Lernen im gesamten Lernpfad am meisten geholfen?",
+          "isRequired": false,
+          "type": "comment"
+        }
+      ]
+    }
+  },
+  "station": {
+    "id": "71d9e4b3-6c28-4f0a-8d15-3ab7c60e92f4",
+    "title": "Abschlussbefragung EPK",
+    "type": "survey",
+    "surveyId": "c3f0a9d2-5b1e-4c67-9a38-e27d4b816f05",
+    "required": true,
+    "unlock": {
+      "mode": "sequence",
+      "conditions": []
+    }
+  }
+}

@@ -164,4 +164,9 @@ MIGRATIONS = (
         "modeling_api.db.migrations.versions.v29_epk_guided_first_model.migration",
         ("28_lecture_scenarios",),
     ),
+    Migration(
+        "30_epk_final_survey",
+        "modeling_api.db.migrations.versions.v30_epk_final_survey.migration",
+        ("29_epk_guided_first_model",),
+    ),
 )

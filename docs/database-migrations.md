@@ -408,6 +408,20 @@ The path's revision rises by one. Learners who already opened the station keep
 the previous release. A missing station, task or path, or one changed by an admin,
 is kept. Preview is read-only and interrupted runs can resume.
 
+## Final EPK questionnaire (V30)
+
+Migration `30_epk_final_survey` follows `29_epk_guided_first_model`. It publishes
+the questionnaire “Abschlussbefragung EPK” (`final_survey.json`) and appends it to
+the EPK learning path as a required last station, raising the path's revision by
+one. It is based on “Wochenabschluss 4” and keeps its question names, so answers of
+both paths can be analysed together. Difficulty and support needs (`T1`, `T2`) are
+asked separately for the first and the last tasks (`_start`, `_end`), `PG1` and
+`PG2` cover the pirate's guidance, and exam bonus points are not mentioned.
+`epk-abschlussbefragung.md` lists every difference. A missing path is skipped.
+Runs, answers and the other stations stay unchanged; learners who had already
+finished the path get the questionnaire as an open station. Preview is read-only
+and interrupted runs can resume.
+
 ## Preview
 
 Migration `18_game_development` renames the shared graphical modeling
