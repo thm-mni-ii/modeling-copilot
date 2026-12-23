@@ -1,7 +1,7 @@
 <template>
   <v-menu :close-on-content-click="false" location="bottom">
     <template #activator="{ props: menuProps }">
-      <v-btn v-bind="menuProps" :size="size" variant="outlined" :color="active ? 'primary' : undefined" :disabled="disabled" :title="title" @mousedown.prevent>
+      <v-btn v-bind="menuProps" :icon="!indicatorColor" :size="size" variant="outlined" :color="active ? 'primary' : undefined" :disabled="disabled" :title="title" @mousedown.prevent>
         <v-icon>{{ icon }}</v-icon>
         <span v-if="indicatorColor" class="task-color-picker__indicator" :style="{ backgroundColor: indicatorColor }" />
       </v-btn>

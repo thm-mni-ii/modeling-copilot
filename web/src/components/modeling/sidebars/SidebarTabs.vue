@@ -1,7 +1,7 @@
 <template>
   <v-tabs :model-value="modelValue" density="compact" height="34" color="primary" :show-arrows="!iconsOnly" :grow="iconsOnly" :class="['sidebar-tabs', { 'sidebar-tabs--icons': iconsOnly }]" :aria-label="ariaLabel" @update:model-value="updateValue">
     <v-tab v-for="tab in tabs" :key="tab.value" :value="tab.value" :prepend-icon="iconsOnly ? undefined : tab.icon" :title="describe(tab)" :aria-label="describe(tab)" :data-tour="`sidebar-tab-${tab.value}`" min-width="0">
-      <v-badge v-if="iconsOnly && tab.notice" content="!" color="warning"><v-icon :icon="tab.icon" /></v-badge>
+      <v-badge v-if="iconsOnly && tab.notice" :content="tab.badge?.count ?? '!'" :max="99" :color="tab.badge?.color ?? 'warning'"><v-icon :icon="tab.icon" /></v-badge>
       <v-icon v-else-if="iconsOnly" :icon="tab.icon" />
       <template v-else>{{ tab.label }}</template>
     </v-tab>
@@ -15,6 +15,8 @@ export interface SidebarTabItem {
   label: string
   /** Marks the tab as needing attention; shown as a badge in icon tabs and named in the tooltip. */
   notice?: string
+  /** Count and color of the badge instead of the warning sign. */
+  badge?: { count: number; color: string }
 }
 
 const describe = (tab: SidebarTabItem) => (tab.notice ? `${tab.label}: ${tab.notice}` : tab.label)

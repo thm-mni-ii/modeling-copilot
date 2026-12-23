@@ -1,4 +1,4 @@
-"""Add the final questionnaire as the last station of the EPK learning path; runs, answers and other stations stay."""
+"""Complete the EPK learning path with its final questionnaire and publish it; runs, answers and other stations stay."""
 
 from modeling_api.db.client import db
 from modeling_api.db.migrations import require_completed, run_migration
@@ -40,6 +40,7 @@ async def publish(*, apply):
         return 0
     print(f'{"Publish" if apply else "Would publish"}: {survey["title"]}')
     print(f'{"Append" if apply else "Would append"} station {station.title} to {path["title"]}')
+    print(f'{"Publish" if apply else "Would publish"} learning path {path["title"]} (now: {path["status"]})')
     if not apply:
         return 2
     now = utcnow()
@@ -49,10 +50,10 @@ async def publish(*, apply):
         {"$setOnInsert": {**step_document(station, PATH_ID), "archivedAt": None, "createdAt": now, "updatedAt": now}},
         upsert=True,
     )
-    # The path goes last: learners only see the station once its questionnaire is published.
+    # The path goes last: learners only see the path and the station once the questionnaire is published.
     result = await db.learning_path_templates.update_one(
         {"_id": PATH_ID, "revision": path["revision"]},
-        {"$push": {"stepIds": station_id}, "$inc": {"revision": 1}, "$set": {"updatedAt": now}},
+        {"$push": {"stepIds": station_id}, "$inc": {"revision": 1}, "$set": {"status": "published", "updatedAt": now}},
     )
     if not result.matched_count:
         raise RuntimeError("The EPK learning path changed during the migration. Run it again.")

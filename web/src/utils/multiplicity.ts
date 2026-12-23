@@ -89,12 +89,13 @@ export class DiagramValidator {
     this.rules = rules
   }
 
-  private runValidationPass(graph: PatchedGraph, warnings?: DiagramWarning[]): string | null {
+  private runValidationPass(graph: PatchedGraph, warnings?: DiagramWarning[], markCells = true): string | null {
     const setCellWarning = graph.setCellWarning
     graph.setCellWarning = (cell, warning, ...args) => {
       if (warning && warnings) {
         warnings.push(...normalizeMessages(warning.replace(/<br\s*\/?>/gi, '\n')).map((message) => ({ cell, message })))
       }
+      if (!markCells) return null
       const safeWarning = warning?.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/&lt;br\s*\/?&gt;/gi, '<br>')
       return setCellWarning.call(graph, cell, safeWarning ?? null, ...args)
     }
@@ -159,9 +160,10 @@ export class DiagramValidator {
     this.runValidationPass(typedGraph)
   }
 
-  validateGraph(graph: Graph): DiagramWarning[] {
+  /** Without `markCells` the warnings are only returned and no cell gets a warning icon. */
+  validateGraph(graph: Graph, markCells = true): DiagramWarning[] {
     const results: DiagramWarning[] = []
-    const warning = this.runValidationPass(graph as PatchedGraph, results)
+    const warning = this.runValidationPass(graph as PatchedGraph, results, markCells)
     results.push(...normalizeMessages(warning).map((message) => ({ cell: null, message })))
     return results
   }
