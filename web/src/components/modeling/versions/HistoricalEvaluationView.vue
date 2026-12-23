@@ -15,7 +15,7 @@ import EvaluationSidebar from '../sidebars/EvaluationSidebar.vue'
 const props = defineProps<{ modelId: string; evaluationId: string; perspective?: 'student' | 'service'; graph?: Graph }>()
 const emit = defineEmits<{ 'evaluation-updated': [evaluation: EvaluationOutcome] }>()
 // Historical feedback must never inherit the editor's graph or completion criteria.
-provideGraphContext({ graph: computed(() => props.graph), isPanning: ref(false), gridSize: ref(10),
+provideGraphContext({ graph: computed(() => props.graph), gridSize: ref(10),
   snapToGrid: ref(false), tolerance: ref(0), useGridForPanning: ref(false) })
 const files = useModelFileContext()
 // Nor may the history reveal more than the live view of a task with a completion gate.

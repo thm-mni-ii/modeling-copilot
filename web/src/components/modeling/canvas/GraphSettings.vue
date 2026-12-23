@@ -1,5 +1,5 @@
 <template>
-  <div class="floating-settings-menu" :class="{ 'hidden-during-pan': isPanning }">
+  <div>
     <v-menu v-model="menuOpen" :close-on-content-click="false" location="top">
       <template #activator="{ props: activatorProps }">
         <v-btn v-bind="activatorProps" icon="mdi-chevron-up" size="small" density="compact" variant="outlined" title="Settings" :class="{ 'settings-active': menuOpen }" />
@@ -23,6 +23,9 @@
             <v-col cols="12">
               <v-select v-model="localUseGridForPanning" label="Grid for Panning" :items="snapOptions" density="compact" variant="outlined" hint="Grid-based panning" @update:model-value="handleUseGridForPanningChange" />
             </v-col>
+            <v-col cols="12">
+              <v-text-field v-model="localZoomStep" label="Zoom step (%)" type="number" density="compact" variant="outlined" :min="MIN_ZOOM_STEP" :max="MAX_ZOOM_STEP" :hint="`${MIN_ZOOM_STEP}–${MAX_ZOOM_STEP}, default ${DEFAULT_ZOOM_STEP}`" @input="handleZoomStepChange" @blur="localZoomStep = props.zoomStep" />
+            </v-col>
           </v-row>
         </v-card-text>
       </v-card>
@@ -33,14 +36,17 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useGraphContext } from '@/composables/useGraphContext'
+import { DEFAULT_ZOOM_STEP, MAX_ZOOM_STEP, MIN_ZOOM_STEP } from '@/composables/useZoomOperations'
 
-const { isPanning, gridSize, snapToGrid, tolerance, useGridForPanning } = useGraphContext()
+const props = defineProps<{ zoomStep: number }>()
+const { gridSize, snapToGrid, tolerance, useGridForPanning } = useGraphContext()
 
 // Lokale Kopien für v-model Bindings
 const localGridSize = ref(gridSize.value)
 const localTolerance = ref(tolerance.value)
 const localSnapToGrid = ref(snapToGrid.value)
 const localUseGridForPanning = ref(useGridForPanning.value)
+const localZoomStep = ref<number | string>(props.zoomStep)
 const menuOpen = ref(false)
 
 const snapOptions = ref([
@@ -49,7 +55,7 @@ const snapOptions = ref([
 ])
 
 // Emits für Parent-Komponente
-const emit = defineEmits(['update:gridSize', 'update:tolerance', 'update:snapToGrid', 'update:useGridForPanning'])
+const emit = defineEmits(['update:gridSize', 'update:tolerance', 'update:snapToGrid', 'update:useGridForPanning', 'update:zoomStep'])
 
 // Watchers um externe Änderungen zu übernehmen
 watch(gridSize, (newVal) => {
@@ -84,38 +90,17 @@ const handleSnapToGridChange = () => {
 const handleUseGridForPanningChange = () => {
   emit('update:useGridForPanning', localUseGridForPanning.value)
 }
+
+// Unfinished input such as an empty field keeps the last valid step.
+const handleZoomStepChange = () => {
+  const step = Number(localZoomStep.value)
+  if (step >= MIN_ZOOM_STEP && step <= MAX_ZOOM_STEP) emit('update:zoomStep', step)
+}
 </script>
 
 <style scoped>
-.floating-settings-menu {
-  position: absolute;
-  bottom: 16px;
-  right: 16px;
-  z-index: 10;
-}
-
-.floating-settings-menu .v-btn {
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  transition: all 0.2s ease;
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.15),
-    0 2px 6px rgba(0, 0, 0, 0.1);
-  backdrop-filter: blur(8px);
-}
-
-.floating-settings-menu .v-btn:hover {
-  background: rgba(255, 255, 255, 1);
-  transform: translateY(-1px);
-  box-shadow:
-    0 6px 16px rgba(0, 0, 0, 0.2),
-    0 3px 8px rgba(0, 0, 0, 0.15);
-}
-
-.floating-settings-menu .v-btn.settings-active {
-  background: rgba(25, 118, 210, 0.1);
-  border-color: #1976d2;
-  color: #1976d2;
+.settings-active {
+  color: rgb(var(--v-theme-primary));
 }
 
 .settings-card {
@@ -143,11 +128,5 @@ const handleUseGridForPanningChange = () => {
   min-height: 32px !important;
   padding: 4px 8px !important;
   font-size: 0.875rem;
-}
-
-.hidden-during-pan {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
 }
 </style>

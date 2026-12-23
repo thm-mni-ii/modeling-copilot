@@ -36,7 +36,7 @@
         </v-expansion-panel>
       </v-expansion-panels>
     </div>
-    <div v-else class="task-edits-sidebar__empty">Activate Edit mode in the task bar to add formatting or comments.</div>
+    <div v-else class="task-edits-sidebar__empty">Select text in the task and use the tools in the task bar to add formatting or comments.</div>
 
     <ModelTimelineDialog v-model="historyOpen" task-first />
     <v-dialog v-model="confirmDialog" max-width="500">

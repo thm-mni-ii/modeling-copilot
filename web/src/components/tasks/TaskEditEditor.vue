@@ -4,32 +4,35 @@
       <span class="text-caption">Wähle die Textstelle aus, die dir Schwierigkeiten bereitet.</span>
       <v-btn size="small" color="warning" variant="tonal" prepend-icon="mdi-marker" :disabled="!hasSelection" @mousedown.prevent @click="markHelpText">Textstelle markieren</v-btn>
     </div>
-    <div v-if="editor && mode === 'edit'" class="task-edit-toolbar">
-      <template v-if="!shared || history">
-        <v-btn-group size="x-small" density="compact" variant="outlined">
-          <v-btn :disabled="activeHistory ? !activeHistory.canUndo : !editor.can().undo()" title="Undo Edit" @mousedown.prevent @click="activeHistory ? activeHistory.undo() : editor.chain().focus().undo().run()"><v-icon>mdi-undo</v-icon></v-btn>
-          <v-btn :disabled="activeHistory ? !activeHistory.canRedo : !editor.can().redo()" title="Redo Edit" @mousedown.prevent @click="activeHistory ? activeHistory.redo() : editor.chain().focus().redo().run()"><v-icon>mdi-redo</v-icon></v-btn>
-        </v-btn-group>
-        <v-divider vertical class="mx-1" />
-      </template>
-      <v-btn-group size="x-small" density="compact" variant="outlined">
-        <v-btn :color="isFormatActive('taskEditBold') ? 'primary' : undefined" :disabled="!canFormat" title="Bold Edit (Ctrl+B)" @mousedown.prevent @click="applyFormat('taskEditBold', 'bold')"><v-icon>mdi-format-bold</v-icon></v-btn>
-        <v-btn :color="isFormatActive('taskEditItalic') ? 'primary' : undefined" :disabled="!canFormat" title="Italic Edit (Ctrl+I)" @mousedown.prevent @click="applyFormat('taskEditItalic', 'italic')"><v-icon>mdi-format-italic</v-icon></v-btn>
-        <v-btn :color="isFormatActive('taskEditUnderline') ? 'primary' : undefined" :disabled="!canFormat" title="Underline Edit (Ctrl+U)" @mousedown.prevent @click="applyFormat('taskEditUnderline', 'underline')"><v-icon>mdi-format-underline</v-icon></v-btn>
-        <v-btn :color="isFormatActive('taskEditStrike') ? 'primary' : undefined" :disabled="!canFormat" title="Strikethrough Edit (Ctrl+Shift+S)" @mousedown.prevent @click="applyFormat('taskEditStrike', 'strike')"><v-icon>mdi-format-strikethrough</v-icon></v-btn>
-        <v-btn :color="isFormatActive('taskEditInlineCode') ? 'primary' : undefined" :disabled="!canFormat" title="Inline code Edit (Ctrl+E)" @mousedown.prevent @click="applyFormat('taskEditInlineCode', 'inlineCode')"><v-icon>mdi-code-tags</v-icon></v-btn>
-      </v-btn-group>
-      <TaskColorPicker title="Text color Edit" icon="mdi-format-color-text" :colors="TASK_TEXT_COLORS" size="x-small" :disabled="!canFormat" :active="isFormatActive('taskEditTextColor')" @select="applyFormat('taskEditTextColor', 'textColor', $event)" />
-      <TaskColorPicker title="Highlight Edit" icon="mdi-marker" :colors="TASK_HIGHLIGHT_COLORS" size="x-small" :disabled="!canFormat" :active="isFormatActive('taskEditHighlight')" @select="applyFormat('taskEditHighlight', 'highlight', $event)" />
-      <v-divider vertical class="mx-1" />
-      <v-tooltip :text="commentHint" location="bottom">
-        <template #activator="{ props: tooltipProps }">
-          <span v-bind="tooltipProps" class="task-comment-action" :tabindex="canAddComment ? undefined : 0">
-            <v-btn size="x-small" variant="tonal" color="primary" prepend-icon="mdi-comment-plus-outline" :disabled="!canAddComment" @mousedown.prevent @click="openInsertion">Add Comment</v-btn>
-          </span>
+    <Teleport v-if="editor && mode === 'edit'" :to="toolbarHost" :disabled="!toolbarHost">
+      <div class="task-edit-toolbar" :class="{ 'task-edit-toolbar--header': toolbarHost }" :title="canFormat ? undefined : 'Select text in the task to format it'">
+        <template v-if="!shared || history">
+          <v-btn-group size="small" density="compact" variant="outlined" color="dark-gray">
+            <v-btn icon="mdi-undo" :disabled="activeHistory ? !activeHistory.canUndo : !editor.can().undo()" title="Undo Edit" @mousedown.prevent @click="activeHistory ? activeHistory.undo() : editor.chain().focus().undo().run()" />
+            <v-btn icon="mdi-redo" :disabled="activeHistory ? !activeHistory.canRedo : !editor.can().redo()" title="Redo Edit" @mousedown.prevent @click="activeHistory ? activeHistory.redo() : editor.chain().focus().redo().run()" />
+          </v-btn-group>
         </template>
-      </v-tooltip>
-    </div>
+        <v-btn-group size="small" density="compact" variant="outlined" color="dark-gray">
+          <v-btn icon="mdi-format-bold" :color="isFormatActive('taskEditBold') ? 'primary' : undefined" :disabled="!canFormat" title="Bold Edit (Ctrl+B)" @mousedown.prevent @click="applyFormat('taskEditBold', 'bold')" />
+          <v-btn icon="mdi-format-italic" :color="isFormatActive('taskEditItalic') ? 'primary' : undefined" :disabled="!canFormat" title="Italic Edit (Ctrl+I)" @mousedown.prevent @click="applyFormat('taskEditItalic', 'italic')" />
+          <v-btn icon="mdi-format-underline" :color="isFormatActive('taskEditUnderline') ? 'primary' : undefined" :disabled="!canFormat" title="Underline Edit (Ctrl+U)" @mousedown.prevent @click="applyFormat('taskEditUnderline', 'underline')" />
+          <v-btn icon="mdi-format-strikethrough" :color="isFormatActive('taskEditStrike') ? 'primary' : undefined" :disabled="!canFormat" title="Strikethrough Edit (Ctrl+Shift+S)" @mousedown.prevent @click="applyFormat('taskEditStrike', 'strike')" />
+          <v-btn icon="mdi-code-tags" :color="isFormatActive('taskEditInlineCode') ? 'primary' : undefined" :disabled="!canFormat" title="Inline code Edit (Ctrl+E)" @mousedown.prevent @click="applyFormat('taskEditInlineCode', 'inlineCode')" />
+        </v-btn-group>
+        <v-btn-group size="small" density="compact" variant="outlined" color="dark-gray">
+          <TaskColorPicker title="Text color Edit" icon="mdi-format-color-text" :colors="TASK_TEXT_COLORS" :disabled="!canFormat" :active="isFormatActive('taskEditTextColor')" allow-reset reset-title="Remove text color" @reset="removeFormat('taskEditTextColor')" @select="applyFormat('taskEditTextColor', 'textColor', $event)" />
+          <TaskColorPicker title="Highlight Edit" icon="mdi-marker" :colors="TASK_HIGHLIGHT_COLORS" :disabled="!canFormat" :active="isFormatActive('taskEditHighlight')" allow-reset reset-title="Remove highlight" @reset="removeFormat('taskEditHighlight')" @select="applyFormat('taskEditHighlight', 'highlight', $event)" />
+        </v-btn-group>
+        <v-tooltip :text="commentHint" location="bottom">
+          <template #activator="{ props: tooltipProps }">
+            <span v-bind="tooltipProps" class="task-comment-action" :tabindex="canAddComment ? undefined : 0">
+              <v-btn v-if="toolbarHost" icon="mdi-comment-plus-outline" size="small" density="compact" variant="outlined" color="dark-gray" aria-label="Add comment" :disabled="!canAddComment" @mousedown.prevent @click="openInsertion" />
+              <v-btn v-else size="small" density="compact" variant="outlined" color="dark-gray" prepend-icon="mdi-comment-plus-outline" :disabled="!canAddComment" @mousedown.prevent @click="openInsertion">Add Comment</v-btn>
+            </span>
+          </template>
+        </v-tooltip>
+      </div>
+    </Teleport>
 
     <editor-content :editor="editor" class="task-edit-body" @click="onTaskReferenceClick" @dragstart="onDragStart" @mouseleave="hideReferencePreview" @mouseover="onTaskReferenceMouseOver" />
 
@@ -79,6 +82,8 @@ const props = withDefaults(
     connectionOptions?: TaskConnectionOption[]
     /** Im Raum: der Editor der Notizen; hat er zuletzt den Fokus, formatiert die Leiste ihn statt der Task. */
     notes?: CoreEditor | null
+    /** Shows the toolbar in this element instead of above the text. */
+    toolbarHost?: HTMLElement | null
   }>(),
   { mode: 'read', shared: false, elementOptions: () => [], connectionOptions: () => [], helpTextRanges: () => [] }
 )
@@ -209,8 +214,8 @@ const editor = useEditor({
     notesActive.value = false
   },
   onBlur: ({ editor: current, event }) => {
-    const host = current.view.dom.closest('.task-edit-editor')
-    cursorActive.value = event.relatedTarget instanceof Node && Boolean(host?.contains(event.relatedTarget))
+    const target = event.relatedTarget
+    cursorActive.value = target instanceof Node && [current.view.dom.closest('.task-edit-editor'), props.toolbarHost].some((host) => host?.contains(target))
   },
   onTransaction: ({ editor: current }) => {
     insertionOpen.value = commentComposerKey.getState(current.state) != null
@@ -277,6 +282,19 @@ const applyFormat = (mark: TaskEditMarkName, type: EditType, color?: string) => 
   }
   if (!editor.value || !hasSelection.value) return
   toggleTaskEditMark(editor.value, mark, attributes(type, color))
+}
+
+const removeFormat = (mark: TaskEditMarkName) => {
+  const notes = notesActive.value ? props.notes : null
+  const name = NOTES_MARKS[mark]
+  if (notes && name) {
+    const chain = notes.chain().focus()
+    if (name === 'textStyle') chain.unsetColor().run()
+    else chain.unsetMark(name).run()
+    return
+  }
+  if (!editor.value || !hasSelection.value) return
+  editor.value.chain().focus().unsetMark(mark).run()
 }
 
 const applyFormatShortcut = (mark: TaskEditMarkName, type: EditType): boolean => {
@@ -417,7 +435,8 @@ const onTaskReferenceClick = (event: MouseEvent) => {
     }
     flashTaskEdits(view.dom, selected)
   }
-  if (props.mode !== 'read') return
+  // Selecting text to format it must not pick a connection in the canvas.
+  if (props.mode === 'help' || document.getSelection()?.isCollapsed === false) return
   const reference = readTaskConnectionReference(event.target)
   if (reference) emit('select-connection', reference)
 }
@@ -450,8 +469,8 @@ const onTaskReferenceMouseOver = (event: MouseEvent) => {
 }
 
 const onDragStart = (event: DragEvent) => {
-  if (props.mode !== 'read') return event.preventDefault()
-  writeTaskElementDragData(event)
+  // Only model elements can be dragged; the task text itself stays in place.
+  if (props.mode === 'help' || (!writeTaskElementDragData(event) && props.mode === 'edit')) event.preventDefault()
 }
 
 onBeforeUnmount(() => editor.value?.destroy())
@@ -471,17 +490,42 @@ onBeforeUnmount(() => editor.value?.destroy())
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   padding: 6px 8px;
   border-bottom: 1px solid rgba(0, 0, 0, 0.12);
   background: #f5f5f5;
 }
+.task-edit-toolbar--header {
+  padding: 0;
+  border-bottom: 0;
+  background: none;
+}
+/* The frame sits on the group, so it stays visible while the buttons in it are disabled. */
+.task-edit-toolbar:not(.help-text-toolbar) :deep(.v-btn-group),
+.task-comment-action {
+  display: inline-flex;
+  height: 28px;
+  overflow: hidden;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.16);
+  border-radius: 6px;
+  background: rgb(var(--v-theme-surface));
+}
+.task-edit-toolbar:not(.help-text-toolbar) :deep(.v-btn) {
+  height: 26px;
+  border: 0;
+  border-radius: 0;
+}
+.task-edit-toolbar:not(.help-text-toolbar) :deep(.v-btn--icon) {
+  min-width: 30px;
+  width: 30px;
+}
+.task-edit-toolbar:not(.help-text-toolbar) :deep(.v-btn--icon .v-icon) { font-size: 18px; }
+.task-edit-toolbar:not(.help-text-toolbar) :deep(.v-btn--disabled) { opacity: 0.45; }
 .task-edit-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
 }
-.task-comment-action { display: inline-flex; }
 .task-edit-body :deep(.task-comment-composer) {
   display: inline-flex;
   align-items: center;

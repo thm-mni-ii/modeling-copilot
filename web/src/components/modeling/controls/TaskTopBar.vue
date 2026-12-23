@@ -1,37 +1,26 @@
 <template>
   <transition name="task-topbar-slide">
     <div v-if="task" class="task-topbar">
-      <!-- Header is always visible. -->
       <div class="task-topbar__header">
-        <button type="button" class="task-topbar__toggle" :title="expanded ? 'Collapse' : 'Show task'" @click="expanded = !expanded">
+        <div class="task-topbar__title">
           <v-icon size="15" color="primary">mdi-clipboard-text-outline</v-icon>
-          <span class="task-topbar__task-title">{{ task.title }}</span>
-          <v-icon size="16" class="task-topbar__chevron" :class="{ 'task-topbar__chevron--open': expanded }">mdi-chevron-down</v-icon>
-        </button>
+          <span class="task-topbar__task-title" :title="task.title">{{ task.title }}</span>
+        </div>
 
+        <div ref="toolbarHost" class="task-topbar__tools" />
         <div v-if="!helpSelectionMode" class="task-topbar__header-actions">
           <v-chip v-if="windowOpen" size="x-small" color="primary" variant="tonal" class="task-topbar__window-chip">
             <v-icon start size="12">mdi-open-in-new</v-icon>
             Open in window
           </v-chip>
-          <v-btn v-if="!windowOpen" size="x-small" variant="text" density="compact" title="Edit mode" class="task-topbar__action-btn" :color="editMode ? 'primary' : undefined" @click="editMode = !editMode">
-            <v-icon size="15">mdi-clipboard-edit-outline</v-icon>
-          </v-btn>
-          <v-btn v-if="!windowOpen" size="x-small" variant="text" density="compact" title="Open as a free-floating window" class="task-topbar__action-btn" @click="emit('pop-out')">
-            <v-icon size="15">mdi-open-in-new</v-icon>
-          </v-btn>
+          <v-btn-group v-else size="small" density="compact" variant="outlined" color="dark-gray"><v-btn icon="mdi-open-in-new" title="Open as a free-floating window" aria-label="Open as a free-floating window" @click="emit('pop-out')" /></v-btn-group>
           <v-btn v-if="evaluationAvailable && userStore.globalRole === 'ADMIN'" size="x-small" color="info" variant="tonal" prepend-icon="mdi-comment-text-multiple-outline" @click="emit('start-evaluation')">Alle Feedbackarten</v-btn>
         </div>
       </div>
 
-      <!-- Body is visible while expanded, including the detached-window hint. -->
       <transition name="task-topbar-body">
-        <div v-if="expanded" class="task-topbar__body" :class="{ 'task-topbar__body--flow': $slots.default }" :style="bodyStyle">
-          <div v-if="windowOpen" class="task-topbar__window-hint">
-            <v-icon size="16" color="primary">mdi-open-in-new</v-icon>
-            The task text is open in a window. Close the window to display it here.
-          </div>
-          <TaskEditEditor v-else :base-html="contentHtml" :base-document="baseDocument" :model-value="helpSelectionMode ? helpTaskDocument ?? null : taskEdit?.document ?? null" :mode="helpSelectionMode ? 'help' : editMode ? 'edit' : 'read'" :shared="shared" :history="history" :help-text-ranges="helpTextRanges" :element-options="props.elementOptions" :connection-options="props.connectionOptions" :notes="notes" class="task-topbar__editor" :style="$slots.default ? undefined : editorStyle" @mark-help-text="emit('mark-help-text', $event)" @select-connection="emit('select-connection', $event)" @select-edits="emit('select-task-edits', $event)" @update:model-value="emit('update:taskEditDocument', $event)" />
+        <div v-if="!windowOpen" class="task-topbar__body" :class="{ 'task-topbar__body--flow': $slots.default }" :style="bodyStyle">
+          <TaskEditEditor :base-html="contentHtml" :base-document="baseDocument" :model-value="helpSelectionMode ? helpTaskDocument ?? null : taskEdit?.document ?? null" :mode="helpSelectionMode ? 'help' : 'edit'" :shared="shared" :history="history" :help-text-ranges="helpTextRanges" :element-options="props.elementOptions" :connection-options="props.connectionOptions" :notes="notes" :toolbar-host="toolbarHost" class="task-topbar__editor" :style="$slots.default ? undefined : editorStyle" @mark-help-text="emit('mark-help-text', $event)" @select-connection="emit('select-connection', $event)" @select-edits="emit('select-task-edits', $event)" @update:model-value="emit('update:taskEditDocument', $event)" />
           <!-- Im Raum: die Notizen unter dem Text. -->
           <slot />
 
@@ -45,7 +34,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import type { Editor } from '@tiptap/core'
 import TaskEditEditor from '@/components/tasks/TaskEditEditor.vue'
 import type { TaskConnectionOption, TaskElementOption } from '@/components/tasks/taskEditorExtensions'
@@ -95,11 +84,7 @@ const emit = defineEmits<{
   'select-task-edits': [ids: string[]]
 }>()
 
-const expanded = ref(true)
-const editMode = ref(false)
-watch(() => props.helpSelectionMode, (active) => {
-  if (active) { expanded.value = true; editMode.value = false }
-})
+const toolbarHost = ref<HTMLElement | null>(null)
 const DEFAULT_HEIGHT = 180
 const MIN_HEIGHT = 120
 const MAX_HEIGHT = 420
@@ -143,31 +128,6 @@ const startResize = (event: MouseEvent) => {
 }
 
 onBeforeUnmount(() => stopResize?.())
-
-// Expand automatically when a different task is assigned.
-watch(
-  () => props.task?.id,
-  () => {
-    if (props.task) {
-      expanded.value = true
-      editMode.value = false
-    }
-  }
-)
-
-watch(
-  () => props.windowOpen,
-  (isOpen) => {
-    if (isOpen) {
-      expanded.value = false
-      return
-    }
-
-    if (props.task) {
-      expanded.value = true
-    }
-  }
-)
 </script>
 
 <style scoped>
@@ -183,28 +143,24 @@ watch(
 .task-topbar__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 5px 8px 5px 10px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 4px 8px 4px 10px;
   background: rgba(var(--v-theme-primary), 0.05);
   border-bottom: 1px solid rgba(var(--v-theme-primary), 0.12);
-  min-height: 34px;
+  min-height: 30px;
 }
 
-.task-topbar__toggle {
-  display: inline-flex;
+.task-topbar__title {
+  display: flex;
   align-items: center;
   gap: 6px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0;
   color: rgba(var(--v-theme-on-surface), 0.85);
-  flex: 1;
+  flex: 1 1 160px;
   min-width: 0;
-  text-align: left;
 }
 
-.task-topbar__toggle:hover .task-topbar__task-title {
+.task-topbar__task-title {
   color: rgba(var(--v-theme-primary), 1);
 }
 
@@ -218,30 +174,30 @@ watch(
   min-width: 0;
 }
 
-.task-topbar__chevron {
-  transition: transform 0.2s ease;
-  flex-shrink: 0;
-  color: rgba(var(--v-theme-on-surface), 0.45);
-}
-
-.task-topbar__chevron--open {
-  transform: rotate(180deg);
-}
-
 .task-topbar__header-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
-.task-topbar__action-btn {
-  opacity: 0.6;
-  transition: opacity 0.13s;
+/* Same frame as the tools of the task text next to it. */
+.task-topbar__header-actions .v-btn-group {
+  height: 28px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.16);
+  border-radius: 6px;
+  background: rgb(var(--v-theme-surface));
 }
 
-.task-topbar__action-btn:hover {
-  opacity: 1;
+.task-topbar__header-actions .v-btn--icon {
+  min-width: 30px;
+  width: 30px;
+  height: 26px;
+  border: 0;
+}
+
+.task-topbar__header-actions .v-btn--icon :deep(.v-icon) {
+  font-size: 18px;
 }
 
 .task-topbar__window-chip {
@@ -273,12 +229,6 @@ watch(
 
 .task-topbar__body--flow .task-topbar__editor :deep(.task-edit-body) {
   overflow-y: visible;
-}
-
-.task-topbar__body--flow .task-topbar__editor :deep(.task-edit-toolbar) {
-  position: sticky;
-  top: 0;
-  z-index: 1;
 }
 
 .task-topbar__resize-handle {
@@ -313,16 +263,6 @@ watch(
 /* Die Hervorhebung deckend über den Text legen, sonst scheint er durch. */
 .task-topbar__body--flow .task-topbar__resize-handle:hover {
   background: linear-gradient(rgba(var(--v-theme-primary), 0.1), rgba(var(--v-theme-primary), 0.1)), rgb(var(--v-theme-surface));
-}
-
-.task-topbar__window-hint {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  font-size: 12px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
-  font-style: italic;
 }
 
 /* Transitions */

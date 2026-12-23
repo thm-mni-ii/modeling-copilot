@@ -76,7 +76,7 @@ const emptyMarks: ReviewCanvasMark[] = []
 const markerLegend = [analysisOverviewDisplay.recognized, recognizedWithLocalIssuesDisplay, studentQuestionDisplay, { icon: 'mdi-information-outline', color: '#2196F3', label: 'Rückfrage ansehen' }, analysisOverviewDisplay.supported, analysisOverviewDisplay.unresolved, analysisOverviewDisplay.not_evaluated]
 const reviewGraph = shallowRef<Graph>()
 const analysisPanel = ref<InstanceType<typeof AnalyticalFeedbackPanel>>()
-provideGraphContext({ graph: reviewGraph, isPanning: ref(false), gridSize: ref(10), snapToGrid: ref(false), tolerance: ref(0), useGridForPanning: ref(false) })
+provideGraphContext({ graph: reviewGraph, gridSize: ref(10), snapToGrid: ref(false), tolerance: ref(0), useGridForPanning: ref(false) })
 const modelWidth = defineModel<number>('modelWidth', { default: 35 })
 const splitContainer = ref<HTMLDivElement>()
 const resizing = ref(false)

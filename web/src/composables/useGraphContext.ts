@@ -11,7 +11,6 @@ export const GraphContextKey = Symbol('GraphContext')
  */
 export interface GraphContext {
   graph: Ref<Graph | undefined>
-  isPanning: Ref<boolean>
   gridSize: Ref<number>
   snapToGrid: Ref<boolean>
   tolerance: Ref<number>

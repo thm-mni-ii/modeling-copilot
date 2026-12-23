@@ -343,9 +343,9 @@ connection preview; without a selected workflow, evaluation uses
 
 Private tasks are usable through the learning path but not offered by “From task”.
 
-The published learning path “Ereignisgesteuerte Prozessketten - Grundlagen”
-(`learning_path.json`) starts with the required questionnaire “Erfahrung und
-Einschätzung EPK” (`entry_questionnaire.json`) and continues with the four tasks
+The learning path “Ereignisgesteuerte Prozessketten - Grundlagen”
+(`learning_path.json`), hidden until V30, starts with the required questionnaire
+“Erfahrung und Einschätzung EPK” (`entry_questionnaire.json`) and continues with the four tasks
 in sequence. Its help items H1-H11 keep the texts and stored codes of
 “Wochenabschluss 1” but are shown as a circle scale. It uses the pulse
 questionnaires, seeded pulse gaps and help request settings of the data
@@ -396,6 +396,32 @@ learning paths and task series: the data-modeling path, further data-modeling
 tasks, the case studies F1–F10, the EPK path and the UML order-management tasks.
 Missing tasks are left out and a collection without tasks is skipped. Tasks,
 user collections and favorites stay unchanged.
+
+## Guided first EPK model (V29)
+
+Migration `29_epk_guided_first_model` follows `28_lecture_scenarios`. It publishes
+a new release of “Urlaubsantrag - EPK” with the pirate's guided steps
+(`steps.json`) and lets the station “Urlaubsantrag” use it. Learners build their
+first model sentence by sentence, with marked terms at first and none in the last
+checked step. The released sample solution is the reference model of the steps.
+The path's revision rises by one. Learners who already opened the station keep
+the previous release. A missing station, task or path, or one changed by an admin,
+is kept. Preview is read-only and interrupted runs can resume.
+
+## Final EPK questionnaire (V30)
+
+Migration `30_epk_final_survey` follows `29_epk_guided_first_model`. It publishes
+the questionnaire “Abschlussbefragung EPK” (`final_survey.json`) and appends it to
+the EPK learning path as a required last station, raising the path's revision by
+one. The same step publishes the path, which V23 seeds as hidden, so learners can
+see and start it. The questionnaire is based on “Wochenabschluss 4” and keeps its
+question names, so answers of both paths can be analysed together. Difficulty and
+support needs (`T1`, `T2`) are asked separately for the first and the last tasks
+(`_start`, `_end`), `PG1` and `PG2` cover the pirate's guidance, and exam bonus
+points are not mentioned. `epk-abschlussbefragung.md` lists every difference. A
+missing path is skipped. Runs, answers and the other stations stay unchanged;
+learners who had already finished the path get the questionnaire as an open
+station. Preview is read-only and interrupted runs can resume.
 
 ## Preview
 

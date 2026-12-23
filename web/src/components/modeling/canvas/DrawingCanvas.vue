@@ -96,25 +96,30 @@
 
             <ConnectionSuggestions v-if="graph && connectionPreviewEnabled && props.allowEdit && !props.helpSelectionMode && !props.previewConnection" :graph="graph" :elements="sidebarLanguages.flatMap((language) => language.elements)" :connections="languageConnections" :syntax="props.languageSyntax ?? []" />
 
-            <div v-if="$slots['canvas-top-right']" class="canvas-top-right" @pointerdown.stop @click.stop @wheel.stop>
-              <slot name="canvas-top-right" />
-            </div>
-
-            <v-alert v-if="autonomyMode === 'validating' && diagramWarnings.length" type="warning" variant="tonal" density="compact" class="canvas-diagram-warnings" @pointerdown.stop>
-              <div v-for="(warning, index) in diagramWarnings" :key="index">
-                <v-btn v-if="warning.cell" variant="text" size="small" class="canvas-warning-button" @click="focusWarning(warning.cell)">{{ warning.message }}</v-btn>
-                <span v-else>{{ warning.message }}</span>
+            <div class="canvas-top-overlay">
+              <v-alert v-if="(autonomyMode === 'validating' || autonomyMode === 'preventive') && diagramWarnings.length" :type="autonomyMode === 'preventive' ? 'error' : 'warning'" variant="tonal" density="compact" class="canvas-diagram-warnings" @pointerdown.stop>
+                <div v-for="(warning, index) in bannerWarnings" :key="index">
+                  <v-btn v-if="warning.cell" variant="text" size="small" class="canvas-warning-button" @click="focusWarning(warning.cell)">{{ warning.message }}</v-btn>
+                  <span v-else>{{ warning.message }}</span>
+                </div>
+                <div v-if="bannerWarnings.length < diagramWarnings.length" class="canvas-warning-more" aria-hidden="true">…</div>
+                <template v-if="bannerWarnings.length < diagramWarnings.length && !props.helpFlowActive" #append>
+                  <v-btn icon="mdi-format-list-checks" size="small" variant="text" :title="`Show all ${diagramWarnings.length} syntax issues`" :aria-label="`Show all ${diagramWarnings.length} syntax issues`" @click="openSyntaxTab" />
+                </template>
+              </v-alert>
+              <div v-if="$slots['canvas-top-right']" class="canvas-top-right" @pointerdown.stop @click.stop @wheel.stop>
+                <slot name="canvas-top-right" />
               </div>
-            </v-alert>
-
-            <GraphControls @zoom-in="zoomIn" @zoom-out="zoomOut" @fit-to-window="fitToWindow" @toggle-grid="toggleGrid" @force-grid-repaint="forceGridRepaint" />
-
-            <!-- Graph Settings Component -->
-            <GraphSettings @update:grid-size="updateGridSize" @update:tolerance="updateTolerance" @update:snap-to-grid="updateSnapToGrid" @update:use-grid-for-panning="updateUseGridForPanning" />
+            </div>
 
             <div v-if="$slots['canvas-bottom']" class="canvas-bottom">
               <slot name="canvas-bottom" />
             </div>
+          </div>
+
+          <div class="canvas-control-bar">
+            <GraphControls :scale="scale" @zoom-in="zoomIn" @zoom-out="zoomOut" @zoom-to="zoomTo" @fit-to-window="fitToWindow" @toggle-grid="toggleGrid" @force-grid-repaint="forceGridRepaint" />
+            <GraphSettings v-model:zoom-step="zoomStep" @update:grid-size="updateGridSize" @update:tolerance="updateTolerance" @update:snap-to-grid="updateSnapToGrid" @update:use-grid-for-panning="updateUseGridForPanning" />
           </div>
 
           <div v-if="$slots['canvas-footer']" class="canvas-footer">
@@ -138,7 +143,7 @@
             {{ overlayTooltip.text }}
           </v-tooltip>
         </div>
-        <SidebarRightContainer v-if="showRightSidebar" :id="rightSidebarId" ref="rightSidebar" :tools-disabled="props.helpSelectionMode" :help-flow-active="props.helpFlowActive" :collapsed="rightSidebarCollapsed" :has-journey="Boolean($slots['sidebar-top'])" :feedback-shapes="feedbackShapes" :task-active="props.taskActive" :task-edit="props.taskEdit" :task-edit-sync-state="props.taskEditSyncState" :selected-task-edit-ids="props.selectedTaskEditIds" :model-id="props.modelId" :open-evaluation-id="props.openEvaluationId" :evaluation-perspective="props.evaluationPerspective" :hint-request="props.hintRequest" @evaluation-updated="emit('evaluation-updated', $event)" @focus-task-edit="emit('focusTaskEdit', $event)" @remove-task-edit="emit('removeTaskEdit', $event)" @update-task-edit-document="emit('updateTaskEditDocument', $event)">
+        <SidebarRightContainer v-if="showRightSidebar" :id="rightSidebarId" ref="rightSidebar" :tools-disabled="props.helpSelectionMode" :help-flow-active="props.helpFlowActive" :collapsed="rightSidebarCollapsed" :has-journey="Boolean($slots['sidebar-top'])" :feedback-shapes="feedbackShapes" :task-active="props.taskActive" :syntax-warnings="diagramWarnings" :feedback-mode="autonomyMode" :task-edit="props.taskEdit" :task-edit-sync-state="props.taskEditSyncState" :selected-task-edit-ids="props.selectedTaskEditIds" :model-id="props.modelId" :open-evaluation-id="props.openEvaluationId" :evaluation-perspective="props.evaluationPerspective" :hint-request="props.hintRequest" @evaluation-updated="emit('evaluation-updated', $event)" @focus-cell="focusWarning" @focus-task-edit="emit('focusTaskEdit', $event)" @remove-task-edit="emit('removeTaskEdit', $event)" @update-task-edit-document="emit('updateTaskEditDocument', $event)">
           <template v-if="$slots['sidebar-top']" #top><slot name="sidebar-top" /></template>
         </SidebarRightContainer>
         <CollabConnector v-if="props.modelManagement" />
@@ -188,7 +193,7 @@ import { useConnectionPreviewPreference } from '@/composables/useConnectionPrevi
 import type { CanvasLayerView } from '@/components/modeling/controls/LayerVisibilityControls.vue'
 import ModelingHeader from '@/components/modeling/controls/ModelingHeader.vue'
 import SidebarContainer from '@/components/modeling/sidebars/SidebarContainer.vue'
-import SidebarRightContainer from '@/components/modeling/sidebars/SidebarRightContainer.vue'
+import SidebarRightContainer, { openSidebarTab } from '@/components/modeling/sidebars/SidebarRightContainer.vue'
 import CollabConnector from '@/collab/connection/CollabConnector.vue'
 import { sharedHistory } from '@/collab/graph/sharedHistory'
 import type { SidebarLanguage } from '@/components/modeling/sidebars/ElementsSidebar.vue'
@@ -218,6 +223,13 @@ import img_elementPlaceholder from '@/assets/images/rectangle.gif'
 const EDITOR_FORMAT_KEYS: Record<string, TextFormat> = { b: 'bold', i: 'italic', u: 'underline' }
 
 class MyCustomCellEditorHandler extends CellEditorHandler {
+  override init() {
+    super.init()
+    // maxGraph sets the origin as "transformOrigin" through setProperty (styleUtils.js:92), which browsers ignore:
+    // the editor would scale around its center and drift away from the label at any zoom other than 100 %.
+    if (this.textarea) this.textarea.style.transformOrigin = '0 0'
+  }
+
   override installListeners(elt: HTMLElement) {
     // Ctrl+Enter has no native line-break action in a contenteditable element.
     InternalEvent.addListener(elt, 'keydown', (evt: KeyboardEvent) => {
@@ -627,7 +639,6 @@ const showRightSidebar = computed(() => props.showElements !== false && props.sh
 const gridSize = ref(10)
 const snapToGrid = ref(true)
 const tolerance = ref(10)
-const isPanning = ref(false)
 const useGridForPanning = ref(true)
 const canUndo = ref(false)
 const canRedo = ref(false)
@@ -714,6 +725,22 @@ const { overlayTooltip, overlayTooltipAnchorStyle, registerGraph, cleanup: clean
 const diagramValidator = new DiagramValidator()
 // Validation messages for the whole diagram, shown as a notice above the canvas
 const diagramWarnings = shallowRef<DiagramWarning[]>([])
+// The notice names the first two; the syntax tab lists all, where there is one.
+const bannerWarnings = computed(() => (showRightSidebar.value ? diagramWarnings.value.slice(0, 2) : diagramWarnings.value))
+const openSyntaxTab = () => {
+  rightSidebarCollapsed.value = false
+  openSidebarTab('syntax')
+}
+const updateDiagramWarnings = (currentGraph: Graph) => {
+  const free = autonomyMode.value === 'free'
+  if (free && !showRightSidebar.value) {
+    diagramWarnings.value = []
+    clearValidationWarningOverlays(currentGraph)
+    return
+  }
+  // While editing freely, the canvas stays unmarked; the issues only show in the syntax tab.
+  diagramWarnings.value = diagramValidator.validateGraph(currentGraph, !free)
+}
 
 const focusWarning = (cell: Cell) => {
   graph.value?.setSelectionCell(cell)
@@ -756,7 +783,7 @@ const applyValidationRulesToGraph = () => {
   diagramValidator.applyToGraph(currentGraph, {
     liveValidation: autonomyMode.value !== 'free'
   })
-  diagramWarnings.value = autonomyMode.value !== 'free' ? diagramValidator.validateGraph(currentGraph) : []
+  updateDiagramWarnings(currentGraph)
 }
 
 const rebuildValidationRules = (rules?: DiagramSyntax[]) => {
@@ -786,7 +813,6 @@ const rebuildValidationRules = (rules?: DiagramSyntax[]) => {
 // Stelle Graph-Context für Child-Komponenten bereit
 provideGraphContext({
   graph,
-  isPanning,
   gridSize,
   snapToGrid,
   tolerance,
@@ -795,7 +821,7 @@ provideGraphContext({
 
 // Initialisiere Composables
 const { deleteSelected, duplicateSelected, selectAll, clearSelection } = useGraphOperations(graph, parent)
-const { zoomIn, zoomOut, fitToWindow } = useZoomOperations(graph)
+const { scale, zoomStep, zoomIn, zoomOut, zoomTo, fitToWindow } = useZoomOperations(graph)
 const { updateGridSize, updateSnapToGrid, updateTolerance, updateUseGridForPanning, toggleGrid, forceGridRepaint } = useGridSettings(graph, gridSize, snapToGrid, tolerance, useGridForPanning)
 const feedbackCanvasConfig = computed(() => createDefaultFeedbackCanvasConfig(props.feedbackConfig?.canvas))
 const feedbackElementConfigs = computed(() => feedbackCanvasConfig.value.configurableElements ?? [])
@@ -1017,12 +1043,7 @@ onMounted(() => {
     currentGraph?.refresh()
     currentGraph?.view.validate()
 
-    if (currentGraph && autonomyMode.value !== 'free') {
-      diagramWarnings.value = diagramValidator.validateGraph(currentGraph)
-    } else if (currentGraph) {
-      diagramWarnings.value = []
-      clearValidationWarningOverlays(currentGraph)
-    }
+    if (currentGraph) updateDiagramWarnings(currentGraph)
 
     emitUpdatedModel()
   })
@@ -1229,15 +1250,6 @@ const initGraph = () => {
   if (panningHandler) {
     panningHandler.useLeftButtonForPanning = false
     panningHandler.useGrid = useGridForPanning.value
-
-    // Event Listeners direkt am PanningHandler registrieren
-    panningHandler.addListener(InternalEvent.PAN_START, () => {
-      isPanning.value = true
-    })
-
-    panningHandler.addListener(InternalEvent.PAN_END, () => {
-      isPanning.value = false
-    })
   }
 
   // Configure selection handler like in Grid.js
@@ -1330,7 +1342,7 @@ const initGraph = () => {
     }))
   }
 
-  // Handle Escape and arrow movement directly within the focused canvas.
+  // Handle Escape, zoom keys and arrow movement directly within the focused canvas.
   if (graphContainer.value) {
     graphContainerKeydownHandler = (evt: KeyboardEvent) => {
       const currentGraph = graph.value
@@ -1347,7 +1359,15 @@ const initGraph = () => {
         clearSelection()
         return
       }
-      if (evt.altKey || evt.ctrlKey || evt.metaKey || evt.shiftKey) return
+      if (evt.altKey || evt.ctrlKey || evt.metaKey) return
+      // Some keyboard layouts need Shift for "+".
+      if (evt.key === '+' || evt.key === '-') {
+        if (evt.key === '+') zoomIn()
+        else zoomOut()
+        InternalEvent.consume(evt)
+        return
+      }
+      if (evt.shiftKey) return
 
       let dx = 0
       let dy = 0
@@ -1357,7 +1377,12 @@ const initGraph = () => {
       else if (evt.key === 'ArrowDown') dy = 1
       else return
 
-      if (nudgeSelectedCells(currentGraph, dx, dy)) InternalEvent.consume(evt)
+      if (currentGraph.isSelectionEmpty()) {
+        const { view } = currentGraph
+        // Like scrolling: the view follows the arrow, so the content moves the other way.
+        view.setTranslate(view.translate.x - dx * gridSize.value, view.translate.y - dy * gridSize.value)
+        InternalEvent.consume(evt)
+      } else if (nudgeSelectedCells(currentGraph, dx, dy)) InternalEvent.consume(evt)
     }
     graphContainer.value.addEventListener('keydown', graphContainerKeydownHandler)
 
@@ -1367,10 +1392,12 @@ const initGraph = () => {
       }
 
       evt.preventDefault()
+      const bounds = graph.value.container.getBoundingClientRect()
+      const pointer = { x: evt.clientX - bounds.left, y: evt.clientY - bounds.top }
       if (evt.deltaY < 0) {
-        zoomIn()
+        zoomIn(pointer)
       } else if (evt.deltaY > 0) {
-        zoomOut()
+        zoomOut(pointer)
       }
     }
     graphContainer.value.addEventListener('wheel', graphContainerWheelHandler, { passive: false })
@@ -1390,13 +1417,13 @@ const initGraph = () => {
   cleanupGrid?.()
   cleanupGrid = setupDynamicGrid(graph, canvasGrid, graphContainer, gridSize, snapToGrid)
 
-  applyValidationRulesToGraph()
-
   if (pendingPersistedModel) {
     const pending = pendingPersistedModel
     pendingPersistedModel = null
     loadPersistedModel(pending)
   }
+
+  applyValidationRulesToGraph()
 }
 
 const buildLanguageShapes = computed(() => {
@@ -1639,6 +1666,14 @@ defineExpose({
   z-index: 1;
   overflow: hidden;
   background: transparent;
+  border-radius: 3px;
+}
+
+/* Replaces the browser's own focus ring, which only shows up after keyboard use. */
+.graph-container:focus-within {
+  outline: 1px solid rgba(var(--v-theme-primary-dark), 0.8);
+  box-shadow: inset 0 0 8px rgba(var(--v-theme-primary-dark), 0.45);
+  outline-offset: -1px;
 }
 
 .graph-wrapper {
@@ -1671,23 +1706,47 @@ defineExpose({
   z-index: 5;
 }
 
-.canvas-top-right {
+/* One row, so the notice makes room for the content at the right; only its content takes pointer events. */
+.canvas-top-overlay {
   position: absolute;
-  top: 0;
-  right: 5px;
+  inset: 0 5px 0 8px;
   z-index: 10;
-  max-width: calc(100% - 20px);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
 }
 
-/* Grows upward beside the zoom and settings buttons; only its content takes pointer events. */
+.canvas-top-overlay > * {
+  pointer-events: auto;
+}
+
+.canvas-top-right {
+  flex: none;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+/* Grows upward from the lower edge; only its content takes pointer events. */
 .canvas-bottom {
   position: absolute;
-  inset: 8px 72px 8px 168px;
+  inset: 8px;
   z-index: 11;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   pointer-events: none;
+}
+
+.canvas-control-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
 }
 
 .canvas-footer {
@@ -1696,15 +1755,20 @@ defineExpose({
 }
 
 .canvas-diagram-warnings {
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 10;
-  width: max-content;
-  max-width: calc(100% - 16px);
+  flex: 0 1 auto;
+  min-width: 0;
   max-height: 40%;
+  margin: 8px auto 0;
   overflow: auto;
+}
+
+.canvas-diagram-warnings :deep(.v-alert__append) {
+  align-self: center;
+}
+
+.canvas-warning-more {
+  padding-left: 12px;
+  line-height: 1;
 }
 
 .canvas-warning-button {
@@ -1712,6 +1776,10 @@ defineExpose({
   white-space: normal;
   text-align: left;
   text-transform: none;
+}
+
+.canvas-warning-button :deep(.v-btn__content) {
+  white-space: normal;
 }
 
 .canvas-window-default-content {
