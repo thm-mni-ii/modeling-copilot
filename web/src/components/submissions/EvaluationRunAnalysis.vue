@@ -7,7 +7,7 @@
       <v-select v-if="references.length > 1" v-model="referenceKey" :items="references" label="Sample solution" density="compact" hide-details class="reference-select" />
       <span v-else-if="references.length" class="text-caption text-medium-emphasis">{{ references[0]?.title }}</span>
     </div>
-    <v-progress-linear v-if="!['succeeded', 'failed', 'cancelled'].includes(detail.state)" :model-value="100 * completedSteps / Math.max(detail.steps.length, 1)" aria-label="Workflow progress" />
+    <v-progress-linear v-if="!isFinished(detail.state)" :model-value="100 * completedSteps / Math.max(detail.steps.length, 1)" aria-label="Workflow progress" />
     <v-alert v-if="modelError" type="warning" variant="tonal" density="compact" class="mx-3 mb-2">{{ modelError }}</v-alert>
     <div v-if="modelPackage" class="model-legend d-flex flex-wrap ga-3 px-3 pb-2" aria-label="Model marker legend">
       <span v-for="item in markerLegend" :key="item.label" class="text-caption"><v-icon :icon="item.icon" :color="item.color" size="16" class="mr-1" />{{ item.label }}</span>
@@ -26,28 +26,18 @@
         <div class="analysis-content px-3 pb-3">
           <AnalyticalFeedbackPanel ref="analysisPanel" v-model:reference-key="referenceKey" v-model:tab="tab" :detail="detail" overview-mode @feedback-object="selectCell" />
           <FeedbackCatalogPanel v-if="tab === 'feedback'" :detail="detail" :reference-key="referenceKey" :focus="catalogFocus" />
-          <template v-if="tab === 'technical'">
+          <!-- Hidden, not removed: opened steps stay open across tabs. -->
+          <div v-show="tab === 'technical'">
             <p class="text-caption text-medium-emphasis my-3">Choose a step to inspect its result or error.</p>
-            <v-expansion-panels v-model="expandedSteps" multiple variant="accordion">
-              <v-expansion-panel v-for="(step, index) in detail.steps" :key="step.id" :value="step.id" elevation="0" class="workflow-step">
-                <v-expansion-panel-title class="workflow-step-title">
-                  <v-icon :color="stepColor(step.status)" :icon="step.status === 'failed' ? 'mdi-close-circle' : step.status === 'succeeded' ? 'mdi-check-circle' : step.status === 'running' ? 'mdi-progress-clock' : 'mdi-clock-outline'" size="18" class="mr-3" />
-                  <div class="workflow-step-label">
-                    <span class="text-body-2">{{ index + 1 }}. {{ step.label }}</span>
-                    <span class="text-caption" :class="step.status === 'failed' ? 'text-error' : 'text-medium-emphasis'">{{ stepLabel(step.status) }}</span>
-                  </div>
-                </v-expansion-panel-title>
-                <v-expansion-panel-text>
-                  <p v-if="step.resultSummary && !step.result" class="text-caption step-summary mb-2">{{ step.resultSummary }}</p>
-                  <JsonResultViewer v-if="step.result" :data="step.result">
-                    <template #actions><SemanticComparisonViewer v-if="semanticComparisonResult(step.result)" :result="semanticComparisonResult(step.result)!" /></template>
-                  </JsonResultViewer>
-                  <p v-else-if="!step.resultSummary" class="text-caption text-medium-emphasis">{{ ['succeeded', 'failed', 'cancelled'].includes(step.status) ? 'No structured result was recorded for this step.' : 'The result will appear when this step finishes.' }}</p>
-                </v-expansion-panel-text>
-              </v-expansion-panel>
-            </v-expansion-panels>
+            <WorkflowStepList :steps="detail.steps">
+              <template #result="{ result }">
+                <JsonResultViewer :data="result">
+                  <template #actions><SemanticComparisonViewer v-if="semanticComparisonResult(result)" :result="semanticComparisonResult(result)!" /></template>
+                </JsonResultViewer>
+              </template>
+            </WorkflowStepList>
             <p class="workflow-run-id text-caption text-medium-emphasis mt-3 mb-0">Run ID: {{ detail.dagRunId }}</p>
-          </template>
+          </div>
         </div>
       </div>
     </div>
@@ -68,6 +58,8 @@ import AnalyticalFeedbackPanel from '@/components/modeling/sidebars/AnalyticalFe
 import FeedbackCatalogPanel from '@/components/modeling/sidebars/FeedbackCatalogPanel.vue'
 import JsonResultViewer from '@/components/modeling/sidebars/JsonResultViewer.vue'
 import SemanticComparisonViewer from '@/components/modeling/sidebars/SemanticComparisonViewer.vue'
+import WorkflowStepList from '@/components/modeling/sidebars/WorkflowStepList.vue'
+import { finishedSteps, isFinished, stepColor, stepLabel } from '@/utils/workflowSteps'
 import { semanticComparisonResult } from '@/utils/semanticComparison'
 import { analysisOverviewDisplay, recognizedWithLocalIssuesDisplay, studentQuestionDisplay, graphInfo } from '@/utils/analysisFeedback'
 
@@ -108,14 +100,7 @@ const selectedCellId = ref<string | null>(null)
 const catalogFocus = ref<{ id: string; seq: number } | null>(null)
 const modelPackage = ref<ModelPackage | null>(null)
 const modelError = ref('')
-const expandedSteps = ref<string[]>(props.detail.steps.filter(step => step.status === 'failed').map(step => step.id))
-const stepLabel = (status: string) => ({ pending: 'Queued', queued: 'Queued', running: 'Running', succeeded: 'Completed', failed: 'Failed', cancelled: 'Cancelled', unknown: 'Status unknown' }[status] ?? status)
-const stepColor = (status: string) => ({ running: 'info', succeeded: 'success', failed: 'error', cancelled: 'warning' }[status])
-watch(() => props.detail.steps.filter(step => step.status === 'failed').map(step => step.id).join(','), (ids, previous) => {
-  const known = new Set(previous?.split(',') ?? [])
-  expandedSteps.value.push(...ids.split(',').filter(id => id && !known.has(id) && !expandedSteps.value.includes(id)))
-})
-const completedSteps = computed(() => props.detail.steps.filter(step => ['succeeded', 'failed', 'cancelled'].includes(step.status)).length)
+const completedSteps = computed(() => finishedSteps(props.detail.steps))
 const references = computed(() => props.detail.steps.filter(step => step.id.startsWith('generate_analytical_feedback_'))
   .map((step, index) => ({ title: `Solution ${index + 1}`, value: step.id.slice('generate_analytical_feedback_'.length) })))
 watch(references, items => {
@@ -171,11 +156,7 @@ watch(() => props.detail.submission.versionId, async (_, __, onCleanup) => {
 .analysis-tabs { flex-shrink: 0; }
 .analysis-content { flex: 1; min-height: 0; overflow: auto; }
 .reference-select { flex: 0 1 190px; min-width: 150px; }
-.workflow-step { border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.08); }
-.workflow-step-title { padding: 12px 8px; }
-.workflow-step-label { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
 .workflow-run-id { overflow-wrap: anywhere; }
-.step-summary { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 1200px) {
   .run-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(140px, 35%) minmax(0, 1fr); gap: 12px; }
   .run-layout--without-model { grid-template-rows: minmax(0, 1fr); }

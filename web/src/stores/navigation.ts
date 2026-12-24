@@ -23,6 +23,7 @@ const administrationItems: NavigationItem[] = [
   { title: 'Diagram languages', description: 'Create, edit, and publish diagram languages.', icon: 'mdi-shape-outline', route: 'DiagramLanguages' },
   { title: 'Tasks', description: 'Create and manage modeling tasks and their releases.', icon: 'mdi-clipboard-text-outline', route: 'Tasks' },
   { title: 'Evaluation Lab', description: 'Manage synonyms, run submission test cases and analyze workflow results live.', icon: 'mdi-flask-outline', route: 'EvaluationLab' },
+  { title: 'Test Database Generation', description: 'Draw a UML, ERM or SERM model and follow each step from diagram to SQL.', icon: 'mdi-database-cog-outline', route: 'DatabaseGeneration' },
   { title: 'Path templates', description: 'Build and publish learning paths with tasks and surveys.', icon: 'mdi-map-plus', route: 'LearningPathTemplates' },
   { title: 'Surveys', description: 'Create, edit, and publish questionnaires.', icon: 'mdi-form-select', route: 'Surveys' },
   { title: 'Collaboration', description: 'Manage collaboration rooms, groups, and shared models.', icon: 'mdi-account-group-outline', route: 'Collab' }

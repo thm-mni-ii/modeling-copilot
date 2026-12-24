@@ -238,10 +238,10 @@ async def list_workflows() -> list[Document]:
 
 async def _evaluation_input(
     evaluation_id: str, task: Document, submission: Document, references: list[Document],
-    *, comparison_config: Document | None = None,
+    *, comparison_config: Document | None = None, require_references: bool = True,
 ) -> tuple[Document, list[Document]]:
     """Freeze complete platform-independent inputs, including language dependencies."""
-    if not references:
+    if require_references and not references:
         raise ApiError(422, "EVALUATION_REFERENCES_REQUIRED", "At least one released reference model is required.")
     if comparison_config is not None and not isinstance(comparison_config, dict):
         raise ApiError(422, "INVALID_COMPARISON_CONFIG", "comparisonConfig must be a JSON object.")

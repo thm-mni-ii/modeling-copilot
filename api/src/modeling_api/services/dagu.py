@@ -86,6 +86,11 @@ async def list_workflows() -> list[dict[str, Any]]:
             if workflow["name"] and workflow["labels"].get("visibility") != "internal"]
 
 
+async def workflow_version(name: str) -> str | None:
+    """Version label of the workflow; it is raised whenever a step or its service changes."""
+    return normalize_workflow(await _request("GET", f"/dags/{name}"))["labels"].get("version")
+
+
 async def start_workflow(name: str, params: dict[str, Any], *, run_id: str) -> str:
     # Dagu exposes runtime params as scalar environment values. Preserve the
     # application's objects and arrays as JSON strings instead of relying on
@@ -137,11 +142,12 @@ async def get_sub_run(name: str, run_id: str, sub_run_id: str) -> dict[str, Any]
     return await _request("GET", f"/dag-runs/{name}/{run_id}/sub-dag-runs/{sub_run_id}")
 
 
-async def get_sub_run_artifact(name: str, run_id: str, sub_run_id: str, *, path: str, capability: str) -> dict[str, Any]:
+async def get_run_artifact(name: str, run_id: str, *, path: str, capability: str, sub_run_id: str | None = None) -> dict[str, Any]:
     """Read a persisted service result instead of reconstructing it from logs."""
+    run_path = f"/dag-runs/{name}/{run_id}" + (f"/sub-dag-runs/{sub_run_id}" if sub_run_id else "")
     try:
         result = await _request(
-            "GET", f"/dag-runs/{name}/{run_id}/sub-dag-runs/{sub_run_id}/artifacts/download",
+            "GET", f"{run_path}/artifacts/download",
             params={"path": path},
         )
     except ValueError as error:
@@ -149,6 +155,10 @@ async def get_sub_run_artifact(name: str, run_id: str, sub_run_id: str, *, path:
     if not isinstance(result, dict) or result.get("capability") != capability or not isinstance(result.get("result"), dict):
         raise ApiError(503, "DAGU_INVALID_RESPONSE", "The stored artifact does not contain the expected service result.")
     return result
+
+
+async def get_sub_run_artifact(name: str, run_id: str, sub_run_id: str, *, path: str, capability: str) -> dict[str, Any]:
+    return await get_run_artifact(name, run_id, path=path, capability=capability, sub_run_id=sub_run_id)
 
 
 async def get_step_log(name: str, run_id: str, step_name: str, *, sub_run_id: str | None = None, stream: str = "stdout") -> str:

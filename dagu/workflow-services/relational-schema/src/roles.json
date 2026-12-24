@@ -1,0 +1,41 @@
+{
+  "elements": {
+    "erm-entity": {"role": "entity"},
+    "erm-weak-entity": {"role": "weakEntity"},
+    "erm-aggregation": {"role": "associativeEntity"},
+    "erm-relationship": {"role": "relationship"},
+    "erm-weak-relationship": {"role": "identifyingRelationship"},
+    "erm-isa": {"role": "generalization", "supertypeEnd": "target"},
+    "erm-attribute": {"role": "attribute", "keyFormatting": "underline"},
+    "erm-key-attribute": {"role": "keyAttribute"},
+    "erm-multivalued-attribute": {"role": "multivaluedAttribute"},
+
+    "serm-entity": {"role": "entity"},
+    "serm-er": {"role": "entity"},
+    "serm-relationship": {"role": "associativeEntity"},
+    "serm-generalization": {"role": "generalization", "supertypeEnd": "source"},
+    "serm-generalization-disjoint": {"role": "generalization", "supertypeEnd": "source"},
+    "serm-attribute": {"role": "attribute", "keyFormatting": "underline", "foreignKeyFormatting": "italic"},
+    "serm-key-attribute": {"role": "keyAttribute", "foreignKeyFormatting": "italic"},
+
+    "uml-class": {"role": "entity"},
+    "uml-abstract-class": {"role": "entity"},
+    "uml-text-label": {"role": "attribute", "textSyntax": "uml"}
+  },
+  "connections": {
+    "erm-association": {"role": "link"},
+    "erm-attribute-link": {"role": "link"},
+    "erm-generalization": {"role": "link"},
+
+    "serm-0-1": {"role": "dependency", "lower": 0, "upper": 1},
+    "serm-0-n": {"role": "dependency", "lower": 0, "upper": "n"},
+    "serm-1-1": {"role": "dependency", "lower": 1, "upper": 1},
+    "serm-1-n": {"role": "dependency", "lower": 1, "upper": "n"},
+
+    "uml-association": {"role": "relationship"},
+    "uml-directed-association": {"role": "relationship"},
+    "uml-aggregation": {"role": "relationship"},
+    "uml-composition": {"role": "relationship"},
+    "uml-inheritance": {"role": "generalization"}
+  }
+}

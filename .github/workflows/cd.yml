@@ -111,6 +111,10 @@ jobs:
           - analytical-feedback
           - feedback-generation
           - pirate-feedback
+          - relational-schema
+          - type-suggestion
+          - test-data
+          - design-check
     steps:
       - name: Check out release tag
         uses: actions/checkout@v7.0.1

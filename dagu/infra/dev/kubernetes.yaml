@@ -54,3 +54,7 @@ spec:
     - {name: analytical, port: 30086, targetPort: analytical, nodePort: 30086}
     - {name: feedback, port: 30087, targetPort: feedback, nodePort: 30087}
     - {name: pirate, port: 30088, targetPort: pirate, nodePort: 30088}
+    - {name: relational, port: 30089, targetPort: relational, nodePort: 30089}
+    - {name: types, port: 30090, targetPort: types, nodePort: 30090}
+    - {name: test-data-svc, port: 30091, targetPort: test-data-svc, nodePort: 30091}
+    - {name: design, port: 30092, targetPort: design, nodePort: 30092}

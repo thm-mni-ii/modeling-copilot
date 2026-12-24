@@ -3,7 +3,7 @@
 set -eu
 cd /workspace
 node=desktop-control-plane
-services="workflow-data workflow-graph-parser workflow-model-label-extraction workflow-synonym-matching workflow-one-to-one-matching workflow-analytical-feedback workflow-feedback-generation workflow-pirate-feedback"
+services="workflow-data workflow-graph-parser workflow-model-label-extraction workflow-synonym-matching workflow-one-to-one-matching workflow-analytical-feedback workflow-feedback-generation workflow-pirate-feedback workflow-relational-schema workflow-type-suggestion workflow-test-data workflow-design-check"
 kube() {
   docker exec "$node" kubectl --kubeconfig /etc/kubernetes/admin.conf "$@"
 }
@@ -49,7 +49,7 @@ docker exec -i "$node" kubectl --kubeconfig /etc/kubernetes/admin.conf apply -f 
 for image in $changed; do
   kube -n workflow-runtime rollout restart "deployment/${image%:*}"
 done
-for deployment in workflow-data graph-parser model-label-extraction synonym-matching one-to-one-graph-matching analytical-feedback feedback-generation pirate-feedback; do
+for deployment in workflow-data graph-parser model-label-extraction synonym-matching one-to-one-graph-matching analytical-feedback feedback-generation pirate-feedback relational-schema type-suggestion test-data design-check; do
   kube -n workflow-runtime rollout status "deployment/$deployment" --timeout=180s
 done
 for image in $images; do

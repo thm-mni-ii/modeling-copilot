@@ -14,6 +14,7 @@
         <SyntaxSidebar v-else-if="shownTab === 'syntax'" :warnings="syntaxWarnings" :mode="feedbackMode" :color="syntaxColor" @focus-cell="emit('focus-cell', $event)" />
         <EvaluationSidebar v-else-if="shownTab === 'evaluations'" :model-id="evaluationModelId" :open-evaluation-id="openEvaluationId ?? null" :evaluation-perspective="evaluationPerspective" :hint-request="hintRequest" @evaluation-updated="emit('evaluation-updated', $event)" @service-detail-opened="sidebarWidth = maxWidth" />
         <SidebarLibrary v-else-if="shownTab === 'languages'" ref="languageLibrary" />
+        <DatabaseSidebar v-else-if="shownTab === 'database'" :model-id="modelId ?? null" />
       </div>
     </template>
   </SidebarFrame>
@@ -23,7 +24,7 @@
 import { ref } from 'vue'
 
 // Neben der Komponente gehalten, damit der Tab beim Teilen (Neuaufbau der Ansicht) erhalten bleibt.
-const activeTab = ref<'feedback' | 'persistence' | 'sync' | 'languages' | 'task' | 'syntax' | 'evaluations'>('languages')
+const activeTab = ref<'feedback' | 'persistence' | 'sync' | 'languages' | 'task' | 'syntax' | 'evaluations' | 'database'>('languages')
 /** Wählt einen Tab von außen, z. B. für eine Tour, deren Schritte in diesem Tab liegen. */
 export const openSidebarTab = (tab: typeof activeTab.value) => {
   activeTab.value = tab
@@ -49,11 +50,14 @@ import FeedbackSidebar from './FeedbackSidebar.vue'
 import TaskEditsSidebar from './TaskEditsSidebar.vue'
 import SyntaxSidebar from './SyntaxSidebar.vue'
 import EvaluationSidebar from './EvaluationSidebar.vue'
+import DatabaseSidebar from './DatabaseSidebar.vue'
+import { useDatabaseGeneration } from '@/composables/useDatabaseGeneration'
+import { useUserStore } from '@/stores/userStore'
 import { currentShare } from '@/collab/sharing/shareModel'
 import { sharedTaskSettings } from '@/collab/worksheet/sharedTask'
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
 
-type SidebarTab = 'feedback' | 'persistence' | 'sync' | 'languages' | 'task' | 'syntax' | 'evaluations'
+type SidebarTab = typeof activeTab.value
 
 const props = defineProps<{
   collapsed: boolean
@@ -86,6 +90,8 @@ const emit = defineEmits<{
 }>()
 
 const workspace = useModelWorkspaceStore()
+const userStore = useUserStore()
+const databaseGeneration = useDatabaseGeneration()
 // The share of this browser only counts as this view's room while its room model is open.
 const share = computed(() => (currentShare.value?.linkedModelId === props.modelId ? currentShare.value : null))
 const foreignShare = computed(() => Boolean(currentShare.value) && !share.value)
@@ -110,7 +116,8 @@ const tabs = computed(() => {
     { value: 'evaluations', icon: 'mdi-chart-timeline-variant', label: 'Auswertungen', active: Boolean(props.openEvaluationId || props.hintRequest || (props.taskActive && canEvaluate.value)) },
     { value: 'persistence', icon: 'mdi-import', label: 'Import/Export', active: freeModeling && !isGuest.value },
     { value: 'sync', icon: 'mdi-sync', label: 'Collab', active: freeModeling, notice: foreignShare.value ? 'Another model is still shared in this browser' : undefined },
-    { value: 'languages', icon: 'mdi-bookshelf', label: 'Languages', active: freeModeling && !isGuest.value }
+    { value: 'languages', icon: 'mdi-bookshelf', label: 'Languages', active: freeModeling && !isGuest.value },
+    { value: 'database', icon: 'mdi-database-cog-outline', label: 'Database generation', active: Boolean(databaseGeneration && userStore.globalRole === 'ADMIN') }
   ]
   return all.filter((tab) => tab.active || tab.notice)
 })
@@ -136,6 +143,10 @@ watch(() => props.hintRequest, request => {
 watch(() => props.hasJourney, (hasJourney) => {
   sidebarWidth.value = hasJourney ? Math.max(280, sidebarWidth.value) : DEFAULT_WIDTH
 }, { immediate: true })
+if (databaseGeneration) {
+  activeTab.value = 'database'
+  sidebarWidth.value = maxWidth.value
+}
 const activeTabLabel = computed(() => tabs.value.find((tab) => tab.value === shownTab.value)?.label ?? '')
 const selectTab = (value: string) => {
   activeTab.value = value as SidebarTab

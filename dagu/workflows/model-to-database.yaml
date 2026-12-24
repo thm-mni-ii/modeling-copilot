@@ -1,0 +1,93 @@
+description: Derives a neutral relational schema with suggested column types from one saved diagram model.
+type: graph
+# Dagu does not pass its process environment to steps; read the host at load time.
+env:
+  - SERVICES_HOST: ${WORKFLOW_SERVICES_HOST}
+artifacts:
+  enabled: true
+# The API (services/database_generations.py) reads each step's artifact by name.
+labels:
+  purpose: database-generation
+  visibility: internal
+  version: v3
+hist_retention_days: 7
+max_active_runs: 4
+params:
+  schema:
+    type: object
+    required: [evaluation_id, evaluation_input]
+    properties:
+      evaluation_id: {type: string, pattern: '^database-[a-f0-9-]{36}$'}
+      evaluation_input: {type: string}
+  values:
+    evaluation_id: database-00000000-0000-0000-0000-000000000000
+    evaluation_input: ''
+steps:
+  - name: prepare_input
+    stdout: {artifact: prepare_input.json}
+    action: http.request
+    with:
+      method: POST
+      url: http://${env.SERVICES_HOST}:30081/run
+      form:
+        WORKFLOW_EVALUATION_ID: ${params.evaluation_id}
+        EVALUATION_INPUT_GZIP_BASE64: ${params.evaluation_input}
+        TEXT_EVIDENCE: ''
+      silent: true
+      timeout: 60
+
+  - name: parse_model
+    depends: [prepare_input]
+    stdout: {artifact: parse_model.json}
+    action: http.request
+    with:
+      method: POST
+      url: http://${env.SERVICES_HOST}:30082/run
+      form:
+        WORKFLOW_EVALUATION_ID: ${params.evaluation_id}
+        MODEL_KEY: submission
+        WORKFLOW_OUTPUT_PATH: graphs/submission.json
+      silent: true
+      timeout: 60
+
+  - name: map_schema
+    depends: [parse_model]
+    stdout: {artifact: map_schema.json}
+    action: http.request
+    with:
+      method: POST
+      url: http://${env.SERVICES_HOST}:30089/run
+      form:
+        WORKFLOW_EVALUATION_ID: ${params.evaluation_id}
+        WORKFLOW_INPUT_PATH: graphs/submission.json
+        WORKFLOW_OUTPUT_PATH: schemas/submission.json
+      silent: true
+      timeout: 60
+
+  # The SQL follows in relational-schema-to-sql once a person has confirmed the schema.
+  - name: suggest_types
+    depends: [map_schema]
+    stdout: {artifact: suggest_types.json}
+    action: http.request
+    with:
+      method: POST
+      url: http://${env.SERVICES_HOST}:30090/run
+      form:
+        WORKFLOW_EVALUATION_ID: ${params.evaluation_id}
+        WORKFLOW_INPUT_PATH: schemas/submission.json
+        WORKFLOW_OUTPUT_PATH: types/submission.json
+      silent: true
+      # The language model needs about 3 seconds per table on two CPU cores.
+      timeout: 600
+handler_on:
+  exit:
+    name: cleanup_temporary_workspace
+    action: http.request
+    with:
+      method: POST
+      url: http://${env.SERVICES_HOST}:30081/run
+      form:
+        WORKFLOW_EVALUATION_ID: ${params.evaluation_id}
+        WORKFLOW_INPUT_PATH: cleanup-temporary
+      silent: true
+      timeout: 60

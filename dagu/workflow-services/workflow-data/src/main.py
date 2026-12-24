@@ -33,9 +33,9 @@ TEXT_EVIDENCE_DEFAULTS = {"spelling": 0.85, "meaning": 0.85, "meaningFloor": 0.7
 # Hint policy (AP-05): band below a tier threshold, neighbours without text, children for an overlap,
 # and the probe switch for reference text in hints (P9). Starting values, not calibrated.
 HINT_DEFAULTS = {"textBand": 0.05, "minimumNeighbors": 2, "minimumChildren": 2, "showReferenceText": True}
-SERVICE_VERSION = "1.5.0"
-# Administrator replays and guided-step checks; both are disposable.
-TEMPORARY_ID = re.compile(r"replay-[a-f0-9-]{36}-[0-9]+|guide-[a-f0-9-]{36}")
+SERVICE_VERSION = "1.6.0"
+# Administrator replays, guided-step checks and database generations; all are disposable.
+TEMPORARY_ID = re.compile(r"replay-[a-f0-9-]{36}-[0-9]+|(?:guide|database)-[a-f0-9-]{36}")
 
 
 def cleanup_temporary(evaluation_id: str | None = None) -> None:
@@ -43,7 +43,7 @@ def cleanup_temporary(evaluation_id: str | None = None) -> None:
     root = Path(os.environ.get("WORKFLOW_DATA_ROOT", "/work/evaluations")).resolve()
     if evaluation_id is not None and not TEMPORARY_ID.fullmatch(evaluation_id):
         raise ValueError("cleanup requires a temporary evaluation identifier")
-    targets = [root / evaluation_id] if evaluation_id else [*root.glob("replay-*"), *root.glob("guide-*")]
+    targets = [root / evaluation_id] if evaluation_id else [*root.glob("replay-*"), *root.glob("guide-*"), *root.glob("database-*")]
     for target in targets:
         if not TEMPORARY_ID.fullmatch(target.name) or target.is_symlink():
             continue
@@ -175,7 +175,9 @@ def prepare(store: Workspace, bundle: EvaluationInput, text_evidence: str | None
 
     keys = [identifier(model["source"]["key"]) for model in models]
     expected_keys = {"submission", *(f"reference_{index}" for index in range(1, len(models)))}
-    if len(models) < 2 or len(keys) != len(set(keys)) or set(keys) != expected_keys:
+    # Only a task that declares no sample solutions may come without references (database generation).
+    minimum = 2 if task["data"].get("sampleSolutions") != [] else 1
+    if len(models) < minimum or len(keys) != len(set(keys)) or set(keys) != expected_keys:
         raise ValueError("model keys must include one submission and consecutive reference keys")
     for model in models:
         source, snapshot = model["source"], model["snapshot"]

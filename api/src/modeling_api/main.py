@@ -11,12 +11,14 @@ from modeling_api.core.config import settings
 from modeling_api.core.errors import ErrorResponse, register_error_handlers
 from modeling_api.db.client import client, create_indexes, db
 from modeling_api.db.migrations import require_current
+from modeling_api.services import database_generations as database_generation_service
 from modeling_api.services.collab_kit import archive, sweep
 from modeling_api.routes import (
     analytics,
     learning_paths,
     surveys,
     auth,
+    database_generations,
     evaluations,
     feedback,
     group_work,
@@ -40,7 +42,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     sweep.ensure_running()
     # Archives nightly what was left without a room after shares, if the collab settings say so.
     archive.ensure_running()
+    # Dagu forgets runs after some days; their results are kept here even if nobody opens them again.
+    database_generation_service.ensure_collecting()
     yield
+    await database_generation_service.stop_collecting()
     await sweep.stop()
     await archive.stop()
     await client.close()
@@ -91,6 +96,7 @@ api.include_router(surveys.router)
 api.include_router(models.router)
 api.include_router(feedback.router)
 api.include_router(evaluations.router)
+api.include_router(database_generations.router)
 api.include_router(server_time.router)
 api.include_router(share.router)
 api.include_router(group_work.router)

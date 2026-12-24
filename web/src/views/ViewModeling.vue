@@ -1,5 +1,5 @@
 <template>
-  <v-container fluid class="modeling-view">
+  <v-container fluid class="modeling-view" :class="{ 'modeling-view--docked': databaseDocked }">
     <v-alert v-if="stepRun?.removed" type="info" variant="tonal" class="mb-3">This station was removed from the learning path. Your model is still available.</v-alert>
     <v-alert v-if="pulseEnabled && pulse.pollError.value" type="warning" variant="tonal" density="compact" class="mb-3">Impuls-Fragen konnten nicht abgefragt werden: {{ pulse.pollError.value }} Die Abfrage wird automatisch wiederholt.</v-alert>
     <v-alert v-if="workspace.taskEditError" type="error" variant="tonal" class="mb-3">{{ workspace.taskEditError }}</v-alert>
@@ -136,7 +136,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { useLocalStorage } from '@vueuse/core'
-import type { GraphDataModel } from '@maxgraph/core'
+import { InternalEvent, type Cell, type Graph, type GraphDataModel } from '@maxgraph/core'
 import DrawingCanvas from '@/components/modeling/canvas/DrawingCanvas.vue'
 import ModelSnapshotPreview from '@/components/modeling/versions/ModelSnapshotPreview.vue'
 import TaskTopBar from '@/components/modeling/controls/TaskTopBar.vue'
@@ -167,6 +167,7 @@ import PirateGuide from '@/components/learningPaths/PirateGuide.vue'
 import { usePirateGuide } from '@/composables/usePirateGuide'
 import { usePulseSurvey } from '@/composables/usePulseSurvey'
 import { useModelActivity } from '@/composables/useModelActivity'
+import { provideDatabaseGeneration } from '@/composables/useDatabaseGeneration'
 import { provideModelFileContext } from '@/composables/useModelFileContext'
 import SharedTask from '@/collab/worksheet/SharedTask.vue'
 import SharedTaskWindow from '@/collab/worksheet/SharedTaskWindow.vue'
@@ -177,6 +178,7 @@ import { useCollabConnection } from '@/collab/connection/useCollabConnection'
 interface Props {
   modelId?: string
   evaluationLab?: boolean
+  databaseGeneration?: boolean
 }
 const props = defineProps<Props>()
 const emit = defineEmits<{ 'learning-path-model': [modelId: string | null] }>()
@@ -202,7 +204,7 @@ watch(() => taskEdit.value?.document, (document) => {
   selectTaskEdits(selectedTaskEditIds.value.filter((id) => ids.has(id)))
 })
 watch([() => workspace.model?.id, () => workspace.taskReference?.versionId], () => selectTaskEdits([]))
-const canvas = ref<{ serializeModel: () => JsonObject; loadPersistedModel: (data: JsonObject) => void; resetUndoHistory: () => void; fitToWindow: () => void; selectConnectionByType: (languageId: string, connectionType: string) => boolean } | null>(null)
+const canvas = ref<{ graph?: Graph; serializeModel: () => JsonObject; loadPersistedModel: (data: JsonObject) => void; resetUndoHistory: () => void; fitToWindow: () => void; selectConnectionByType: (languageId: string, connectionType: string) => boolean } | null>(null)
 const graphModel = ref<GraphDataModel>()
 const recoveryDialog = ref(false)
 const recoveryData = ref<JsonObject | null>(null)
@@ -411,9 +413,47 @@ const captureCanvas = () => {
 }
 const saveForLab = async () => {
   if (pathLoadFailed.value) return
-  if (loading.value || hydrating.value || recoveryDialog.value || evaluationStarting.value) throw new Error('Wait until the model is ready before leaving the live test.')
+  if (loading.value || hydrating.value || recoveryDialog.value || evaluationStarting.value) throw new Error('Wait until the model is ready.')
   captureCanvas()
   if (workspace.dirty || workspace.taskEditDirty) await workspace.save('checkpoint')
+}
+const databaseDocked = ref(false)
+if (props.databaseGeneration) {
+  const selectedElementIds = ref<string[]>([])
+  let selecting = false
+  watch(() => canvas.value?.graph, (graph, _previous, onCleanup) => {
+    if (!graph) return
+    const selectionModel = graph.getSelectionModel()
+    const update = () => {
+      if (selecting) return
+      const ids: string[] = []
+      for (let cell: Cell | null = graph.getSelectionCell(); cell; cell = cell.getParent()) if (cell.getId()) ids.push(cell.getId()!)
+      selectedElementIds.value = ids
+    }
+    selectionModel.addListener(InternalEvent.CHANGE, update)
+    onCleanup(() => selectionModel.removeListener(update))
+  }, { immediate: true, flush: 'post' })
+  provideDatabaseGeneration({
+    selectedElementIds,
+    docked: databaseDocked,
+    selectElements: ids => {
+      const graph = canvas.value?.graph
+      if (!graph) return
+      // An element may have been deleted since the run.
+      const cells = ids.flatMap(id => graph.getDataModel().getCell(id) ?? [])
+      selecting = true
+      try {
+        graph.setSelectionCells(cells)
+      } finally {
+        selecting = false
+      }
+      if (cells.length) graph.scrollCellToVisible(cells[0])
+    },
+    saveModel: async () => {
+      await saveForLab()
+      return workspace.model!.id
+    }
+  })
 }
 defineExpose({
   saveChanges: saveForLab,
@@ -701,7 +741,7 @@ onMounted(async () => {
     notifyError('The model could not be loaded.')
   } finally {
     loading.value = false
-    activityReady.value = !props.evaluationLab && !pathLoadFailed.value
+    activityReady.value = !props.evaluationLab && !props.databaseGeneration && !pathLoadFailed.value
   }
 })
 </script>
@@ -716,6 +756,7 @@ onMounted(async () => {
   flex-direction: column;
   overflow: hidden;
 }
+.modeling-view--docked { padding-bottom: calc(var(--database-dock-height) + 4px); }
 .model-loading {
   position: absolute;
   inset: 0 0 auto;

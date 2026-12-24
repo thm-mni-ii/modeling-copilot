@@ -1,0 +1,34 @@
+description: Writes SQL from a relational schema that a person has reviewed.
+type: graph
+# Dagu does not pass its process environment to steps; read the host at load time.
+env:
+  - SERVICES_HOST: ${WORKFLOW_SERVICES_HOST}
+artifacts:
+  enabled: true
+# The API (services/database_generations.py) reads the artifact by name.
+labels:
+  purpose: database-generation
+  visibility: internal
+  version: v1
+hist_retention_days: 7
+max_active_runs: 4
+params:
+  schema:
+    type: object
+    required: [reviewed_schema]
+    properties:
+      reviewed_schema: {type: string}
+  values:
+    reviewed_schema: ''
+steps:
+  - name: render_sql
+    stdout: {artifact: render_sql.json}
+    action: http.request
+    with:
+      method: POST
+      url: http://${env.SERVICES_HOST}:30089/run
+      # The first run has removed its workspace, so the schema comes with the request.
+      form:
+        EVALUATION_INPUT_GZIP_BASE64: ${params.reviewed_schema}
+      silent: true
+      timeout: 60

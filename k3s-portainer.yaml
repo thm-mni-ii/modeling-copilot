@@ -20,12 +20,17 @@
 # DB_PASSWORD: ''
 # SERVICE_PRIVATE_KEY: ''
 # OIDC_CLIENT_SECRET: '' (optional)
+# AI_SERVER_TOKEN: '' (optional; without it only the local model writes test data)
+# USER_DB_PASSWORD: '' (letters and digits only; changing it later requires an empty user-db)
 #
 # Secret: dagu-auth
 # token-secret: '' (JWT signing secret)
 # admin-username: ''
 # admin-password: ''
 # api-key: '' (create in Dagu after its first start, then restart the API)
+#
+# Secret: ai-server, in namespace workflow-runtime
+# AI_SERVER_TOKEN: '' (same value as above)
 #
 # Secret: collab-kit-secrets
 # DB_USER: ''
@@ -198,6 +203,105 @@ spec:
             storage: 5Gi
 
 ---
+# Databases derived from models, one per person. Everything in it can be built again, so it has no volume claim.
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-db
+  namespace: modeling-copilot
+spec:
+  selector:
+    app.kubernetes.io/name: modeling-copilot
+    app.kubernetes.io/component: user-db
+  ports:
+    - name: postgresql
+      port: 5432
+      targetPort: postgresql
+
+---
+# Statements of users run here: only the API may connect, and nothing can be reached from inside.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: user-db
+  namespace: modeling-copilot
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: modeling-copilot
+      app.kubernetes.io/component: user-db
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: modeling-copilot
+              app.kubernetes.io/component: api
+      ports:
+        - port: 5432
+  egress: []
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-db
+  namespace: modeling-copilot
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: modeling-copilot
+      app.kubernetes.io/component: user-db
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: modeling-copilot
+        app.kubernetes.io/component: user-db
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: postgres
+          image: postgres:18
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              # At most 128 MB per connection: a greedy statement fails instead of stopping the server.
+              ulimit -d 131072
+              exec docker-entrypoint.sh postgres -c shared_buffers=64MB -c max_connections=60 -c jit=off -c temp_file_limit=100MB -c max_worker_processes=2 -c max_parallel_workers=0
+          ports:
+            - name: postgresql
+              containerPort: 5432
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: modeling-copilot-api-secrets
+                  key: USER_DB_PASSWORD
+          readinessProbe:
+            tcpSocket:
+              port: postgresql
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql
+      volumes:
+        - name: data
+          emptyDir:
+            sizeLimit: 5Gi
+
+---
 apiVersion: v1
 kind: Service
 metadata:
@@ -295,6 +399,15 @@ spec:
             # Kubernetes expands the two previously declared variables here.
             - name: MONGODB_URI
               value: mongodb://$(DB_USER):$(DB_PASSWORD)@mongo:27017/?authSource=admin
+            - name: USER_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: modeling-copilot-api-secrets
+                  key: USER_DB_PASSWORD
+                  # Without it the API still starts; only the user databases stay unavailable.
+                  optional: true
+            - name: USER_DATABASE_URI
+              value: postgresql://postgres:$(USER_DB_PASSWORD)@user-db:5432/postgres
             # Tokens of the feedback system: RS256 against the key set it publishes,
             # no shared secret.
             - name: JWT_ALGORITHM
@@ -328,6 +441,14 @@ spec:
                   name: modeling-copilot-api-secrets
                   key: OIDC_CLIENT_SECRET
                   # Optional, so the API also starts before the secret exists.
+                  optional: true
+            - name: AI_SERVER_URL
+              value: https://ki6.mni.thm.de:4443/v1
+            - name: AI_SERVER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: modeling-copilot-api-secrets
+                  key: AI_SERVER_TOKEN
                   optional: true
             # Shared service settings are managed in collab-kit-config in Portainer.
             - name: CK_BASE_URL
@@ -1012,6 +1133,10 @@ spec:
     - {name: analytical, port: 30086, targetPort: analytical}
     - {name: feedback, port: 30087, targetPort: feedback}
     - {name: pirate, port: 30088, targetPort: pirate}
+    - {name: relational, port: 30089, targetPort: relational}
+    - {name: types, port: 30090, targetPort: types}
+    - {name: test-data-svc, port: 30091, targetPort: test-data-svc}
+    - {name: design, port: 30092, targetPort: design}
 
 ---
 apiVersion: apps/v1
@@ -1246,3 +1371,123 @@ spec:
           volumeMounts: [{name: workflow-data, mountPath: /work/evaluations}]
       volumes:
         - {name: workflow-data, persistentVolumeClaim: {claimName: workflow-data}}
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: relational-schema
+  namespace: workflow-runtime
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: relational-schema}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: relational-schema, app.kubernetes.io/part-of: workflow-services}
+    spec:
+      serviceAccountName: workflow-runner
+      containers:
+        - name: service
+          image: ghcr.io/thm-mni-ii/modeling-copilot-relational-schema:latest
+          imagePullPolicy: Always
+          command: [python, -u, /app/workflow_server.py, /app/src/main.py, --port, "30089"]
+          ports: [{name: relational, containerPort: 30089}]
+          readinessProbe: {httpGet: {path: /healthz, port: relational}, periodSeconds: 5}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          volumeMounts: [{name: workflow-data, mountPath: /work/evaluations}]
+      volumes:
+        - {name: workflow-data, persistentVolumeClaim: {claimName: workflow-data}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: type-suggestion
+  namespace: workflow-runtime
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: type-suggestion}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: type-suggestion, app.kubernetes.io/part-of: workflow-services}
+    spec:
+      serviceAccountName: workflow-runner
+      containers:
+        - name: service
+          image: ghcr.io/thm-mni-ii/modeling-copilot-type-suggestion:latest
+          imagePullPolicy: Always
+          command: [python3, -u, /app/workflow_server.py, /app/src/main.py, --port, "30090", --warmup, "language_model:start"]
+          ports: [{name: types, containerPort: 30090}]
+          # Requests run one after another, so a probe waits while the model works; stay ready for up to 10 minutes.
+          readinessProbe: {httpGet: {path: /healthz, port: types}, periodSeconds: 5, failureThreshold: 120}
+          # The model file (2.8 GB) counts as page cache; the peak measured was 4.2 GB.
+          resources:
+            requests: {cpu: 250m, memory: 3Gi}
+            limits: {cpu: "2", memory: 6Gi}
+          volumeMounts: [{name: workflow-data, mountPath: /work/evaluations}]
+      volumes:
+        - {name: workflow-data, persistentVolumeClaim: {claimName: workflow-data}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: test-data
+  namespace: workflow-runtime
+spec:
+  # Exactly one, also during an update: the AI server must not get parallel questions.
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: test-data}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: test-data, app.kubernetes.io/part-of: workflow-services}
+    spec:
+      serviceAccountName: workflow-runner
+      containers:
+        - name: service
+          image: ghcr.io/thm-mni-ii/modeling-copilot-test-data:latest
+          imagePullPolicy: Always
+          command: [python3, -u, /app/workflow_server.py, /app/src/main.py, --port, "30091"]
+          ports: [{name: test-data-svc, containerPort: 30091}]
+          # Requests run one after another, so a probe waits while the model works; stay ready for up to an hour.
+          readinessProbe: {httpGet: {path: /healthz, port: test-data-svc}, periodSeconds: 5, failureThreshold: 720}
+          # The local model (5.2 GB) is only loaded during a run that asks for it.
+          env:
+            - {name: TEST_DATA_MODEL_THREADS, value: "4"}
+            - {name: AI_SERVER_URL, value: "https://ki6.mni.thm.de:4443/v1"}
+            - {name: AI_SERVER_TOKEN, valueFrom: {secretKeyRef: {name: ai-server, key: AI_SERVER_TOKEN, optional: true}}}
+          resources:
+            requests: {cpu: 250m, memory: 1Gi}
+            limits: {cpu: "4", memory: 8Gi}
+          volumeMounts: [{name: workflow-data, mountPath: /work/evaluations}]
+      volumes:
+        - {name: workflow-data, persistentVolumeClaim: {claimName: workflow-data}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: design-check
+  namespace: workflow-runtime
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: design-check}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: design-check, app.kubernetes.io/part-of: workflow-services}
+    spec:
+      serviceAccountName: workflow-runner
+      containers:
+        - name: service
+          image: ghcr.io/thm-mni-ii/modeling-copilot-design-check:latest
+          imagePullPolicy: Always
+          command: [python, -u, /app/workflow_server.py, /app/src/main.py, --port, "30092"]
+          ports: [{name: design, containerPort: 30092}]
+          readinessProbe: {httpGet: {path: /healthz, port: design}, periodSeconds: 5}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}

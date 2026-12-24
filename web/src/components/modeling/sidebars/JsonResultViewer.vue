@@ -7,7 +7,7 @@
       </button>
       <slot name="actions" />
       <v-spacer />
-      <v-btn icon size="x-small" variant="text" :title="copied ? 'Kopiert!' : 'Als JSON kopieren'" @click="copy">
+      <v-btn icon size="x-small" variant="text" :title="copyTitle" @click="copy">
         <v-icon size="14">{{ copied ? 'mdi-check' : 'mdi-content-copy' }}</v-icon>
       </v-btn>
       <v-btn icon size="x-small" variant="text" title="Groß anzeigen" @click="dialog = true">
@@ -18,13 +18,14 @@
     <v-dialog v-model="dialog" max-width="900">
       <v-card>
         <v-card-title class="d-flex align-center ga-2">
-          <span class="text-body-1">JSON-Ergebnis</span>
+          <span class="text-body-1">{{ title }}</span>
           <v-spacer />
-          <v-btn icon size="small" variant="text" :title="copied ? 'Kopiert!' : 'Als JSON kopieren'" @click="copy"
+          <v-btn icon size="small" variant="text" :title="copyTitle" @click="copy"
             ><v-icon size="16">{{ copied ? 'mdi-check' : 'mdi-content-copy' }}</v-icon></v-btn
           >
         </v-card-title>
         <v-card-text>
+          <slot name="dialog" />
           <pre class="json-result-viewer__pre json-result-viewer__pre--dialog">{{ formatted }}</pre>
         </v-card-text>
       </v-card>
@@ -36,11 +37,13 @@
 import { computed, ref } from 'vue'
 import type { JsonObject } from '@/services/api/types/common'
 
-const props = defineProps<{ data: JsonObject }>()
-const formatted = computed(() => JSON.stringify(props.data, null, 2))
+/** `text` replaces the JSON where the result is a script. The `dialog` slot adds a readable form above it. */
+const props = withDefaults(defineProps<{ data: JsonObject; text?: string; title?: string }>(), { text: undefined, title: 'JSON-Ergebnis' })
+const formatted = computed(() => props.text ?? JSON.stringify(props.data, null, 2))
 const expanded = ref(false)
 const dialog = ref(false)
 const copied = ref(false)
+const copyTitle = computed(() => copied.value ? 'Kopiert!' : props.text === undefined ? 'Als JSON kopieren' : 'Kopieren')
 let copiedTimer: ReturnType<typeof setTimeout> | null = null
 
 const copy = async () => {

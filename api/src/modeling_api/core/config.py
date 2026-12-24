@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     mongodb_uri: str = "mongodb://localhost:27017"
     mongodb_database: str = "modeling"
 
+    # PostgreSQL server for the databases derived from models; the user must be a superuser of that
+    # server, which holds nothing else. Empty = no databases are created.
+    user_database_uri: str = ""
+
     # JWT. The Feedbacksystem 2.0 signs with RS256; tokens are checked against the
     # public keys it publishes as JWKS. HS… algorithms check against jwt_secret
     # instead (e.g. for self-signed test tokens).
@@ -70,6 +74,11 @@ class Settings(BaseSettings):
     dagu_base_url: str = "http://dagu:8080"
     dagu_api_key: str = ""
     dagu_request_timeout_seconds: float = 15
+
+    # Shared AI server (OpenAI-compatible) that can write test data. The API only asks which
+    # models it offers; empty = only the local model is available.
+    ai_server_url: str = ""
+    ai_server_token: str = ""
 
 
 # Einmalig beim Start gelesen; alle Module importieren diese Instanz.

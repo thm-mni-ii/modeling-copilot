@@ -15,12 +15,35 @@ services:
       - mongo-data:/data/db
     networks: [default, database]
 
+  # Databases derived from models, one per person; everything in it can be built again.
+  user-db:
+    image: postgres:18
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        # At most 128 MB per connection: a greedy statement fails instead of stopping the server.
+        ulimit -d 131072
+        exec docker-entrypoint.sh postgres -c shared_buffers=64MB -c max_connections=60 -c jit=off -c temp_file_limit=100MB -c max_worker_processes=2 -c max_parallel_workers=0
+    environment:
+      POSTGRES_PASSWORD: local-user-db
+    mem_limit: 512m
+    volumes:
+      - user-db-data:/var/lib/postgresql
+    networks: [user-db]
+    restart: unless-stopped
+
   api:
     build: ./api
     ports:
       - "127.0.0.1:8000:8000"
+    env_file:
+      # AI_SERVER_TOKEN; without this file only the local model writes test data.
+      - {path: .local/secrets/ai-server.env, required: false}
     environment:
+      AI_SERVER_URL: https://ki6.mni.thm.de:4443/v1
       MONGODB_URI: mongodb://admin:admin@mongo:27017/?authSource=admin
+      USER_DATABASE_URI: postgresql://postgres:local-user-db@user-db:5432/postgres
       # Tokens of the local Feedbacksystem 2.0: RS256 against the key set its
       # identity service publishes through the web shell on host port 8083
       # (the identity service itself is no longer published). The issuer is that shell.
@@ -58,7 +81,7 @@ services:
       mongo:
         condition: service_started
     restart: unless-stopped
-    networks: [default, database]
+    networks: [default, database, user-db]
 
   dagu:
     image: ghcr.io/dagucloud/dagu:2.27.0
@@ -204,6 +227,34 @@ services:
       dockerfile: pirate-feedback/Dockerfile
     profiles: [workflow-services]
 
+  workflow-relational-schema:
+    image: modeling-copilot/relational-schema:v3
+    build:
+      context: ./dagu/workflow-services
+      dockerfile: relational-schema/Dockerfile
+    profiles: [workflow-services]
+
+  workflow-type-suggestion:
+    image: modeling-copilot/type-suggestion:v2
+    build:
+      context: ./dagu/workflow-services
+      dockerfile: type-suggestion/Dockerfile
+    profiles: [workflow-services]
+
+  workflow-test-data:
+    image: modeling-copilot/test-data:v9
+    build:
+      context: ./dagu/workflow-services
+      dockerfile: test-data/Dockerfile
+    profiles: [workflow-services]
+
+  workflow-design-check:
+    image: modeling-copilot/design-check:v5
+    build:
+      context: ./dagu/workflow-services
+      dockerfile: design-check/Dockerfile
+    profiles: [workflow-services]
+
   workflow-analytical-feedback:
     image: modeling-copilot/analytical-feedback:v14
     build:
@@ -212,7 +263,7 @@ services:
     profiles: [workflow-services]
 
   workflow-data:
-    image: modeling-copilot/workflow-data:v12
+    image: modeling-copilot/workflow-data:v13
     build:
       context: ./dagu/workflow-services
       dockerfile: workflow-data/Dockerfile
@@ -220,12 +271,16 @@ services:
 
 volumes:
   mongo-data:
+  user-db-data:
   dagu-data:
   ck-mongo-data:
   workflow-sync-state:
 
 networks:
   database:
+    internal: true
+  # Only the API reaches the databases of the users, and they reach nothing.
+  user-db:
     internal: true
   # Created by Docker Desktop Kubernetes (kind provisioner).
   kind:

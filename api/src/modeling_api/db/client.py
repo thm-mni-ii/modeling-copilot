@@ -134,6 +134,12 @@ async def create_indexes() -> None:
 
     await db.learning_path_template_steps.create_index("templateId")
     await db.learning_path_guide_checks.create_index("expiresAt", expireAfterSeconds=0)
+    await db.database_generations.create_index([("modelId", ASCENDING), ("startedAt", DESCENDING)])
+    await db.database_activity.create_index([("generationId", ASCENDING), ("at", ASCENDING)])
+    await db.test_data.create_index([("generationId", ASCENDING), ("startedAt", DESCENDING)])
+    await db.design_checks.create_index([("generationId", ASCENDING), ("startedAt", DESCENDING)])
+    await db.user_tests.create_index([("modelId", ASCENDING), ("ownerId", ASCENDING), ("startedAt", DESCENDING)])
+    await db.database_generations.create_index([("ownerId", ASCENDING), ("modelHash", ASCENDING), ("startedAt", DESCENDING)])
     await db.learning_path_help_requests.create_index(
         [("runId", ASCENDING), ("stepId", ASCENDING), ("createdAt", DESCENDING)]
     )

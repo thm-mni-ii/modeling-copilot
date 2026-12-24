@@ -128,6 +128,11 @@ const router = createRouter({
       component: () => import('../views/ViewEvaluationLab.vue')
     },
     {
+      path: '/test-database-generation',
+      name: 'DatabaseGeneration',
+      component: () => import('../views/ViewDatabaseGeneration.vue')
+    },
+    {
       path: '/synonym-glossary/:taskId?',
       name: 'SynonymGlossary',
       redirect: to => ({ name: 'EvaluationLab', params: to.params, query: to.query })

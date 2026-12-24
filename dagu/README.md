@@ -12,12 +12,29 @@ Response-Body ist die bisherige stdout-Ausgabe und wird wie zuvor zum Dagu-Artef
 - `workflows/`: `model-evaluation-graph-matching.yaml` mit seinen eingebetteten internen Modell- und Paarabläufen sowie
   `pirate-guide.yaml` (Label `v1`): prüft einen Schritt einer vom Piraten geführten Aufgabe mit denselben Diensten,
   aber flach (eine Abgabe, eine Teilmusterlösung) und mit `pirate-feedback` statt `feedback-generation`.
+  `model-to-database.yaml` (Label `v3`) leitet aus einem gespeicherten Modell ohne Musterlösung ein relationales Schema
+  mit vorgeschlagenen Spaltentypen ab. Nach der Bestätigung im Dialog erzeugt `relational-schema-to-sql.yaml` (Label `v1`)
+  das SQL. Admins starten den Ablauf unter „Test Database Generation“. Die API kopiert Modell, Ergebnisse und bestätigtes
+  Schema dauerhaft nach MongoDB (`database_generations`). Ein unverändertes Modell wertet sie nicht neu aus, solange das
+  Versionslabel von `model-to-database.yaml` gleich bleibt. Deshalb das Label bei jeder Änderung an Ablauf oder Diensten erhöhen.
+  Danach legt die API daraus eine PostgreSQL-Datenbank an (`user-db`, `user_databases.py`): eine je Person, nach 7 Tagen
+  gelöscht, aus dem gespeicherten SQL jederzeit neu aufbaubar. Jede Aktion steht als SQL mit Herkunft in `database_activity`.
+  Auf dem Server braucht das Secret `modeling-copilot-api-secrets` dafür `USER_DB_PASSWORD`.
+  `generate-test-data.yaml` (Label `v9`) füllt die Tabellen auf Wunsch mit Testdaten. Die API (`test_data.py`) fügt jede
+  Zeile einzeln ein und speichert Auftrag, Modell, Plan, Zeilen und Ablehnungen dauerhaft in `test_data`.
+  `pose-design-task.yaml` (Label `v1`) formuliert daraus eine Aufgabe für den User Test Run: Die API (`user_tests.py`,
+  `design_cases.py`) baut aus einem bestätigten Befund einen konkreten Fall, prüft ihn in der Datenbank und speichert jede
+  Runde mit allen Antworten in `user_tests`. Der Dienst ist derselbe wie für die Testdaten, damit der KI-Server nie zwei
+  Anfragen gleichzeitig bekommt.
+  `check-design.yaml` (Label `v5`) sucht Schwächen im Entwurf: mit `stage: structure` am bestätigten Schema, mit
+  `stage: data` zusätzlich an gespeicherten und abgelehnten Zeilen. Die API (`design_checks.py`) speichert jedes Ergebnis
+  in `design_checks`. Vertrag und Regeln: `workflow-services/design-check/README.md`.
 - `workflow-services/`: Container für Workflow-Schritte. `template-service/`
   zeigt den vorgesehenen Vertrag für JSON-Eingabe, JSON-Ausgabe und Exit-Codes.
 - `infra/base.yaml`: gemeinsame Kubernetes-Vorgaben für Dev und Prod inklusive
   Namespace, Service Account und Ressourcenlimits.
 - `infra/workflow-services.yaml`: warme Dienste (Deployments) und ein Service mit
-  festem Port je Dienst (30081–30088) für den lokalen `workflow-sync`; die
+  festem Port je Dienst (30081–30092) für den lokalen `workflow-sync`; die
   Produktionsdefinitionen sind in `../k3s-portainer.yaml` gespiegelt.
 - `infra/dev/`: Namespace-/Service-Account-Setup für Docker Desktop, der
   NodePort-Zugang zu den Diensten sowie die Anpassung der lokalen Kubeconfig für
@@ -191,10 +208,10 @@ sieben Tagen entfernt. Reguläre Auswertungsordner werden nicht gelöscht.
 
 Graph Matching verwendet Serviceversion
 `2.22.0`, Analytical Feedback `2.5.0`, Synonym Matching `1.7.1`, Feedback Generation
-`4.22.0`, Workflow-Data `1.4.0`, Parser und Inventar `1.1.0`, die übrigen Dienste `1.0.0`. Graphvergleich verwendet
+`4.22.0`, Workflow-Data `1.6.0`, Parser und Inventar `1.1.0`, die übrigen Dienste `1.0.0`. Graphvergleich verwendet
 `reference-comparison/v2`, Analyse/Feedback `/v3`, übrige Artefakte und vollständige
 stdout-Envelopes `/v1`; Matcher-Fakten `1.1`, Identitätsevidenzen `1.1`.
-Image-Tags: Analyse `v14`, Feedback `v45`, Matcher `v26`, Workflow-Data `v11`, Synonym `v12`, Parser und Inventar `v3`.
+Image-Tags: Analyse `v14`, Feedback `v45`, Matcher `v26`, Workflow-Data `v13`, Synonym `v12`, Parser und Inventar `v3`.
 `workflow-data` friert zusätzlich `graphMatching.hints` ein (`textBand` 0,05, `minimumNeighbors` 2,
 `minimumChildren` 2, `showReferenceText` als Probe aktiv). Der Matcher leitet daraus Hinweise ab, die nie zählen
 (GM-41 bis GM-44 in `docs/graph-matching-workflow/04-GRAPH-MATCHING.md`); Lernende sehen sie in einer eigenen Ansicht.
@@ -268,7 +285,7 @@ sind noch nicht Teil dieses Workflows.
 Lokal nur die tatsächlich benötigten Images bauen:
 
 ```powershell
-docker compose --profile workflow-services build workflow-data workflow-graph-parser workflow-model-label-extraction workflow-synonym-matching workflow-one-to-one-matching workflow-analytical-feedback workflow-feedback-generation workflow-pirate-feedback
+docker compose --profile workflow-services build workflow-data workflow-graph-parser workflow-model-label-extraction workflow-synonym-matching workflow-one-to-one-matching workflow-analytical-feedback workflow-feedback-generation workflow-pirate-feedback workflow-relational-schema workflow-type-suggestion workflow-test-data
 docker compose up -d --no-deps --build api
 ```
 
@@ -288,7 +305,7 @@ mit einer binären Pipe aus `cmd.exe` erfolgen (Tags bei Änderungen gemeinsam m
 Compose und Workflow aktualisieren):
 
 ```cmd
-docker image save modeling-copilot/workflow-data:v12 modeling-copilot/graph-parser:v3 modeling-copilot/model-label-extraction:v3 modeling-copilot/synonym-matching:v12 modeling-copilot/one-to-one-graph-matching:v31 modeling-copilot/analytical-feedback:v14 modeling-copilot/feedback-generation:v54 modeling-copilot/pirate-feedback:v2 | docker exec -i desktop-control-plane ctr -n k8s.io images import -
+docker image save modeling-copilot/workflow-data:v13 modeling-copilot/graph-parser:v3 modeling-copilot/model-label-extraction:v3 modeling-copilot/synonym-matching:v12 modeling-copilot/one-to-one-graph-matching:v31 modeling-copilot/analytical-feedback:v14 modeling-copilot/feedback-generation:v54 modeling-copilot/pirate-feedback:v2 modeling-copilot/relational-schema:v3 modeling-copilot/type-suggestion:v2 modeling-copilot/test-data:v9 modeling-copilot/design-check:v5 | docker exec -i desktop-control-plane ctr -n k8s.io images import -
 ```
 
 Danach `kubectl apply -f dagu/infra/workflow-services.yaml`; bei geänderten Tags

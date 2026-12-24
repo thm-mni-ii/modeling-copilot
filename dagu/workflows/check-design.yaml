@@ -1,0 +1,33 @@
+description: Finds where a database design reaches its limits, from the schema alone or also from its rows.
+type: graph
+# Dagu does not pass its process environment to steps; read the host at load time.
+env:
+  - SERVICES_HOST: ${WORKFLOW_SERVICES_HOST}
+artifacts:
+  enabled: true
+# The API (services/design_checks.py) reads the artifact by name. `stage` in the request selects the check.
+labels:
+  purpose: database-generation
+  visibility: internal
+  version: v5
+hist_retention_days: 7
+max_active_runs: 4
+params:
+  schema:
+    type: object
+    required: [request]
+    properties:
+      request: {type: string}
+  values:
+    request: ''
+steps:
+  - name: check_design
+    stdout: {artifact: check_design.json}
+    action: http.request
+    with:
+      method: POST
+      url: http://${env.SERVICES_HOST}:30092/run
+      form:
+        EVALUATION_INPUT_GZIP_BASE64: ${params.request}
+      silent: true
+      timeout: 60

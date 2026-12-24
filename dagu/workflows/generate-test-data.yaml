@@ -1,0 +1,34 @@
+description: Writes test data for the tables of one database with a language model.
+type: graph
+# Dagu does not pass its process environment to steps; read the host at load time.
+env:
+  - SERVICES_HOST: ${WORKFLOW_SERVICES_HOST}
+artifacts:
+  enabled: true
+# The API (services/test_data.py) reads the artifact by name and inserts the rows.
+labels:
+  purpose: database-generation
+  visibility: internal
+  version: v9
+hist_retention_days: 7
+max_active_runs: 4
+params:
+  schema:
+    type: object
+    required: [request]
+    properties:
+      request: {type: string}
+  values:
+    request: ''
+steps:
+  - name: generate_rows
+    stdout: {artifact: generate_rows.json}
+    action: http.request
+    with:
+      method: POST
+      url: http://${env.SERVICES_HOST}:30091/run
+      form:
+        EVALUATION_INPUT_GZIP_BASE64: ${params.request}
+      silent: true
+      # A local model runs on the CPU; the service itself stops after 55 minutes.
+      timeout: 3600

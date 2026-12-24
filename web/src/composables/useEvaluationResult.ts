@@ -1,11 +1,10 @@
 import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { isAxiosError } from 'axios'
 import type { ApiId } from '@/services/api/types/common'
-import type { EvaluationOutcome } from '@/services/api/types/evaluation'
 import { useUserStore } from '@/stores/userStore'
 
 /** Each display supplies its own endpoint; only request lifetime and polling are shared. */
-export function useEvaluationResult<T extends EvaluationOutcome>(
+export function useEvaluationResult<T extends { state: string }>(
   evaluationId: () => ApiId,
   read: (id: ApiId) => Promise<{ data: T }>,
   allowed: () => boolean = () => true
@@ -35,7 +34,8 @@ export function useEvaluationResult<T extends EvaluationOutcome>(
       if (disposed || request !== generation) return
       result.value = response.data
       error.value = null
-      if (!['succeeded', 'failed', 'cancelled'].includes(response.data.state)) {
+      // Nothing changes while a run waits for a person.
+      if (!['succeeded', 'failed', 'cancelled', 'waiting'].includes(response.data.state)) {
         polling.value = true
         timer = setTimeout(() => void refresh(request), 2_000)
       } else polling.value = false
