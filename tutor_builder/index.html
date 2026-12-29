@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Definition Builder</title>
+<style>
+:root{color-scheme:light;--ink:#172a38;--muted:#526575;--line:#dce4e9;--canvas:#f3f6f8;--accent:#245b79}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--canvas)}
+header{background:#263e4d;color:#fff;padding:19px max(24px,calc((100vw - 1500px)/2));border-bottom:1px solid #1f3441}
+h1{font-size:23px;margin:0;font-weight:650;letter-spacing:-.3px}
+main{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:20px;align-items:start;max-width:1548px;margin:auto;padding:20px 24px 32px}
+section{background:white;border:1px solid var(--line);border-radius:8px;padding:20px;min-width:0}
+h2{font-size:18px;margin:0 0 16px;font-weight:650}h3{font-size:15px;margin:16px 0 8px;font-weight:650}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.section-head h2,.section-head h3{margin:0}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-weight:600;margin:11px 0 5px}
+input,select,textarea{width:100%;font:inherit;font-weight:400;color:var(--ink);background:#fff;padding:7px 10px;border:1px solid #c5d1d9;border-radius:4px}
+textarea{resize:vertical;display:block;min-height:44px}
+.tool-option{display:flex;align-items:center;gap:8px;font-weight:400;margin:8px 0}.tool-option input{width:auto;margin:0;accent-color:var(--accent)}
+textarea.code,pre{font:13px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace}
+input:focus,select:focus,textarea:focus{outline:2px solid #7ba7c0;outline-offset:1px;border-color:#6390ac}
+button{color:var(--ink);background:#fff;border:1px solid #bdcbd5;border-radius:4px;padding:7px 11px;font:inherit;font-weight:550;cursor:pointer;margin:0;white-space:nowrap}
+button.primary{color:white;background:var(--accent);border-color:var(--accent)}
+button:hover:not(:disabled){background:#edf3f7;border-color:#7c9aaf}button.primary:hover:not(:disabled){background:#194964;border-color:#194964}
+button:disabled{opacity:.55;cursor:wait}button:focus-visible,summary:focus-visible{outline:2px solid #699fbc;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.toolbar{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+details{border:1px solid var(--line);border-radius:5px;margin:8px 0;background:#fff}
+summary{padding:9px 11px;font-weight:600;cursor:pointer}details[open]>summary{border-bottom:1px solid var(--line)}.detail-body{padding:0 12px 12px}
+.sub-card{margin:6px 0}.sub-card>summary{background:#f7f9fa}.sub-card>summary span{font-weight:600}
+.sub-card .detail-body label{margin:9px 0 4px}.sub-card .detail-body label input,.sub-card .detail-body label select,.sub-card .detail-body label textarea{margin-top:4px}
+.sub-card .remove{color:#864c45;border-color:#d8bab5;margin-top:8px}
+.status{color:var(--muted);font-size:13px;white-space:pre-wrap;margin:8px 0 0}.status:empty{display:none}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f7f9;border:1px solid var(--line);padding:11px;border-radius:5px;margin:10px 0}
+#messages div{padding:10px 12px;margin:8px 0;background:#f2f5f8;border-radius:5px}#messages .tutor{background:#e8f1f5}#messages p{margin:4px 0 0}
+[hidden]{display:none!important}.divider{border:0;border-top:1px solid var(--line);margin:18px 0}
+.test-panel{position:sticky;top:16px}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:16px}.test-panel{position:static}}
+@media(max-width:540px){.field-grid{grid-template-columns:1fr;gap:0}section{padding:15px}.section-head{flex-wrap:wrap}header{padding:16px}}
+</style>
+<header><h1>Agent Definition Builder</h1></header>
+<main>
+<section>
+<div class="section-head"><h2>Main agent</h2><button id="load">Reset</button></div>
+<div class="field-grid">
+<div><label for="name">Agent name</label><input id="name"></div>
+<div><label for="model">Model</label><select id="model"></select><p class="status" id="model-status"></p></div>
+</div>
+<label for="prompt">System prompt</label><textarea id="prompt" rows="6"></textarea>
+<details><summary>Main agent tools</summary><div class="detail-body tools-list" id="tools" role="group" aria-label="Main agent tools"></div></details>
+<div class="section-head" style="margin-top:16px"><h3>Subagents</h3><button id="add-sub">New subagent</button></div>
+<details><summary>Subagent library</summary><div class="detail-body">
+<label for="subagent-library">Reusable subagent</label><div class="row"><select id="subagent-library" style="flex:1;min-width:140px"></select><button id="add-library" disabled>Attach subagent</button></div>
+<label for="subagent-file">Import subagent YAML / JSON</label><input id="subagent-file" type="file" accept=".yaml,.yml,.json">
+</div></details>
+<div id="subagents"></div>
+<div class="section-head" style="margin-top:16px"><h3>Skills</h3><button id="new-skill">New skill</button></div>
+<div id="skills"></div>
+<div id="skill-editor" hidden>
+<label for="skill-name">Name</label><input id="skill-name" placeholder="example-skill">
+<label for="skill-description">Description</label><textarea id="skill-description" rows="2"></textarea>
+<label for="skill-instructions">Instructions</label><textarea id="skill-instructions" rows="5"></textarea>
+<div class="row" style="margin-top:8px"><button id="save-skill" class="primary">Save skill</button><button id="cancel-skill">Cancel</button></div>
+</div>
+<details><summary>Main agent permissions</summary><div class="detail-body"><label for="permissions">Permission list (JSON)</label><textarea class="code" id="permissions" rows="5"></textarea></div></details>
+<div class="row toolbar"><button id="validate" class="primary">Validate</button><button id="yaml">Export YAML</button></div>
+<div id="status" class="status" role="status"></div>
+<div style="margin-top:12px"><label for="file">Import YAML / JSON</label><input id="file" type="file" accept=".yaml,.yml,.json"></div>
+</section>
+<section class="test-panel">
+<h2>Agent preview</h2>
+<label for="learner">Learner ID</label><input id="learner" value="Student Test 1"><input id="conversation" type="hidden">
+<div class="row" style="margin-top:9px"><button id="fresh">New conversation</button></div>
+<div id="messages"></div>
+<label for="message">Student message</label><textarea id="message" rows="5" placeholder="Enter a message"></textarea>
+<div style="margin-top:10px"><button id="send" class="primary">Send</button></div><p class="status" id="progress"></p>
+<details id="execution" hidden><summary>Execution details</summary><div class="detail-body"><pre id="evidence"></pre></div></details>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let defaults,models=[],testModels=[],tools=[],library=[],skills=[],automaticCandidates=[],activeJob,lastDefinition=null;
+async function api(url,data) {
+    const r=await fetch(url,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const v=await r.json();if(!r.ok)throw Error(typeof v.detail==='string'?v.detail:JSON.stringify(v.detail));return v;
+}
+function show(t){$('status').textContent=t}
+function labeled(container,label,element){const l=document.createElement('label');l.textContent=label;l.append(element);container.append(l);return element}
+function field(tag,value){const e=document.createElement(tag);e.value=value;return e}
+function renderTools(container,selected=[]){
+    container.replaceChildren();
+    for(const id of tools){const label=document.createElement('label');label.className='tool-option';const input=document.createElement('input');input.type='checkbox';input.value=id;input.checked=selected.includes(id);label.append(input,document.createTextNode(id));container.append(label)}
+}
+function selectedTools(container){return Array.from(container.querySelectorAll('input:checked'),e=>e.value)}
+function modelOptions(values,selected){
+    const e=document.createElement('select');
+    values.filter(v=>!testModels.includes(v)||v===selected).forEach(v=>{
+        const label=v==='auto'?'Automatic':v===''?'Inherit main model':testModels.includes(v)?v+' (test only)':v;
+        e.add(new Option(label,v,false,v===selected));
+    });
+    return e;
+}
+function modelStatus(){
+    $('model-status').textContent=$('model').value==='auto'?(automaticCandidates.length===1?'Automatic uses '+automaticCandidates[0]+' (only configured candidate).':'Automatic candidates: '+automaticCandidates.join(', ')):'';
+}
+function addSubagent(s={}){
+    const c=document.createElement('details');c.className='sub-card';
+    const summary=document.createElement('summary');const title=document.createElement('span');title.textContent=s.name||'New subagent';summary.append(title);c.append(summary);
+    const body=document.createElement('div');body.className='detail-body';c.append(body);
+    const name=labeled(body,'Name',field('input',s.name||''));name.dataset.key='name';name.addEventListener('input',()=>{title.textContent=name.value||'New subagent';updateLibrary()});
+    const desc=labeled(body,'Description',field('textarea',s.description||''));desc.rows=2;desc.dataset.key='description';
+    const prompt=labeled(body,'System prompt',field('textarea',s.system_prompt||''));prompt.rows=5;prompt.dataset.key='system_prompt';
+    const extra=document.createElement('details');const sum=document.createElement('summary');sum.textContent='Subagent settings';extra.append(sum);
+    const advancedBody=document.createElement('div');advancedBody.className='detail-body';extra.append(advancedBody);
+    const model=labeled(advancedBody,'Model',modelOptions(['','auto',...models],s.model||''));model.dataset.key='model';
+    const toolsLabel=document.createElement('label');toolsLabel.textContent='Subagent tools';advancedBody.append(toolsLabel);
+    const ts=document.createElement('div');ts.className='tools-list';ts.dataset.key='tools';ts.setAttribute('role','group');ts.setAttribute('aria-label','Subagent tools');renderTools(ts,s.tools||[]);
+    const inheritLabel=document.createElement('label');inheritLabel.className='tool-option';const inheritTools=document.createElement('input');inheritTools.type='checkbox';inheritTools.dataset.key='inherit-tools';inheritTools.checked=s.tools===undefined;inheritLabel.append(inheritTools,document.createTextNode('Inherit main tools'));advancedBody.append(inheritLabel,ts);
+    const updateTools=()=>ts.querySelectorAll('input').forEach(e=>e.disabled=inheritTools.checked);inheritTools.onchange=updateTools;updateTools();
+    const skillLabel=document.createElement('label');skillLabel.textContent='Skills';advancedBody.append(skillLabel);
+    const skillList=document.createElement('div');skillList.className='tools-list';skillList.dataset.key='skills';
+    renderSkillChoices(skillList,s.skills||[]);advancedBody.append(skillList);
+    const perms=labeled(advancedBody,'Subagent permissions (JSON)',field('textarea',s.permissions===undefined?'':JSON.stringify(s.permissions,null,2)));
+    perms.rows=4;perms.placeholder='Blank = inherit main permissions; [] = no rules';perms.className='code';perms.dataset.key='permissions';
+    body.append(extra);
+    const actions=document.createElement('div');actions.className='row';
+    const exp=document.createElement('button');exp.textContent='Export subagent YAML';exp.onclick=async()=>{try{await download('/api/subagents/export/yaml',readSubagent(c),(name.value||'subagent')+'.yaml')}catch(e){show(e.message)}};actions.append(exp);
+    const remove=document.createElement('button');remove.textContent='Remove subagent';remove.className='remove';remove.onclick=()=>{c.remove();updateLibrary()};actions.append(remove);
+    body.append(actions);$('subagents').append(c);if(!s.name)c.open=true;updateLibrary();
+}
+function readSubagent(c){
+    const f=k=>c.querySelector('[data-key="'+k+'"]');
+    const d={name:f('name').value,description:f('description').value,system_prompt:f('system_prompt').value};
+    if(!f('inherit-tools').checked)d.tools=selectedTools(f('tools'));
+    if(f('model').value)d.model=f('model').value;
+    const attached=selectedTools(f('skills'));if(attached.length)d.skills=attached;
+    if(f('permissions').value.trim())d.permissions=JSON.parse(f('permissions').value);
+    return d;
+}
+function renderSkillChoices(container,selected=[]){
+    container.replaceChildren();
+    for(const skill of skills){
+        const label=document.createElement('label');label.className='tool-option';
+        const input=document.createElement('input');input.type='checkbox';input.value=skill.source;input.checked=selected.includes(skill.source);
+        label.append(input,document.createTextNode(skill.name));container.append(label);
+    }
+}
+function renderSkillLibrary(){
+    const list=$('skills');list.replaceChildren();
+    for(const skill of skills){
+        const card=document.createElement('details');card.className='sub-card';
+        const heading=document.createElement('summary');heading.textContent=skill.name;
+        const body=document.createElement('div');body.className='detail-body';
+        const description=document.createElement('p');description.textContent=skill.description;
+        const instructions=document.createElement('pre');instructions.textContent=skill.instructions;
+        body.append(description,instructions);card.append(heading,body);list.append(card);
+    }
+}
+function getSubagents(){return Array.from($('subagents').children,readSubagent)}
+function presentSubagent(s){
+    if(Array.from($('subagents').querySelectorAll('[data-key="name"]')).some(el=>el.value===s.name))throw Error('Subagent '+s.name+' is already attached.');
+    addSubagent(s);$('subagents').lastElementChild.open=true;
+}
+function updateLibrary(){
+    const e=$('subagent-library'),previous=e.value;
+    const attached=new Set(Array.from($('subagents').querySelectorAll('[data-key="name"]'),el=>el.value));
+    const available=library.filter(s=>!attached.has(s.name));
+    e.replaceChildren(new Option(available.length?'Select a subagent':'No unattached subagents',''));
+    for(const s of available)e.add(new Option(s.name,s.name));
+    if(available.some(s=>s.name===previous))e.value=previous;
+    e.disabled=!!activeJob||!available.length;
+    $('add-library').disabled=e.disabled||!e.value;
+}
+function fill(d){
+    $('name').value=d.name;$('model').replaceChildren(...modelOptions(['auto',...models],d.model).options);modelStatus();$('prompt').value=d.system_prompt;
+    renderTools($('tools'),d.tools||[]);$('subagents').replaceChildren();(d.subagents||[]).forEach(addSubagent);
+    $('permissions').value=JSON.stringify(d.permissions||[],null,2);updateLibrary();
+}
+function definition(){
+    return {name:$('name').value,model:$('model').value,system_prompt:$('prompt').value,tools:selectedTools($('tools')),subagents:getSubagents(),permissions:JSON.parse($('permissions').value||'[]')};
+}
+function message(role,text){
+    const d=document.createElement('div');d.className=role;
+    const b=document.createElement('strong');b.textContent=role==='tutor'?'TUTOR':'STUDENT';
+    const p=document.createElement('p');p.style.whiteSpace='pre-wrap';
+    if(role==='tutor'){
+        for(const part of text.split(/(\*\*[^*\n]+\*\*)/g)){
+            if(part.startsWith('**')&&part.endsWith('**')&&part.length>4){const strong=document.createElement('strong');strong.textContent=part.slice(2,-2);p.append(strong)}
+            else p.append(document.createTextNode(part));
+        }
+    }else p.textContent=text;
+    d.append(b,p);$('messages').append(d);
+}
+function setBusy(value){
+    ['send','load','fresh','learner','name','model','prompt','file','add-sub','add-library','subagent-library','subagent-file','new-skill','save-skill','cancel-skill','skill-name','skill-description','skill-instructions','permissions','validate','yaml','message'].forEach(id=>$(id).disabled=value);
+    $('subagents').querySelectorAll('input,textarea,select,button').forEach(e=>e.disabled=value);
+    if(!value)for(const card of $('subagents').children){const inherit=card.querySelector('[data-key="inherit-tools"]');if(inherit?.checked)card.querySelectorAll('[data-key="tools"] input').forEach(e=>e.disabled=true)}
+    $('tools').querySelectorAll('input').forEach(e=>e.disabled=value);
+    if(!value)updateLibrary();
+}
+function conversation(){
+    lastDefinition=null;$('message').value='';$('execution').hidden=true;$('execution').open=false;
+    $('conversation').value=crypto.randomUUID();$('messages').replaceChildren();$('progress').textContent='';
+}
+async function download(url,data,filename){
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({definition:data})});
+    if(!r.ok){const v=await r.json();throw Error(v.detail)}
+    const u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);
+}
+async function readFile(file,url){
+    const r=await fetch(url,{method:'POST',body:await file.text(),headers:{'Content-Type':'text/plain'}});
+    const v=await r.json();if(!r.ok)throw Error(v.detail);return v.definition;
+}
+function showEvidence(e){
+    if(!e)return;const routes=(e.model_routes||[]).map(r=>r.agent+' → '+r.model+' ('+r.mode+(r.complexity?', '+r.complexity:'')+') — '+r.reason);
+    const results=(e.tool_results||[]).map(r=>r.tool+(r.specialist?' → '+r.specialist:'')+': '+r.status);
+    $('evidence').textContent=['Model selections',...routes,'','Native tool results',...(results.length?results:['No executed tool results recorded for this turn.'])].join('\n');
+    $('execution').hidden=false;
+}
+async function poll(){
+    try{
+        const j=await api('/api/jobs/'+activeJob);
+        if(j.status==='running'){ $('progress').textContent='Preparing a response...';setTimeout(poll,1200);return}
+        if(j.status==='complete'){message('tutor',j.reply);showEvidence(j.evidence);$('progress').textContent='Response received · '+j.seconds+' seconds'}
+        else $('progress').textContent=j.error;
+    }catch(e){$('progress').textContent=e.message}
+    activeJob=null;setBusy(false);
+}
+$('model').onchange=modelStatus;
+$('add-sub').onclick=()=>{addSubagent({model:'auto'});$('subagents').lastElementChild.querySelector('[data-key="name"]').focus()};
+$('subagent-library').onchange=()=>{$('add-library').disabled=!$('subagent-library').value};
+$('add-library').onclick=()=>{try{const selected=library.find(s=>s.name===$('subagent-library').value);if(!selected)throw Error('Select a subagent.');presentSubagent(selected);show('Subagent attached.')}catch(e){show(e.message)}};
+$('subagent-file').onchange=async()=>{
+    try{const file=$('subagent-file').files[0];if(!file)return;const data=await readFile(file,'/api/subagents/import');presentSubagent(data);library=library.filter(s=>s.name!==data.name);library.push(data);updateLibrary();show('Subagent imported.')}
+    catch(e){show(e.message)}finally{$('subagent-file').value=''}
+};
+$('new-skill').onclick=()=>{$('skill-editor').hidden=false;$('skill-name').focus()};
+$('cancel-skill').onclick=()=>{$('skill-editor').hidden=true};
+$('save-skill').onclick=async()=>{
+    try{
+        const entry=await api('/api/skills',{name:$('skill-name').value.trim(),description:$('skill-description').value,instructions:$('skill-instructions').value});
+        skills.push(entry);skills.sort((a,b)=>a.name.localeCompare(b.name));renderSkillLibrary();
+        for(const c of $('subagents').children){const list=c.querySelector('[data-key="skills"]');renderSkillChoices(list,selectedTools(list))}
+        for(const id of ['skill-name','skill-description','skill-instructions'])$(id).value='';
+        $('skill-editor').hidden=true;show('Skill saved. Select it in the relevant subagent settings.');
+    }catch(e){show(e.message)}
+};
+$('load').onclick=()=>{fill(defaults);conversation();show('Definition reset.')};
+$('validate').onclick=async()=>{try{show((await api('/api/validate',{definition:definition()})).message)}catch(e){show(e.message)}};
+$('yaml').onclick=async()=>{try{await download('/api/export/yaml',definition(),'agent-definition.yaml')}catch(e){show(e.message)}};
+$('file').onchange=async()=>{try{if(!$('file').files[0])return;fill(await readFile($('file').files[0],'/api/import'));conversation();show('Definition imported.')}catch(e){show(e.message)}finally{$('file').value=''}};
+$('fresh').onclick=conversation;$('learner').onchange=conversation;
+$('send').onclick=async()=>{
+    try{
+        const text=$('message').value;if(!text.trim())throw Error('Enter a student message.');
+        const d=definition(),fingerprint=JSON.stringify(d);if(lastDefinition&&lastDefinition!==fingerprint)conversation();
+        setBusy(true);
+        const r=await api('/api/turn',{definition:d,learner:$('learner').value,conversation:$('conversation').value,message:text});
+        lastDefinition=fingerprint;message('student',text);$('message').value='';activeJob=r.job;poll();
+    }catch(e){$('progress').textContent=e.message;setBusy(false)}
+};
+(async()=>{
+    try{
+        setBusy(true);
+        const c=await api('/api/config');defaults=c.definition;models=c.models;testModels=c.test_models||[];tools=c.tools;library=c.subagents;skills=c.skills;renderSkillLibrary();automaticCandidates=c.automatic_candidates;
+        fill(defaults);conversation();setBusy(false);
+    }catch(e){show('Startup failed: '+e.message)}
+})();
+</script></html>

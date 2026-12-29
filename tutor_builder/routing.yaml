@@ -1,0 +1,9 @@
+# Only opt-in registry IDs are eligible for automatic selection.
+# On the laptop there is one model, so automatic mode uses it without a classifier.
+# Add approved THM registry entries and verified comparable token rates for multi-model routing.
+classifier: null
+candidates:
+  - model: local
+    capability: simple
+    input_per_million: null
+    output_per_million: null

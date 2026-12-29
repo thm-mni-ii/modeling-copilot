@@ -1,0 +1,10 @@
+# Shared core pins are unchanged; install in the separate preview venv.
+deepagents==0.7.40
+langchain==1.7.0
+langgraph==1.3.3
+langchain-openai==1.8.10
+langgraph-checkpoint-mongodb==0.5.1
+pymongo==4.20.3
+PyYAML==6.0.5
+fastapi==0.168.1
+uvicorn[standard]==0.58.0
