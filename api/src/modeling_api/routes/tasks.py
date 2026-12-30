@@ -1,6 +1,6 @@
 """HTTP endpoints for the shared task catalog."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Query, Response
@@ -145,11 +145,12 @@ async def get_version(
     version_id: UUID,
     user: CurrentUser,
     variant: Annotated[
-        GuideStepId | None,
-        Query(description="Return the text and start model of this variant. Non-administrators need a model assigned to it."),
+        GuideStepId | Literal[""] | None,
+        Query(description="Return the text and start model of this variant; empty for the complete task. "
+                          "Omitted, learners receive the default variant of the release, if it has one."),
     ] = None,
 ) -> TaskVersion:
-    version = await service.get_version(task_id, version_id, user, variant)
+    version = await service.get_assigned_version(task_id, version_id, user, variant)
     version["evaluationAvailable"] = bool(version["data"].get("sampleSolutions"))
     if not user.is_admin:
         # Sample-solution references are evaluation inputs; learners must not be able to address them.

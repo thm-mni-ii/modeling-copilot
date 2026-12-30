@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import Field, model_validator
 
+from modeling_api.schemas.guides import GuideStepId
 from modeling_api.schemas.common import (
     ApiSchema,
     Identity,
@@ -120,6 +121,11 @@ class CreateModel(ApiSchema):
     task_version: TaskVersionReference | None = Field(
         default=None,
         description="Optional task release permanently assigned to the model.",
+    )
+    task_variant_id: GuideStepId | None = Field(
+        default=None,
+        description="Variant of the task; null is the complete task. Omitted, the release decides. "
+                    "Non-administrators need a model assigned to it.",
     )
 
 

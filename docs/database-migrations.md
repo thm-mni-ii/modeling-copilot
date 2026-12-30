@@ -434,12 +434,13 @@ the task itself, in every task version, releases included:
   `highlighted`. The task keeps the same text without them; `plain_text.json` lists
   the instructions that only make sense with highlighted terms.
 - A guided task without a sample solution gets the model of its last checked step as
-  its solution.
+  its solution, in a new release. The release learners work on stays without one.
+- Converted releases with highlighted text store `defaultVariantId`. Catalog models,
+  copies and rooms that name no variant keep the text they had.
 
 Learning-path stations, opened models and their evaluations are assigned the variant
 with the text they showed before. The revision of the changed paths rises by one, so
-stale editor drafts cannot overwrite the assignment. New models from the public catalog
-show the plain text. Stop older API instances before applying it, because they do not
+stale editor drafts cannot overwrite the assignment. Stop older API instances before applying it, because they do not
 know `variants`. Preview is read-only and interrupted runs can resume.
 
 ## Undirected connections (V32)

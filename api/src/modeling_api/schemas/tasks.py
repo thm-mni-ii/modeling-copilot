@@ -147,6 +147,11 @@ class TaskVersionInfo(VersionInfo):
         max_length=32,
         description="Modeling-language versions required by this task version.",
     )
+    default_variant_id: GuideStepId | None = Field(
+        default=None,
+        description="Variant learners work on where none is named. Only releases from before the variants have one: "
+                    "their catalog models, copies and rooms keep the text they always had.",
+    )
 
 
 class TaskVersion(TaskVersionInfo):

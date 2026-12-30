@@ -17,7 +17,7 @@ import { MARKS_MAP, taskLinkOf } from '@/collab/converters/task/taskLink'
 import { CELLS_MAP, historyModeOf, linkOf } from '@/collab/storage/workpiece'
 import { versionsOf } from '@/collab/storage/workpieceVersions'
 import { readTaskSteps, type RoomTaskStep, type TaskRead } from '@/collab/worksheet/roomTaskHistory'
-import { sharedTaskEdit, sharedTaskReference } from '@/collab/worksheet/sharedTask'
+import { sharedTaskEdit, sharedTaskReference, sharedTaskVariantId } from '@/collab/worksheet/sharedTask'
 import { collabSettings } from '@/collab/settings/collabSettings'
 
 /** The state of the room as this browser holds it now. */
@@ -173,8 +173,8 @@ export const writeRoomToPrivateModel = async (privateModelId: string, workpieceI
 /** Saves the state of the room as a new model, with one release; a model of the new kind keeps the task, so it stays among the tasks. */
 export const saveRoomAsNewModel = async (privateModelId: string, workpieceId: string, name: string, state: RoomState) => {
   const marks = await readTaskMarks(workpieceId)
-  const reference = marks ? (await modelService.get(privateModelId)).data.taskVersion : null
-  const model = (await modelService.create({ name, taskVersion: reference })).data
+  const source = marks ? (await modelService.get(privateModelId)).data : null
+  const model = (await modelService.create({ name, taskVersion: source?.taskVersion ?? null, taskVariantId: source?.taskVersion ? source.taskVariantId ?? null : null })).data
   return writeRoomBack(model, NOTHING, { ...state, marks })
 }
 
@@ -225,10 +225,10 @@ export const forgetRoomHistory = () => {
 }
 
 /** The own model of a visitor, with the task if the API lets this visitor have it. */
-const createOwnModel = async (name: string, reference: TaskVersionReference | null) => {
+const createOwnModel = async (name: string, reference: TaskVersionReference | null, taskVariantId?: string | null) => {
   if (!reference) return (await modelService.create({ name, taskVersion: null })).data
   try {
-    return (await modelService.create({ name, taskVersion: reference })).data
+    return (await modelService.create({ name, taskVersion: reference, taskVariantId })).data
   } catch (error) {
     if ((error as AxiosError).response?.status !== 404) throw error
     return (await modelService.create({ name, taskVersion: null })).data
@@ -243,7 +243,7 @@ export const keepRoomAsOwnModel = async (name: string, state: RoomState) => {
   // Still in the room this reads what came last; once it is closed, what was read before has to do.
   await readMirror().catch(() => undefined)
   const edit = sharedTaskEdit.value
-  const model = await createOwnModel(name, sharedTaskReference.value)
+  const model = await createOwnModel(name, sharedTaskReference.value, sharedTaskVariantId.value)
   try {
     return await writeRoomBack(model, mirror, { ...state, marks: edit ? marksOf(edit.document) : null })
   } catch (error) {
@@ -255,6 +255,7 @@ export const keepRoomAsOwnModel = async (name: string, state: RoomState) => {
 /** What a branch from the timeline of a room model takes of the task; the notice tells why it took none. */
 export interface RoomBranchTask {
   reference: TaskVersionReference | null
+  variantId?: string | null
   languages: WorkspaceLanguageReference[]
   taskEdit: TaskEditDocument | null
   notice: string | null
@@ -271,7 +272,7 @@ export const roomBranchTask = async (languages: WorkspaceLanguageReference[], at
   const without: RoomBranchTask = { reference: null, languages, taskEdit: null, notice: 'The task could not be taken along; the copy is a model without task.' }
   let version
   try {
-    version = (await taskService.getVersion(reference.taskId, reference.versionId)).data
+    version = (await taskService.getVersion(reference.taskId, reference.versionId, sharedTaskVariantId.value)).data
   } catch (error) {
     if ((error as AxiosError).response?.status !== 404) throw error
     return without
@@ -284,6 +285,7 @@ export const roomBranchTask = async (languages: WorkspaceLanguageReference[], at
   const base = version.data.contentDocument
   return {
     reference,
+    variantId: sharedTaskVariantId.value,
     languages: languages.map((language) => ({ ...language, source: isRequired(language) ? 'required' : 'additional' })),
     taskEdit: edit && base ? { ...edit, document: withMarks(stripTaskEdits(base), marksOf(edit.document)) } : null,
     notice: null

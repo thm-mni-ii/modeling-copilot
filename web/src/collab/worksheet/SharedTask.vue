@@ -48,7 +48,7 @@ import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
 import { currentShare } from '@/collab/sharing/shareModel'
 import type { TaskVersionReference } from '@/services/api/types/common'
 import SharedNotes from './SharedNotes.vue'
-import { sharedTaskContent, sharedTaskEdit, sharedTaskHistory, sharedTaskReference, sharedTaskSettings, writeSharedTask, type SharedTaskSettings } from './sharedTask'
+import { sharedTaskContent, sharedTaskEdit, sharedTaskHistory, sharedTaskReference, sharedTaskSettings, sharedTaskVariantId, writeSharedTask, type SharedTaskSettings } from './sharedTask'
 
 // Notes are off for sharing for now: they do not go back into the private model yet when sharing ends.
 // Without notes the text `notes` in the task workpiece stays empty and the bar acts on the task only.
@@ -189,6 +189,7 @@ onMounted(async () => {
       evaluationAvailable: settings.evaluationAvailable ?? Boolean(settings.evaluationWorkflows?.length)
     } : null
     sharedTaskReference.value = (shared.detail?.taskVersion as TaskVersionReference | undefined) ?? null
+    sharedTaskVariantId.value = shared.detail?.taskVariantId as string | null | undefined
     task.value = { id: shared._id, title: shared.title, content: html, createdAt: shared.createdAt, updatedAt: shared.createdAt }
 
     // The host's model shows the private history first, and the history of the room after it.
@@ -238,6 +239,7 @@ onBeforeUnmount(() => {
   sharedTaskContent.value = null
   sharedTaskSettings.value = null
   sharedTaskReference.value = null
+  sharedTaskVariantId.value = undefined
   sharedTaskHistory.value = null
   writeSharedTask.value = null
   unbindNotes?.()

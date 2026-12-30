@@ -37,9 +37,9 @@ class TaskService {
     return httpClient.get(`/v1/tasks/${taskId}/versions`, { params: { skip, limit } })
   }
 
-  /** With `variant`, the text and start model are those of the variant. */
+  /** The text and start model of `variant`; null is the complete task. Without it, learners get what the release gives by default. */
   getVersion(taskId: ApiId, versionId: ApiId, variant?: string | null): Promise<AxiosResponse<TaskVersion>> {
-    return httpClient.get(`/v1/tasks/${taskId}/versions/${versionId}`, { params: variant ? { variant } : {} })
+    return httpClient.get(`/v1/tasks/${taskId}/versions/${versionId}`, { params: variant === undefined ? {} : { variant: variant ?? '' } })
   }
 
   createVersion(taskId: ApiId, version: CreateTaskVersion): Promise<AxiosResponse<TaskVersion>> {

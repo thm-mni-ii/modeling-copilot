@@ -189,7 +189,7 @@ async def list_versions(task_id: UUID, skip: int, limit: int, user: User) -> Doc
     )
 
 
-async def get_version(task_id: UUID, version_id: UUID, user: User, variant_id: str | None = None) -> Document:
+async def get_version(task_id: UUID, version_id: UUID, user: User) -> Document:
     task = await get_task(task_id, user)
     if (
         not user.is_admin
@@ -204,17 +204,34 @@ async def get_version(task_id: UUID, version_id: UUID, user: User, variant_id: s
         raise not_found()
     from modeling_api.services.task_documents import task_document
 
-    if variant_id is not None:
-        # A variant may give away part of the solution: learners only see the one they work on.
-        if not user.is_admin and not await db.models.find_one(
-                {"ownerId": user.id, "taskVersion.versionId": str(version_id), "taskVariantId": variant_id}, {"_id": 1}):
-            raise not_found()
-        variant = task_variants.find(version["data"], variant_id)
-        version["data"] = task_variants.data_for(version["data"], variant_id)
-        version["variant"] = {"id": variant.id, "startModel": variant.start_model.model_dump(by_alias=True) if variant.start_model else None,
-                              "showText": variant.show_text}
     version["data"]["contentDocument"] = version["data"].get("contentDocument") or task_document(version["data"].get("contentHtml", ""))
     return to_api(version)
+
+
+async def get_assigned_version(task_id: UUID, version_id: UUID, user: User, variant_id: str | None) -> Document:
+    """The version with the text and start model of a variant; "" is the complete task, None leaves it to the release."""
+    version = await get_version(task_id, version_id, user)
+    if variant_id is None and not user.is_admin:
+        variant_id = version.get("defaultVariantId")
+    if not variant_id:
+        return version
+    from modeling_api.services.task_documents import task_document
+
+    variant = task_variants.find(version["data"], variant_id)
+    await require_variant_access(version, variant_id, user)
+    version["data"] = task_variants.data_for(version["data"], variant_id)
+    version["data"].setdefault("contentDocument", task_document(version["data"]["contentHtml"]))
+    version["variant"] = {"id": variant.id, "startModel": variant.start_model.model_dump(by_alias=True) if variant.start_model else None,
+                          "showText": variant.show_text}
+    return version
+
+
+async def require_variant_access(version: Document, variant_id: str | None, user: User) -> None:
+    """A variant may give away part of the solution: learners only see the ones they work on."""
+    if variant_id is None or user.is_admin or variant_id == version.get("defaultVariantId"):
+        return
+    if not await db.models.find_one({"ownerId": user.id, "taskVersion.versionId": version["id"], "taskVariantId": variant_id}, {"_id": 1}):
+        raise not_found()
 
 
 async def _validate_task_references(body: CreateTaskVersion) -> None:

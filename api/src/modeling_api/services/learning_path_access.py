@@ -53,6 +53,24 @@ async def accessible_task_releases(task_id, user):
             )
         ):
             releases.add(step["task"]["releaseId"])
+    # Stations move on to newer releases; learners finish on the release they started with.
+    started = {
+        model["_id"]: model["taskVersion"]["versionId"]
+        async for model in db.models.find(
+            {"ownerId": user.id, "taskVersion.taskId": str(task_id)}, {"taskVersion": 1}
+        )
+    }
+    async for state in db.learning_path_run_steps.find(
+        {"modelId": {"$in": list(started)}}, {"modelId": 1, "runId": 1}
+    ):
+        run = await db.learning_path_runs.find_one(
+            {"_id": state["runId"], "learnerId": user.id}, {"templateId": 1}
+        )
+        template = run and await db.learning_path_templates.find_one(
+            {"_id": run["templateId"]}, {"status": 1}
+        )
+        if template and template_visibility(template) != "hidden":
+            releases.add(started[state["modelId"]])
     return releases
 
 

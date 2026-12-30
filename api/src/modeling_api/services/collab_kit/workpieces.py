@@ -51,6 +51,7 @@ async def create_model_workpiece(
                 "detail": {
                     "contentHtml": task["contentHtml"],
                     "taskVersion": task["taskVersion"],
+                    **({"taskVariantId": task["taskVariantId"]} if "taskVariantId" in task else {}),
                     **({"settings": task["settings"]} if "settings" in task else {}),
                 },
             }

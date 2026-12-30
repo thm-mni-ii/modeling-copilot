@@ -38,7 +38,8 @@ Elemente zum Ergänzen, Ändern und Entfernen sowie die Zahl der Schritte. Worum
 
 - Eine Lernpfad-Station wählt Aufgabe, Release und Variante. Ohne Auswahl gilt die vollständige Aufgabe.
 - Das Modell merkt sich `taskVariantId` beim Anlegen. Ein neues Release ändert begonnene Modelle nicht.
-- Katalog und Gruppenarbeit verwenden die vollständige Aufgabe. Wird ein Modell aus einer Station geteilt, geht der
+- Katalog und Gruppenarbeit verwenden die vollständige Aufgabe. Releases aus der Zeit vor den Varianten nennen in
+  `defaultVariantId` die Variante mit ihrem bisherigen Text; dort gilt diese. Wird ein Modell aus einer Station geteilt, geht der
   Text der Variante in den Raum, damit weggelassene Sätze nicht sichtbar werden.
 - Lernende erhalten Text und Startmodell ihrer Variante. Musterlösung, Referenz und die Liste der Varianten
   bleiben auf dem Server.
@@ -123,7 +124,10 @@ Stationen, begonnene Modelle und ihre Auswertungen erhalten die Variante, die de
 sehen also dasselbe wie vorher. Der Fortschritt hängt an den IDs der Schritte und bleibt unverändert.
 
 Eine Musterlösung entsteht nur, wenn der letzte geprüfte Schritt schon das vollständige Modell enthält (Schatzsuche).
-Andere Aufgaben ohne Musterlösung bleiben ohne.
+Andere Aufgaben ohne Musterlösung bleiben ohne. Die Lösung steht in einem neuen Release. Das Release der Station bleibt
+unverändert, sonst erhielten Lernende mitten in der Aufgabe eine Auswertung.
+
+Wechselt eine Station auf ein neueres Release, behalten Lernende Zugriff auf das Release, mit dem sie begonnen haben.
 
 ## Grenzfälle
 

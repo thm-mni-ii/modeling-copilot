@@ -107,7 +107,7 @@ async def publish_task(source, *, apply):
         check_release(variant, [model["data"]["xml"]])
     now = utcnow()
     release = {
-        **{key: value for key, value in previous.items() if key not in {"_id", "createdAt"}},
+        **{key: value for key, value in previous.items() if key not in {"_id", "createdAt", "defaultVariantId"}},
         "versionNumber": next_version_number(previous["versionNumber"], "release"),
         "releaseName": source["releaseName"],
         "data": {**previous["data"], "variants": [*previous["data"].get("variants", []),

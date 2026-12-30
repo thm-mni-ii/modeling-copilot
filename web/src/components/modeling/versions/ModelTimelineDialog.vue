@@ -473,7 +473,7 @@ const createBranch = async () => {
     // Modell eines Raums: die Task des Raums, sofern sie mitkommen kann.
     const room = await roomBranchTask(languages, edits)
     if (room?.notice) notifyWarning(room.notice)
-    await workspace.branchSnapshot(timelineData.value, room?.languages ?? languages, branchName.value.trim(), room ? room.reference : timelineVersion.value?.taskVersion ?? workspace.taskReference, room ? room.taskEdit : edits ?? workspace.taskEdit)
+    await workspace.branchSnapshot(timelineData.value, room?.languages ?? languages, branchName.value.trim(), room ? room.reference : timelineVersion.value?.taskVersion ?? workspace.taskReference, room ? room.taskEdit : edits ?? workspace.taskEdit, room ? room.variantId : workspace.model?.taskVariantId ?? null)
     await workspace.save()
     branchDialog.value = false
     emit('update:modelValue', false)

@@ -68,6 +68,8 @@ export interface Model extends ApiIdentity {
 export interface CreateModel {
   name: string
   taskVersion?: TaskVersionReference | null
+  /** Null is the complete task; omitted, the release decides. */
+  taskVariantId?: string | null
 }
 
 export interface UpdateModel {

@@ -10,7 +10,7 @@ from lxml import etree, html
 from modeling_api.db.client import db
 from modeling_api.db.migrations import require_completed, run_migration
 from modeling_api.db.migrations.resources import load_data
-from modeling_api.db.store import utcnow
+from modeling_api.db.store import next_version_number, utcnow
 from modeling_api.schemas.guides import TaskVariant
 from modeling_api.services.task_documents import task_document
 from modeling_api.services.task_variants import BLANK_MODEL, cell_ids, checked_steps, cut, migrated
@@ -68,32 +68,46 @@ def split(data, passages):
     return {**changed, "contentHtml": text, "contentDocument": task_document(text), "variants": variants}, variants
 
 
-async def add_solution(version, data, *, apply):
-    """The guide already ends with the complete model: publish it as the sample solution the task lacked."""
-    guided = next((TaskVariant.model_validate(row) for row in data["variants"] if row["id"] == GUIDED), None)
+async def add_solution(task, *, apply):
+    """The guide already ends with the complete model: publish it as the sample solution the task lacked.
+
+    A new release gets it. The one learners work on stays as it is, they would suddenly be offered an evaluation.
+    """
+    version = await db.task_version.find_one({"_id": task["latestVersionId"]}) if task["latestVersionId"] else None
+    data = split(version["data"], [])[0] if version else {}
+    guided = next((TaskVariant.model_validate(row) for row in data.get("variants") or [] if row["id"] == GUIDED), None)
     steps = checked_steps(guided) if guided else []
-    if data["sampleSolutions"] or not steps:
-        return data
-    xml = etree.tostring(cut(guided.reference_xml, cell_ids(steps[-1])), encoding="unicode")
-    task = await db.task.find_one({"_id": version["taskId"]})
+    # A draft belongs to its author.
+    if not steps or data["sampleSolutions"] or task["latestReleaseId"] != version["_id"]:
+        return 0
+    model_id, version_id, release_id = (str(uuid5(NAMESPACE_URL, f"{MIGRATION_ID}:{version['_id']}:{part}")) for part in ("model", "version", "release"))
     name, owner, now = f'{task["name"]} – Sample Solution', version.get("createdBy") or SEED_OWNER, utcnow()
-    model_id = str(uuid5(NAMESPACE_URL, f"{MIGRATION_ID}:{version['_id']}:model"))
-    version_id = str(uuid5(NAMESPACE_URL, f"{MIGRATION_ID}:{version['_id']}:version"))
-    # Models refer to releases only.
-    reference = {"taskId": version["taskId"], "versionId": version["_id"]} if version["kind"] == "release" else None
-    print(f'{"Add" if apply else "Would add"}: {name}')
-    if apply:
-        await db.model_versions.update_one({"_id": version_id}, {"$setOnInsert": {
-            "modelId": model_id, "kind": "release", "releaseName": "Release 1.0", "versionNumber": "1.0", "description": None,
-            "baseReleaseId": None, "patches": [], "createdAt": now, "createdBy": owner, "taskVersion": reference, "taskEditVersionId": None,
-            "workspaceLanguages": version.get("workspaceLanguages", []),
-            "data": {"format": "maxgraph-xml", "version": "1", "name": name, "xml": xml},
-        }}, upsert=True)
-        await db.models.update_one({"_id": model_id}, {"$setOnInsert": {
-            "name": name, "ownerId": owner, "latestVersionId": version_id, "taskVersion": reference, "taskVariantId": None, "preferences": {},
-            "taskEditRevision": 0, "taskEditVersionId": None, "archivedAt": None, "createdAt": now, "updatedAt": now,
-        }}, upsert=True)
-    return {**data, "sampleSolutions": [{"modelId": model_id, "versionId": version_id}]}
+    number = next_version_number(version["versionNumber"], "release")
+    print(f'{"Publish" if apply else "Would publish"}: {task["name"]} {number} with its sample solution')
+    if not apply:
+        return 1
+    reference = {"taskId": task["_id"], "versionId": release_id}
+    await db.model_versions.update_one({"_id": version_id}, {"$setOnInsert": {
+        "modelId": model_id, "kind": "release", "releaseName": "Release 1.0", "versionNumber": "1.0", "description": None,
+        "baseReleaseId": None, "patches": [], "createdAt": now, "createdBy": owner, "taskVersion": reference, "taskEditVersionId": None,
+        "workspaceLanguages": version.get("workspaceLanguages", []),
+        "data": {"format": "maxgraph-xml", "version": "1", "name": name,
+                 "xml": etree.tostring(cut(guided.reference_xml, cell_ids(steps[-1])), encoding="unicode")},
+    }}, upsert=True)
+    await db.models.update_one({"_id": model_id}, {"$setOnInsert": {
+        "name": name, "ownerId": owner, "latestVersionId": version_id, "taskVersion": reference, "taskVariantId": None, "preferences": {},
+        "taskEditRevision": 0, "taskEditVersionId": None, "archivedAt": None, "createdAt": now, "updatedAt": now,
+    }}, upsert=True)
+    release = {key: value for key, value in version.items() if key not in {"_id", "createdAt", "defaultVariantId"}}
+    await db.task_version.update_one({"_id": release_id}, {"$setOnInsert": {
+        **release, "versionNumber": number, "releaseName": "Mit Musterlösung", "createdAt": now,
+        "data": {**data, "sampleSolutions": [{"modelId": model_id, "versionId": version_id}]},
+    }}, upsert=True)
+    result = await db.task.update_one({"_id": task["_id"], "latestVersionId": version["_id"], "latestReleaseId": version["_id"]},
+                                      {"$set": {"latestVersionId": release_id, "latestReleaseId": release_id}})
+    if not result.matched_count:
+        raise RuntimeError(f'{task["name"]} changed during the migration. Run it again.')
+    return 1
 
 
 async def convert(*, apply):
@@ -111,13 +125,15 @@ async def convert(*, apply):
         for variant in variants:
             TaskVariant.model_validate(variant)
             found[variant["id"]].add(version["_id"])
-        data = await add_solution(version, data, apply=apply)
         print(f'{"Convert" if apply else "Would convert"}: task version {version["_id"]} ({", ".join(variant["id"] for variant in variants)})')
         if apply:
-            result = await db.task_version.update_one({"_id": version["_id"], "data": version["data"]}, {"$set": {"data": data}})
+            result = await db.task_version.update_one({"_id": version["_id"], "data": version["data"]}, {"$set": {
+                "data": data, **({"defaultVariantId": HIGHLIGHTED} if version["_id"] in found[HIGHLIGHTED] else {})}})
             if not result.matched_count:
                 raise RuntimeError(f'Task version {version["_id"]} changed during the migration. Run it again.')
         changed += 1
+    async for task in db.task.find():
+        changed += await add_solution(task, apply=apply)
 
     # Only models of a learning path were guided; models from the catalog show the text without steps.
     path_models = await db.learning_path_run_steps.distinct("modelId", {"modelId": {"$ne": None}})

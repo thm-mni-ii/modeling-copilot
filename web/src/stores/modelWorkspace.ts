@@ -90,7 +90,7 @@ export const useModelWorkspaceStore = defineStore('modelWorkspace', () => {
       : null
   )
 
-  const loadAssignedTask = async (reference: TaskVersionReference | null, variantId: string | null = null) => {
+  const loadAssignedTask = async (reference: TaskVersionReference | null, variantId?: string | null) => {
     taskReference.value = reference ? cloneJson(reference) : null
     if (!reference) {
       task.value = null
@@ -112,7 +112,7 @@ export const useModelWorkspaceStore = defineStore('modelWorkspace', () => {
     languages.value = selectedLanguagesFrom(version)
     data.value = normalizeModelSnapshot(version.data, modelName)
     baseReleaseId.value = version.kind === 'release' ? version.id : version.baseReleaseId
-    await Promise.all([loadLanguages(version.workspaceLanguages), loadAssignedTask(version.taskVersion, model.value?.taskVariantId)])
+    await Promise.all([loadLanguages(version.workspaceLanguages), loadAssignedTask(version.taskVersion, model.value?.taskVariantId ?? null)])
   }
 
   const rememberRelease = (version: ModelVersion, modelName: string) => {
@@ -335,20 +335,20 @@ export const useModelWorkspaceStore = defineStore('modelWorkspace', () => {
     if (!dirty.value) markDirty()
   }
 
-  const branchSnapshot = async (snapshotData: JsonObject, snapshotLanguages: WorkspaceLanguage[], name: string, snapshotTask: TaskVersionReference | null = null, snapshotTaskEdit: TaskEditDocument | null = null) => {
+  const branchSnapshot = async (snapshotData: JsonObject, snapshotLanguages: WorkspaceLanguage[], name: string, snapshotTask: TaskVersionReference | null = null, snapshotTaskEdit: TaskEditDocument | null = null, variantId?: string | null) => {
     resetIdentity()
     languages.value = cloneJson(snapshotLanguages)
     data.value = normalizeModelSnapshot(snapshotData, name)
     data.value = { ...data.value, name }
     await loadLanguages(snapshotLanguages)
-    await loadAssignedTask(snapshotTask)
+    await loadAssignedTask(snapshotTask, variantId)
     if (snapshotTaskEdit) updateTaskEditDocument(snapshotTaskEdit.document)
     markDirty()
   }
 
   const branchVersion = async (sourceModel: Model, versionId: ApiId, name: string) => {
     const snapshot = (await modelService.getVersion(sourceModel, versionId)).data
-    await branchSnapshot(snapshot.data, selectedLanguagesFrom(snapshot), name, snapshot.taskVersion, snapshot.taskEditSnapshot)
+    await branchSnapshot(snapshot.data, selectedLanguagesFrom(snapshot), name, snapshot.taskVersion, snapshot.taskEditSnapshot, sourceModel.taskVariantId ?? null)
   }
 
   const updateTaskEditDocument = (document: JsonObject) => {
@@ -432,7 +432,7 @@ export const useModelWorkspaceStore = defineStore('modelWorkspace', () => {
       let currentModel = model.value
       if (!currentModel) {
         initialDraftKey ??= draftKey.value
-        currentModel = (await modelService.create({ name: data.value.name, taskVersion: taskReference.value })).data
+        currentModel = (await modelService.create({ name: data.value.name, taskVersion: taskReference.value, taskVariantId: taskVersion.value?.variant?.id ?? null })).data
         model.value = currentModel
         if (Object.keys(pendingPreferences.value).length > 0) {
           currentModel = (await modelService.update(currentModel.id, { preferences: pendingPreferences.value })).data

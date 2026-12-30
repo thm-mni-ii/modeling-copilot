@@ -91,13 +91,20 @@ async def list_models(
 
 
 async def create_model(body: CreateModel, user: User) -> Document:
+    variant_id = body.task_variant_id
     if body.task_version is not None:
-        from modeling_api.services.tasks import ensure_release_reference
+        from modeling_api.services.tasks import ensure_release_reference, require_variant_access
 
-        await ensure_release_reference(
+        release = await ensure_release_reference(
             body.task_version.task_id, body.task_version.version_id, user
         )
-    return await insert(db.models, model_fields(body, user))
+        if "task_variant_id" not in body.model_fields_set:
+            variant_id = release.get("defaultVariantId")
+        task_variants.find(release["data"], variant_id)
+        await require_variant_access(release, variant_id, user)
+    elif variant_id is not None:
+        raise conflict("A variant needs its task.")
+    return await insert(db.models, model_fields(body, user, variant_id))
 
 
 def model_fields(body: CreateModel, user: User, variant_id: str | None = None) -> Document:
@@ -208,21 +215,28 @@ async def get_shared_task(model_id: UUID, user: User) -> Document:
     return task
 
 
-async def task_for_room(reference: Document, variant_id: str | None = None) -> Document:
+async def task_for_room(reference: Document, variant_id: str | None = "") -> Document:
     """Titel, Text, Release und Einstellungen einer veröffentlichten Aufgabe, wie ein Raum sie bekommt,
     dazu ihre Sprachen; `reference` ist `{taskId, versionId}`. Genutzt beim Teilen und bei der Gruppenarbeit.
-    Ein geteiltes Modell bringt den Text seiner Variante mit."""
+    Ein geteiltes Modell bringt den Text seiner Variante mit; ohne Angabe ("") entscheidet das Release."""
     version = await db.task_version.find_one(
         {"_id": reference["versionId"], "taskId": reference["taskId"], "kind": "release"}
     )
     task = await db.task.find_one({"_id": reference["taskId"]})
     if version is None or task is None:
         raise not_found()
-    data = task_variants.data_for(version.get("data", {}), variant_id)
+    default = version.get("defaultVariantId")
+    variant = task_variants.find(version["data"], variant_id) if variant_id else None
+    text = task_variants.data_for(version["data"], variant.id if variant else None)["contentHtml"]
+    # A room has no steps: if nothing else sets the variant apart, visitors can keep the one everybody may use.
+    if variant_id == "" or variant and not variant.start_model and text == task_variants.data_for(version["data"], default)["contentHtml"]:
+        variant_id = default
+    data = task_variants.data_for(version["data"], variant_id)
     return {
         "title": task.get("name", ""),
         "contentHtml": data.get("contentHtml", ""),
         "taskVersion": reference,
+        "taskVariantId": variant_id,
         # What the task prescribes for working on it, so the room follows it as the private model does.
         "settings": {
             "autonomyMode": data.get("autonomyMode", "free"),

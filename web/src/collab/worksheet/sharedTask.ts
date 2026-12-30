@@ -23,6 +23,8 @@ export const sharedTaskSettings = shallowRef<SharedTaskSettings | null>(null)
 
 /** Which release of a task the room shows, so a visitor can try to keep the task along with the model; null while none is shown. */
 export const sharedTaskReference = shallowRef<TaskVersionReference | null>(null)
+/** Its variant; undefined in rooms from before the variants, where the release decides. */
+export const sharedTaskVariantId = shallowRef<string | null>()
 
 /** What the dialogs of the task history need of a task of a room, in the shapes of the private history. */
 export interface TaskHistorySource {
