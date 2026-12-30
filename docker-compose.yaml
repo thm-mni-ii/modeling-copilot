@@ -38,7 +38,7 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     env_file:
-      # AI_SERVER_TOKEN; without this file only the local model writes test data.
+      # AI_SERVER_TOKEN; without this file no test data can be generated.
       - {path: .local/secrets/ai-server.env, required: false}
     environment:
       AI_SERVER_URL: https://ki6.mni.thm.de:4443/v1
@@ -242,14 +242,14 @@ services:
     profiles: [workflow-services]
 
   workflow-test-data:
-    image: modeling-copilot/test-data:v9
+    image: modeling-copilot/test-data:v25
     build:
       context: ./dagu/workflow-services
       dockerfile: test-data/Dockerfile
     profiles: [workflow-services]
 
   workflow-design-check:
-    image: modeling-copilot/design-check:v5
+    image: modeling-copilot/design-check:v9
     build:
       context: ./dagu/workflow-services
       dockerfile: design-check/Dockerfile

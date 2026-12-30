@@ -120,15 +120,10 @@ class DatabaseResult(ApiSchema):
 
 
 class TestDataRequest(ApiSchema):
-    wishes: str = Field(default="", max_length=4_000, description="What the rows should be like, in own words; may contain an SQL query to be tested.")
-    rows: int = Field(default=10, ge=1, le=30, description="Rows for each main table unless the wishes say otherwise.")
+    rows: int = Field(default=8, ge=1, le=30, description="Rows for each main table unless the wishes say otherwise.")
     task: str = Field(default="", max_length=10_000, description="Task the model was drawn for.")
-    model: str | None = Field(default=None, max_length=200, description="Language model of the AI server; without it the local model writes the rows.")
-
-
-class TestDataModels(ApiSchema):
-    models: list[str] = Field(description="Language models the AI server offers at the moment.")
-    message: str | None = Field(default=None, description="Why there are none.")
+    wishes: str = Field(default="", max_length=4_000, description="What the rows should be like, in own words.")
+    limits: Literal["none", "some", "many"] = Field(default="some", description="How many rows follow reality although the design cannot take them: wrong types, repetitions, missing values.")
 
 
 class RejectedRow(ApiSchema):
@@ -226,77 +221,49 @@ class DesignCheck(ApiSchema):
     normal_forms: list[NormalForm] = Field(default_factory=list)
 
 
-class UserTestStart(ApiSchema):
-    continues: bool = Field(default=False, description="Next round after a revision: the last case is tried again first.")
-    task: str = Field(default="", max_length=10_000, description="Task the model was drawn for.")
-
-
-class UserTestPrediction(ApiSchema):
-    expectation: Literal["works", "fails", "unsure"]
-    text: str = Field(min_length=1, max_length=2_000)
-
-
-class UserTestExplanation(ApiSchema):
-    text: str = Field(min_length=1, max_length=2_000)
-
-
-class UserTestData(ApiSchema):
-    model: str
-    row_count: int
-
-
-class UserTestRetest(ApiSchema):
-    status: Literal["solved", "open", "unclear"]
-    event: str
-    statement: str
-
-
-class UserTestField(ApiSchema):
-    label: str
-    value: str
-    means: str | None = Field(description="What a reference stands for.")
-
-
-class UserTestTask(ApiSchema):
-    table: str
-    kind: Literal["insert", "update", "delete", "search", "full"]
-    situation: str
-    question: str
-    worded_by: str | None = Field(description="Language model; null for the plain texts of the case.")
-    entry: str | None = Field(description="Row that is changed, deleted or looked at.")
-    fields: list[UserTestField]
-
-
-class UserTestOutcome(ApiSchema):
-    occurred: bool
-    statement: str
-    answer: str | None = Field(description="Error message of the database.")
-    row_count: int | None
-    reflection: str
-    table: str
-    columns: list[str]
-    rows: list[dict[str, str | None]]
-    element_ids: list[str]
-
-
-class UserTest(ApiSchema):
-    """For the person who is to find the weakness: names neither rule nor repair, and the outcome only after the prediction."""
+class EvidenceItem(ApiSchema):
+    """Something the design cannot handle, as a statement that can be tried."""
 
     id: str
-    generation_id: str
+    test: Literal["store_two_things", "split_field", "add_value", "change_fact", "store_alone", "delete_one", "wrong_type", "other_notation", "contradiction", "second_partner", "refused_row"]
+    table: str
+    columns: list[str]
+    element_ids: list[str]
+    seen: Literal["rejected", "rows", "trial"] = Field(description="What showed it: a refused row, stored rows, or a trial with values of stored rows.")
+    question: str
+    learning: str
+    violates: str | None = Field(description="Normal form or rule of the database.")
+    sql: list[str] = Field(description="Statements that show it, in this order.")
+    rows: list[dict[str, str | None]] = Field(description="Stored rows it is about.")
+
+
+class EvidenceForm(ApiSchema):
+    table: str
+    highest: Literal["none", "1NF", "2NF", "3NF", "BCNF"] | None = Field(description="Highest form left if the dependencies hold; null when no rows tested any.")
+    violations: list[NormalFormViolation]
+
+
+class DesignEvidenceList(ApiSchema):
+    id: str
     started_at: datetime
-    round: int
-    state: Literal["waiting", "running", "succeeded", "failed"]
-    phase: Literal["structure", "preparing", "predict", "try", "explain", "revise", "clear", "failed"]
-    stage: Literal["structure", "data", "check", "task"] | None = None
+    state: Literal["running", "succeeded", "failed"]
     message: str | None = None
-    data: UserTestData | None = None
-    retest: UserTestRetest | None = None
-    not_observed: int | None = Field(default=None, description="Situations that the rows did not show.")
-    task: UserTestTask | None = None
-    prediction: UserTestPrediction | None = None
-    outcome: UserTestOutcome | None = None
-    explanation: str | None = None
+    items: list[EvidenceItem]
+    normal_forms: list[EvidenceForm] = Field(default_factory=list)
+    coincidences: int = Field(default=0, description="Entries left out because the language model considers them an accident of the rows.")
+    worded_by: str | None = Field(default=None, description="Language model; null for the plain texts.")
+
+
+class EvidenceResult(ApiSchema):
+    error: str | None
+    rows: list[dict[str, str | None]]
+    row_count: int | None
+
+
+class EvidenceOutcome(ApiSchema):
+    holds: bool | None = Field(description="False when the design cannot handle it, as found before.")
+    statement: str
+    results: list[EvidenceResult] = Field(description="One for each statement that ran; the first refused one is the last.")
 
 
 class ColumnDraft(ReviewedColumn):

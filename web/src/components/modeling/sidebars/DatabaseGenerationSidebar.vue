@@ -1,8 +1,7 @@
 <template>
   <div class="database-generation pa-2">
     <v-btn block color="primary" prepend-icon="mdi-play" :loading="starting" :disabled="running || !modelId" @click="start">Start</v-btn>
-    <v-btn block class="mt-2" color="primary" variant="tonal" prepend-icon="mdi-school-outline" :disabled="starting || running || !modelId" @click="emit('guided', true)">Start User Test Run</v-btn>
-    <v-btn v-if="openTest" block class="mt-1" size="small" variant="text" @click="emit('guided', false)">Continue the last User Test Run</v-btn>
+    <v-btn block class="mt-1" size="small" variant="text" prepend-icon="mdi-arrow-left" @click="emit('leave')">Try out the model</v-btn>
     <v-alert v-if="startError || error" type="error" variant="tonal" density="compact" class="mt-3">
       {{ startError || 'The result could not be loaded.' }}
       <v-btn v-if="!startError" size="small" variant="text" @click="reload">Try again</v-btn>
@@ -16,7 +15,7 @@
       <v-progress-linear v-if="running" :model-value="100 * finishedSteps(generation.steps) / generation.steps.length" aria-label="Workflow progress" />
       <v-alert v-if="outdated" type="info" variant="tonal" density="compact" class="mb-2">The model has changed since this run.</v-alert>
       <p v-if="generation.reusedFrom" class="text-caption text-medium-emphasis mb-2">The model has not changed, so the analysis from {{ new Date(generation.reusedFrom).toLocaleString() }} is used.</p>
-      <v-btn v-if="reviewable" block class="mb-2" color="warning" variant="flat" prepend-icon="mdi-table-edit" @click="reviewing = true">Review schema</v-btn>
+      <v-btn v-if="reviewable" block class="mb-2" color="warning" variant="flat" prepend-icon="mdi-table-edit" @click="reviewing = true">Show tables</v-btn>
       <template v-else-if="database">
         <v-btn block class="mb-2" color="primary" variant="flat" prepend-icon="mdi-database-search-outline" @click="browsing = true">Open database</v-btn>
         <DatabaseDialog :key="`database-${generation.id}`" v-model="browsing" :generation-id="generation.id" :expires-at="database.expiresAt" :schema="schema" @changed="reload" />
@@ -67,8 +66,8 @@ import RelationalSchemaTables from './RelationalSchemaTables.vue'
 import SchemaReviewDialog from './SchemaReviewDialog.vue'
 import WorkflowStepList from './WorkflowStepList.vue'
 
-const props = defineProps<{ modelId: string | null; openTest: boolean }>()
-const emit = defineEmits<{ guided: [fresh: boolean] }>()
+const props = defineProps<{ modelId: string | null }>()
+const emit = defineEmits<{ leave: [] }>()
 const context = useDatabaseGeneration()
 const dialectNames: Record<string, string> = { postgresql: 'PostgreSQL', mysql: 'MySQL' }
 

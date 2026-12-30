@@ -346,20 +346,18 @@ spec:
       serviceAccountName: workflow-runner
       containers:
         - name: service
-          image: modeling-copilot/test-data:v9
+          image: modeling-copilot/test-data:v25
           imagePullPolicy: IfNotPresent
-          command: [python3, -u, /app/workflow_server.py, /app/src/main.py, --port, "30091"]
+          command: [python, -u, /app/workflow_server.py, /app/src/main.py, --port, "30091"]
           ports: [{name: test-data-svc, containerPort: 30091}]
           # Requests run one after another, so a probe waits while the model works; stay ready for up to an hour.
           readinessProbe: {httpGet: {path: /healthz, port: test-data-svc}, periodSeconds: 5, failureThreshold: 720}
-          # The local model (5.2 GB) is only loaded during a run that asks for it.
           env:
-            - {name: TEST_DATA_MODEL_THREADS, value: "4"}
             - {name: AI_SERVER_URL, value: "https://ki6.mni.thm.de:4443/v1"}
             - {name: AI_SERVER_TOKEN, valueFrom: {secretKeyRef: {name: ai-server, key: AI_SERVER_TOKEN, optional: true}}}
           resources:
-            requests: {cpu: 250m, memory: 1Gi}
-            limits: {cpu: "4", memory: 8Gi}
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
           volumeMounts: [{name: workflow-data, mountPath: /work/evaluations}]
       volumes:
         - {name: workflow-data, persistentVolumeClaim: {claimName: workflow-data}}
@@ -380,7 +378,7 @@ spec:
       serviceAccountName: workflow-runner
       containers:
         - name: service
-          image: modeling-copilot/design-check:v5
+          image: modeling-copilot/design-check:v9
           imagePullPolicy: IfNotPresent
           command: [python, -u, /app/workflow_server.py, /app/src/main.py, --port, "30092"]
           ports: [{name: design, containerPort: 30092}]

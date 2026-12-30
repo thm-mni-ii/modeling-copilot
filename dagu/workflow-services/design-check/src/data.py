@@ -66,15 +66,18 @@ class DataCheck:
             for row in self.rows[table]:
                 if row[name] is not None:
                     groups[row[name]].append(row)
-            repeated = [rows for rows in groups.values() if len(rows) > 1]
-            if len(repeated) < MIN_REPEATED:
-                continue
-            dependents = [other for other in candidates if other != name
-                          and all(len({row[other] for row in rows}) == 1 for rows in repeated)
+            dependents = [other for other in candidates if other != name and self.agree(groups, other)
                           and len({rows[0][other] for rows in groups.values()} - {None}) > 1]
             if dependents and (best is None or len(dependents) > len(best[1])):
                 best = name, dependents, groups
         return best
+
+    @staticmethod
+    def agree(groups: dict[str, list[dict]], column: str) -> bool:
+        """Whether repeated values come with one value of this column. A missing one says nothing about it."""
+        told = [[row[column] for row in rows if row[column] is not None] for rows in groups.values()]
+        repeated = [values for values in told if len(values) > 1]
+        return len(repeated) >= MIN_REPEATED and all(len(set(values)) == 1 for values in repeated)
 
     def lists(self, table: str, column: str) -> tuple[list[dict], bool] | None:
         """Rows with several values in one field, and whether they are certain. Equally many parts everywhere are a format, not a list."""

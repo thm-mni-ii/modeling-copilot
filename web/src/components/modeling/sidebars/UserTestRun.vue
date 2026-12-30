@@ -1,112 +1,89 @@
 <template>
   <div class="user-test pa-2">
     <div class="d-flex align-center ga-2 mb-2">
-      <h2 class="text-subtitle-1">User Test Run</h2>
-      <span v-if="test" class="text-caption text-medium-emphasis">Round {{ test.round }}</span>
+      <h2 class="text-subtitle-1">Try out the model</h2>
       <v-spacer />
-      <v-btn size="small" variant="text" prepend-icon="mdi-format-list-numbered" @click="emit('leave', testId || null)">Single steps</v-btn>
+      <v-btn size="small" variant="text" prepend-icon="mdi-format-list-numbered" @click="emit('leave')">Workflow steps</v-btn>
     </div>
-
-    <v-alert v-if="failure || error" type="error" variant="tonal" density="compact" class="mb-3">
-      {{ failure || 'The test could not be loaded.' }}
-      <template #append><v-btn v-if="error" size="small" variant="text" @click="reload">Try again</v-btn></template>
+    <v-alert v-if="failure || run.error.value" type="error" variant="tonal" density="compact" class="mb-3">
+      {{ failure || 'The run could not be loaded.' }}
+      <template v-if="!failure" #append><v-btn size="small" variant="text" @click="run.reload">Try again</v-btn></template>
     </v-alert>
-    <v-alert v-if="test?.retest" :type="RETEST[test.retest.status].type" variant="tonal" density="compact" class="mb-3" :title="RETEST[test.retest.status].title">
-      <p class="text-body-2 mb-1">{{ test.retest.event }}</p>
-      <p class="text-body-2">{{ test.retest.statement }}</p>
+    <v-alert v-if="run.generation.value && run.outdated.value" type="info" variant="tonal" density="compact" class="mb-3">
+      The model has changed since these tables were created.
+      <template #append><v-btn size="small" variant="text" :loading="busy" @click="start">Start again</v-btn></template>
     </v-alert>
 
     <ol class="steps">
-      <li v-for="(step, index) in steps" :key="step.id" class="step" :class="{ 'step--later': index > current }" :aria-current="index === current ? 'step' : undefined">
+      <li v-for="(title, index) in STEPS" :key="title" class="step" :class="{ 'step--later': index > current }" :aria-current="index === current ? 'step' : undefined">
         <v-icon :icon="index < current ? 'mdi-check-circle' : `mdi-numeric-${index + 1}-circle${index === current ? '' : '-outline'}`" :color="index < current ? 'success' : index === current ? 'primary' : undefined" class="step-icon" />
         <div class="step-content">
-          <h3 class="text-body-1" :class="{ 'font-weight-medium': index === current }">{{ step.title }}</h3>
+          <h3 class="text-body-1" :class="{ 'font-weight-medium': index === current }">{{ title }}</h3>
 
-          <template v-if="step.id === 'tables'">
-            <template v-if="index === current">
-              <v-btn v-if="run.reviewable.value" block color="primary" class="mt-2" prepend-icon="mdi-table-edit" @click="run.reviewing.value = true">Review tables</v-btn>
-              <template v-else-if="startFailed">
-                <v-alert v-if="run.generation.value" type="error" variant="tonal" density="compact" class="my-2">{{ failedStep?.resultSummary ?? 'The tables could not be created.' }}</v-alert>
-                <v-btn block color="primary" :loading="busy" @click="start(false)">Start again</v-btn>
+          <template v-if="index === 0">
+            <v-btn v-if="run.reviewable.value" block color="primary" class="mt-2" prepend-icon="mdi-table-eye" @click="run.reviewing.value = true">Show tables</v-btn>
+            <template v-else-if="run.database.value">
+              <v-btn block variant="tonal" class="mt-2" prepend-icon="mdi-database-search-outline" :disabled="run.browsing.value" @click="run.browsing.value = true">Open database</v-btn>
+            </template>
+            <p v-else-if="run.running.value" class="text-body-2 text-medium-emphasis" role="status"><v-progress-linear indeterminate class="my-2" />The model is being turned into tables.</p>
+            <template v-else-if="!loading">
+              <v-alert v-if="failedStep" type="error" variant="tonal" density="compact" class="my-2">{{ failedStep.resultSummary ?? 'The tables could not be created.' }}</v-alert>
+              <v-btn block color="primary" class="mt-2" prepend-icon="mdi-play" :loading="busy" @click="start">Create tables from the model</v-btn>
+            </template>
+          </template>
+
+          <template v-else-if="index === 1 && run.database.value">
+            <p v-if="generating" class="text-body-2 text-medium-emphasis" role="status"><v-progress-linear indeterminate class="my-2" />Writing rows. This usually takes about a minute, longer if the AI server has to load the model first.</p>
+            <template v-else>
+              <v-alert v-if="data?.state === 'failed'" type="error" variant="tonal" density="compact" class="my-2">{{ data.message }}</v-alert>
+              <template v-else-if="data">
+                <p class="text-body-2" role="status">{{ inserted }} rows added{{ data.rejected.length ? `, ${data.rejected.length} refused by the database` : '' }}.</p>
+                <details v-if="data.rejected.length" class="text-caption mt-1">
+                  <summary>Refused rows</summary>
+                  <ul class="pl-4">
+                    <li v-for="(row, number) in data.rejected" :key="number"><strong>{{ row.table }}</strong>: {{ Object.values(row.values).map(value => value ?? 'NULL').join(', ') }}<br><span class="text-medium-emphasis">{{ row.error }}</span></li>
+                  </ul>
+                </details>
+                <v-btn v-if="!formOpen" size="small" variant="text" class="px-0" prepend-icon="mdi-plus" @click="formOpen = true">Add more rows</v-btn>
               </template>
-              <v-btn v-else-if="run.database.value && failure" block color="primary" class="mt-2" :loading="busy" @click="prepare">Try again</v-btn>
-              <p v-else class="text-body-2 text-medium-emphasis" role="status"><v-progress-linear indeterminate class="my-2" />Your model is being turned into tables.</p>
+              <form v-if="formOpen || data?.state !== 'succeeded'" class="mt-2" @submit.prevent="generate">
+                <v-text-field v-model.number="rows" type="number" min="1" max="30" label="Rows per table, roughly" density="compact" variant="outlined" hide-details class="mb-1" />
+                <v-checkbox v-if="task" v-model="withTask" label="Include the task description" density="compact" hide-details />
+                <v-select v-model="limits" :items="LIMITS" label="Rows that do not fit the model" hint="Real-life values that the tables, keys or data types cannot take. Some of them are refused." persistent-hint density="compact" variant="outlined" class="mt-2 mb-2" />
+                <v-textarea v-model="wishes" label="Instructions (optional)" placeholder="For example: two people with the same name" rows="2" auto-grow max-rows="8" density="compact" variant="outlined" maxlength="4000" hide-details class="mt-1 mb-2" />
+                <v-btn block type="submit" color="primary" prepend-icon="mdi-database-plus-outline" :loading="busy" :disabled="!(rows >= 1 && rows <= 30)">Generate data</v-btn>
+              </form>
+              <v-btn v-if="!list" block size="small" variant="text" class="mt-1" :disabled="busy" @click="check">Check only the rows already there</v-btn>
             </template>
           </template>
 
-          <template v-else-if="step.id === 'data'">
-            <template v-if="index === current && test?.phase === 'failed'">
-              <v-alert type="error" variant="tonal" density="compact" class="my-2">{{ test.message }}</v-alert>
-              <v-btn block color="primary" :loading="busy" @click="prepare">Try again</v-btn>
-            </template>
-            <p v-else-if="index === current" class="text-body-2 text-medium-emphasis" role="status"><v-progress-linear indeterminate class="my-2" />{{ STAGES[test?.stage ?? 'structure'] }}</p>
-            <p v-else-if="test?.data" class="text-caption text-medium-emphasis">{{ test.data.rowCount }} rows, written by {{ test.data.model }}</p>
-          </template>
-
-          <template v-else-if="step.id === 'predict' && test?.task">
-            <p class="text-body-2 mt-1 situation">{{ test.task.situation }}</p>
-            <v-table density="compact" class="my-2 fields">
-              <caption class="text-caption text-medium-emphasis text-left">{{ KINDS[test.task.kind].action }} <strong>{{ test.task.table }}</strong>{{ test.task.entry ? `, entry ${test.task.entry}` : '' }}</caption>
-              <tbody>
-                <tr v-for="field in test.task.fields" :key="field.label"><th scope="row">{{ field.label }}</th><td>{{ field.value }}<span v-if="field.means" class="text-medium-emphasis"> ({{ field.means }})</span></td></tr>
-              </tbody>
-            </v-table>
-            <p class="text-body-2 font-weight-medium">{{ test.task.question }}</p>
-            <form v-if="index === current" class="mt-1" @submit.prevent="predict">
-              <v-radio-group v-model="expectation" density="compact" hide-details label="My prediction">
-                <v-radio v-for="option in OPTIONS" :key="option" :value="option" :label="KINDS[test.task.kind][option]" />
-              </v-radio-group>
-              <v-textarea v-model="reason" label="What will happen, and why?" rows="2" auto-grow variant="outlined" density="compact" maxlength="2000" hide-details class="my-2" />
-              <v-btn block type="submit" color="primary" :loading="busy" :disabled="!expectation || !reason.trim()">Save prediction</v-btn>
-            </form>
-            <p v-else-if="test.prediction" class="text-body-2 answer mt-1"><strong>{{ KINDS[test.task.kind][test.prediction.expectation] }}.</strong> {{ test.prediction.text }}</p>
-          </template>
-
-          <template v-else-if="step.id === 'try'">
-            <v-btn v-if="index === current" block color="primary" class="mt-2" prepend-icon="mdi-play" :loading="busy" @click="carryOut">Carry it out in my database</v-btn>
-            <template v-else-if="test?.outcome">
-              <p class="text-body-2 font-weight-medium" role="status">{{ test.outcome.statement }}</p>
-              <p v-if="test.outcome.answer" class="text-caption text-medium-emphasis">Answer of the database: {{ test.outcome.answer }}</p>
+          <template v-else-if="index === 2 && list">
+            <p v-if="list.state === 'running'" class="text-body-2 text-medium-emphasis" role="status"><v-progress-linear indeterminate class="my-2" />Checking the normal forms and trying out what goes wrong.</p>
+            <template v-else>
+              <v-alert v-if="list.state === 'failed'" type="error" variant="tonal" density="compact" class="my-2">{{ list.message }}</v-alert>
+              <ul v-else class="forms">
+                <li v-for="form in list.normalForms" :key="form.table" class="text-body-2">
+                  <strong>{{ form.table }}</strong>: {{ formText(form) }}
+                  <button v-for="violation in form.violations" :key="violation.id" type="button" class="violation text-caption" @click="show({ table: form.table, columns: [...violation.determinant, ...violation.dependents], rows: violation.rows, elementIds: violation.elementIds, violating: violation.dependents })">Not {{ violation.form }}: {{ violation.reason }}</button>
+                </li>
+              </ul>
+              <v-btn size="small" variant="text" class="px-0" prepend-icon="mdi-refresh" :loading="busy" :disabled="generating" @click="check">Check again</v-btn>
             </template>
           </template>
 
-          <template v-else-if="step.id === 'explain' && test?.outcome">
-            <p class="text-body-2 mt-1">{{ test.outcome.reflection }}</p>
-            <v-btn size="small" variant="text" class="px-0" prepend-icon="mdi-crosshairs-gps" @click="showOutcome">Show it in the diagram and the table</v-btn>
-            <form v-if="index === current" @submit.prevent="explain">
-              <v-textarea v-model="explanation" label="Your explanation" rows="3" auto-grow variant="outlined" density="compact" maxlength="2000" hide-details class="my-2" />
-              <v-btn block type="submit" color="primary" :loading="busy" :disabled="!explanation.trim()">Save explanation</v-btn>
-            </form>
-            <p v-else class="text-body-2 answer">{{ test.explanation }}</p>
-          </template>
-
-          <template v-else-if="step.id === 'revise' && index === current">
-            <template v-if="test?.phase === 'clear'">
-              <p class="text-body-2 mt-1">No everyday case caused a problem in {{ test.data?.rowCount }} rows. This does not prove that your design has no weakness.</p>
-              <p v-if="test.notObserved" class="text-body-2 mt-1">{{ test.notObserved === 1 ? 'One case' : `${test.notObserved} cases` }} that might be difficult did not come up in these rows. Another round writes new ones.</p>
-            </template>
-            <p v-else-if="!test?.outcome?.occurred" class="text-body-2 mt-1">The case caused no problem this time. Another round looks for a new one.</p>
-            <p v-else class="text-body-2 mt-1">Change your model so that this case works. Your last case is then tried again.</p>
-            <p v-if="!run.outdated.value" class="text-caption text-medium-emphasis mt-1">Your model has not changed since this round.</p>
-            <v-btn block color="primary" class="mt-2" prepend-icon="mdi-refresh" :loading="busy" @click="start(true)">Test again</v-btn>
-          </template>
+          <DesignEvidence v-else-if="index === 3 && list?.state === 'succeeded'" :key="list.id" :evidence="list" class="mt-1" @show="show" />
         </div>
       </li>
     </ol>
 
-    <v-btn v-if="run.database.value && !run.browsing.value" block variant="tonal" class="mt-3" prepend-icon="mdi-database-search-outline" @click="run.browsing.value = true">Open database</v-btn>
-    <v-alert v-else-if="databaseGone" type="info" variant="tonal" density="compact" class="mt-3">
-      The database of this round no longer exists.
-      <template #append><v-btn size="small" variant="text" :loading="busy" @click="start(true)">Test again</v-btn></template>
-    </v-alert>
     <SchemaReviewDialog v-if="run.reviewable.value" :key="`review-${run.generationId.value}`" v-model="run.reviewing.value" :generation-id="run.generationId.value" :schema="run.reviewable.value" @confirmed="run.browseWhenReady" />
-    <DatabaseDialog v-if="run.database.value" ref="dialog" :key="`database-${run.generationId.value}`" v-model="run.browsing.value" guided :generation-id="run.generationId.value" :expires-at="run.database.value.expiresAt" :schema="run.schema.value" @changed="run.reload" />
+    <DatabaseDialog v-if="run.database.value" ref="dialog" :key="`database-${run.generationId.value}`" v-model="run.browsing.value" :generation-id="run.generationId.value" :expires-at="run.database.value.expiresAt" :schema="run.schema.value" @changed="reset" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import type { UserTest } from '@/services/api/types/databaseGeneration'
+import { computed, nextTick, ref, watch } from 'vue'
+import type { DesignEvidenceList, EvidenceForm, TestDataRequest, TestDataRun } from '@/services/api/types/databaseGeneration'
 import databaseGenerations from '@/services/databaseGenerations'
 import { useDatabaseGeneration } from '@/composables/useDatabaseGeneration'
 import { useEvaluationResult } from '@/composables/useEvaluationResult'
@@ -114,109 +91,100 @@ import { useGenerationRun } from '@/composables/useGenerationRun'
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
 import { apiMessage } from '@/utils/apiMessage'
 import { taskText } from '@/utils/taskText'
-import { isFinished } from '@/utils/workflowSteps'
 import DatabaseDialog from './DatabaseDialog.vue'
+import type { DesignPlace } from './DatabaseDesignCheck.vue'
+import DesignEvidence from './DesignEvidence.vue'
 import SchemaReviewDialog from './SchemaReviewDialog.vue'
 
-type Expectation = NonNullable<UserTest['prediction']>['expectation']
+const STEPS = ['Tables', 'Data', 'Check', 'What goes wrong']
+const LIMITS = [{ title: 'None', value: 'none' }, { title: 'Some', value: 'some' }, { title: 'Many (takes longer)', value: 'many' }]
 
-const OPTIONS: Expectation[] = ['works', 'fails', 'unsure']
-const KINDS: Record<NonNullable<UserTest['task']>['kind'], Record<Expectation | 'action', string>> = {
-  insert: { action: 'New entry in', works: 'It will be stored', fails: 'It will not be stored', unsure: 'I am not sure' },
-  update: { action: 'Change in', works: 'There will be one clear answer', fails: 'There will be no clear answer', unsure: 'I am not sure' },
-  delete: { action: 'Delete from', works: 'Everything else is still known', fails: 'More than this entry is lost', unsure: 'I am not sure' },
-  search: { action: 'Search in', works: 'It will find what I am looking for', fails: 'It will not find it', unsure: 'I am not sure' },
-  full: { action: 'Already filled in', works: 'There is a place for it', fails: 'There is no place for it', unsure: 'I am not sure' }
-}
-const STAGES: Record<NonNullable<UserTest['stage']>, string> = {
-  structure: 'Looking at your tables.', data: 'Writing everyday rows for your tables. This usually takes one to three minutes.',
-  check: 'Trying out everyday cases.', task: 'Choosing a case for you.'
-}
-const RETEST = {
-  solved: { type: 'success', title: 'Your last case works now' }, open: { type: 'warning', title: 'Your last case is still open' }, unclear: { type: 'info', title: 'Your last case did not come up' }
-} as const
-
-const props = defineProps<{ modelId: string; testId: string | null }>()
-const emit = defineEmits<{ leave: [testId: string | null] }>()
+const props = defineProps<{ modelId: string }>()
+const emit = defineEmits<{ leave: [] }>()
 const context = useDatabaseGeneration()
 const workspace = useModelWorkspaceStore()
 
+const run = useGenerationRun()
+const failedStep = computed(() => run.generation.value?.steps.find(step => step.status === 'failed'))
+const databaseId = computed(() => run.database.value ? run.generationId.value : '')
+// 'waiting' ends the polling while there is nothing yet.
+const { result: dataResult, reload: reloadData } = useEvaluationResult<TestDataRun | { state: 'waiting' }>(
+  () => databaseId.value, async id => ({ data: (await databaseGenerations.latestTestData(id)).data ?? { state: 'waiting' } }), () => Boolean(databaseId.value))
+const data = computed(() => dataResult.value && 'id' in dataResult.value ? dataResult.value : null)
+const generating = computed(() => data.value?.state === 'running')
+const inserted = computed(() => Object.values(data.value?.inserted ?? {}).reduce((sum, count) => sum + count, 0))
+const { result: listResult, reload: reloadList } = useEvaluationResult<DesignEvidenceList | { state: 'waiting' }>(
+  () => databaseId.value, async id => ({ data: (await databaseGenerations.latestEvidence(id)).data ?? { state: 'waiting' } }), () => Boolean(databaseId.value))
+/** While rows are being written, the earlier list no longer fits. */
+const list = computed(() => !generating.value && listResult.value && 'id' in listResult.value ? listResult.value : null)
+const current = computed(() => !run.database.value ? 0 : !list.value ? 1 : list.value.state === 'succeeded' ? 3 : 2)
+
+const formText = ({ highest, violations }: EvidenceForm) =>
+  highest === null ? 'not determined, no repeated values' : violations.length ? highest === 'none' ? 'not in 1NF' : `at most ${highest}` : 'no violation found'
+
 const busy = ref(false)
 const failure = ref('')
-const testId = ref(props.testId ?? '')
-const { result: test, error, reload } = useEvaluationResult<UserTest>(() => testId.value, id => databaseGenerations.userTest(id), () => Boolean(testId.value))
-const run = useGenerationRun()
-watch(() => test.value?.generationId, id => { if (id && id !== run.generationId.value) run.generationId.value = id }, { immediate: true })
-
-const steps = computed(() => [
-  { id: 'tables', title: 'Create the tables' }, { id: 'data', title: 'Fill them with everyday data' },
-  ...(test.value?.phase === 'clear' ? [{ id: 'revise', title: 'Result' }] : [
-    { id: 'predict', title: 'Predict what happens' }, { id: 'try', title: 'Try it out' }, { id: 'explain', title: 'Explain it' }, { id: 'revise', title: 'Improve your model' }])
-])
-const current = computed(() => ({ structure: 0, preparing: 1, failed: 1, predict: 2, clear: 2, try: 3, explain: 4, revise: 5 })[test.value?.phase ?? 'structure'])
-const startFailed = computed(() => run.generation.value ? isFinished(run.generation.value.state) && !run.database.value : Boolean(failure.value))
-const failedStep = computed(() => run.generation.value?.steps.find(step => step.status === 'failed'))
-// One database per person: another run may have replaced it. Before that, the tables are still being created.
-const databaseGone = computed(() => Boolean(run.generation.value && !run.running.value && !run.database.value && test.value && !['structure', 'clear'].includes(test.value.phase)))
-
 const act = async (action: () => Promise<unknown>, fallback: string) => {
-  if (busy.value) return false
+  if (busy.value) return
   busy.value = true
   failure.value = ''
   try {
     await action()
-    await reload()
-    return true
   } catch (cause) {
     failure.value = apiMessage(cause, fallback)
-    return false
   } finally {
     busy.value = false
   }
 }
+const start = () => act(async () => {
+  if (context) run.follow((await databaseGenerations.start(await context.saveModel())).data.id)
+}, 'The tables could not be created.')
 
-const start = (continues: boolean) => act(async () => {
-  if (!context) return
-  const { data } = await databaseGenerations.startUserTest(await context.saveModel(), continues, taskText(workspace.taskVersion?.data.contentHtml ?? ''))
-  expectation.value = null
-  reason.value = explanation.value = ''
-  run.follow(data.generationId)
-  testId.value = data.id
-}, 'The test could not be started.')
-onMounted(() => { if (!props.testId) void start(false) })
-
-const prepare = () => act(() => databaseGenerations.prepareUserTest(testId.value), 'The database could not be filled.')
-// Goes on by itself as soon as the confirmed tables exist, also after the page was closed in between.
-watch(() => test.value?.phase === 'structure' && test.value.generationId === run.generation.value?.id && Boolean(run.database.value), ready => { if (ready) void prepare() })
+const rows = ref(8)
+const limits = ref<TestDataRequest['limits']>('some')
+const wishes = ref('')
+const task = computed(() => taskText(workspace.taskVersion?.data.contentHtml ?? '').trim().slice(0, 10_000))
+const withTask = ref(true)
+const formOpen = ref(false)
+const generate = () => act(async () => {
+  await databaseGenerations.generateTestData(databaseId.value, { rows: rows.value, limits: limits.value, wishes: wishes.value.trim(), task: withTask.value ? task.value : '' })
+  formOpen.value = false
+  await reloadData()
+}, 'The data could not be generated.')
+const check = () => act(async () => {
+  await databaseGenerations.collectEvidence(databaseId.value)
+  await reloadList()
+}, 'The rows could not be checked.')
 
 const dialog = ref<InstanceType<typeof DatabaseDialog> | null>(null)
-const showOutcome = async () => {
-  const outcome = test.value?.outcome
-  if (!outcome) return
-  context?.selectElements(outcome.elementIds)
-  run.browsing.value = Boolean(run.database.value)
-  await nextTick()
-  await dialog.value?.refresh()
-  dialog.value?.showPlace(outcome)
-}
-watch(() => test.value?.data, data => { if (data && run.browsing.value) void dialog.value?.refresh() })
-watch(() => test.value?.phase, (phase, before) => {
-  // The table of the case, but nothing in it that would give the result away.
-  if (phase === 'predict' && before === 'preparing' && test.value?.task) {
-    dialog.value?.showPlace({ table: test.value.task.table, columns: [], rows: [], elementIds: [] })
-  }
+// The check starts by itself as soon as the rows are stored.
+watch(generating, (now, before) => {
+  if (now || !before) return
+  void reloadList()
+  void dialog.value?.refresh()
 })
-
-const expectation = ref<Expectation | null>(null)
-const reason = ref('')
-const predict = () => act(async () => {
-  if (expectation.value) await databaseGenerations.predict(testId.value, { expectation: expectation.value, text: reason.value.trim() })
-}, 'Your prediction could not be saved.')
-const carryOut = async () => {
-  if (await act(() => databaseGenerations.carryOut(testId.value), 'The case could not be carried out.')) await showOutcome()
+const reset = () => Promise.all([run.reload(), reloadData(), reloadList()])
+const show = async (place: DesignPlace) => {
+  run.browsing.value = true
+  await nextTick()
+  dialog.value?.showPlace(place)
 }
-const explanation = ref('')
-const explain = () => act(() => databaseGenerations.explain(testId.value, explanation.value.trim()), 'Your explanation could not be saved.')
+
+// The panel unmounts with its tab, so everything comes from the server.
+const loading = ref(true)
+watch(() => props.modelId, async (modelId, _previous, onCleanup) => {
+  let active = true
+  onCleanup(() => { active = false })
+  loading.value = true
+  try {
+    const last = (await databaseGenerations.latest(modelId)).data
+    if (active && last && !run.generationId.value) run.generationId.value = last.id
+  } catch {
+    if (active) failure.value = 'The last run could not be loaded.'
+  } finally {
+    if (active) loading.value = false
+  }
+}, { immediate: true })
 </script>
 
 <style scoped>
@@ -227,8 +195,6 @@ const explain = () => act(() => databaseGenerations.explain(testId.value, explan
 .step--later { opacity: 0.6; }
 .step-icon { flex: none; margin-top: 1px; }
 .step-content { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.situation { white-space: pre-line; }
-.fields th { width: 40%; font-weight: 500; }
-.fields caption { caption-side: top; padding-bottom: 4px; }
-.answer { padding-left: 10px; border-left: 3px solid rgba(var(--v-theme-primary), 0.4); white-space: pre-line; }
+.forms { padding: 0; list-style: none; }
+.violation { display: block; text-align: left; text-decoration: underline; text-underline-offset: 2px; }
 </style>

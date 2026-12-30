@@ -21,9 +21,8 @@ export type DatabaseColumnType = Pick<DatabaseColumn, 'name' | 'type' | 'length'
 export interface DatabaseLogEntry { id: ApiId; at: string; source: 'ui' | 'sql' | 'log' | 'model' | 'reset' | 'generated'; sql: string; error: string | null; rowCount: number | null }
 export interface DatabaseForeignKey { columns: string[]; references: { table: string; columns: string[] } }
 export interface DatabaseTable { name: string; view: boolean; columns: DatabaseColumn[]; primaryKey: string[]; uniques: string[][]; foreignKeys: DatabaseForeignKey[] }
-/** Without `model` the local model writes the rows. */
-export interface TestDataRequest { wishes: string; rows: number; task: string; model: string | null }
-export interface TestDataModels { models: string[]; message: string | null }
+/** `limits` says how many rows follow reality although the design cannot take them. */
+export interface TestDataRequest { rows: number; task: string; wishes: string; limits: 'none' | 'some' | 'many' }
 /** Rejected rows are kept: a realistic row that does not fit says something about the model. */
 export interface TestDataRun { id: ApiId; startedAt: string; finishedAt: string | null; state: 'running' | 'succeeded' | 'failed'; request: TestDataRequest; model: string | null; message: string | null; inserted: Record<string, number>; rejected: { table: string; values: Record<string, string | number | boolean | null>; error: string }[] }
 
@@ -44,20 +43,18 @@ export interface NormalForm {
 export type DesignRejection = TestDataRun['rejected'][number] & { cause: 'duplicate' | 'missing' | 'reference' | 'format' | 'other'; findingId: string | null; followsFrom: number | null }
 export interface DesignCheck { id: ApiId; stage: 'structure' | 'data'; startedAt: string; rowCount: number; findings: DesignFinding[]; rejections: DesignRejection[]; normalForms: NormalForm[] }
 
-/** One round of the guided test. `outcome` only exists after the prediction has been carried out. */
-export interface UserTest {
-  id: ApiId; generationId: ApiId; startedAt: string; round: number; state: 'waiting' | 'running' | 'succeeded' | 'failed'
-  phase: 'structure' | 'preparing' | 'predict' | 'try' | 'explain' | 'revise' | 'clear' | 'failed'
-  stage: 'structure' | 'data' | 'check' | 'task' | null; message: string | null
-  data: { model: string; rowCount: number } | null
-  retest: { status: 'solved' | 'open' | 'unclear'; event: string; statement: string } | null
-  notObserved: number | null
-  /** `wordedBy` is null for the plain texts of the case. */
-  task: { table: string; kind: 'insert' | 'update' | 'delete' | 'search' | 'full'; situation: string; question: string; wordedBy: string | null; entry: string | null; fields: { label: string; value: string; means: string | null }[] } | null
-  prediction: { expectation: 'works' | 'fails' | 'unsure'; text: string } | null
-  outcome: { occurred: boolean; statement: string; answer: string | null; rowCount: number | null; reflection: string; table: string; columns: string[]; rows: Record<string, string | null>[]; elementIds: string[] } | null
-  explanation: string | null
+/** Something the design cannot handle, as statements that can be run. */
+export interface EvidenceItem {
+  id: string; test: DesignFinding['test'] | 'wrong_type' | 'other_notation' | 'contradiction' | 'second_partner' | 'refused_row'; table: string; columns: string[]; elementIds: string[]; seen: 'rejected' | 'rows' | 'trial'
+  question: string; learning: string; violates: string | null; sql: string[]; rows: Record<string, string | null>[]
 }
+export type EvidenceForm = Pick<NormalForm, 'table' | 'highest' | 'violations'>
+/** `wordedBy` is null for the plain texts; `coincidences` counts entries that the language model considers an accident of the rows. */
+export interface DesignEvidenceList {
+  id: ApiId; startedAt: string; state: 'running' | 'succeeded' | 'failed'; message: string | null
+  items: EvidenceItem[]; normalForms: EvidenceForm[]; coincidences: number; wordedBy: string | null
+}
+export interface EvidenceOutcome { holds: boolean | null; statement: string; results: { error: string | null; rows: Record<string, string | null>[]; rowCount: number | null }[] }
 
 /** The parts of relational-schema/v1 that are displayed. */
 export interface RelationalColumn { name: string; type: string; length?: number | null; precision?: number | null; scale?: number | null; nullable: boolean; technical: boolean; elementId: string }

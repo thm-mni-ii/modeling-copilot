@@ -62,6 +62,7 @@ Alle anderen Felder kommen ohne sie aus.
 
 ## Grenzen
 
+- Fehlende Werte zählen bei Abhängigkeiten nicht: Sie belegen nichts und widerlegen nichts.
 - Eine Abhängigkeit aus den Zeilen kann Zufall sein. Sie kann die Normalform senken, aber auch anheben, wenn dadurch ein
   weiterer Schlüssel entsteht. Die Begründung nennt dann zusätzlich den Verstoß nach den festgelegten Schlüsseln.
 - Links in einer Abhängigkeit stehen höchstens zwei Spalten, und zwar Text, ganze Zahlen oder Teile des Schlüssels.

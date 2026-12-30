@@ -9,7 +9,7 @@ artifacts:
 labels:
   purpose: database-generation
   visibility: internal
-  version: v9
+  version: v11
 hist_retention_days: 7
 max_active_runs: 4
 params:
@@ -30,5 +30,5 @@ steps:
       form:
         EVALUATION_INPUT_GZIP_BASE64: ${params.request}
       silent: true
-      # A local model runs on the CPU; the service itself stops after 55 minutes.
-      timeout: 3600
+      # The service itself stops after 15 minutes; loading a model takes most of it.
+      timeout: 1000

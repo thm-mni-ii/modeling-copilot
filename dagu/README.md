@@ -20,13 +20,14 @@ Response-Body ist die bisherige stdout-Ausgabe und wird wie zuvor zum Dagu-Artef
   Danach legt die API daraus eine PostgreSQL-Datenbank an (`user-db`, `user_databases.py`): eine je Person, nach 7 Tagen
   gelöscht, aus dem gespeicherten SQL jederzeit neu aufbaubar. Jede Aktion steht als SQL mit Herkunft in `database_activity`.
   Auf dem Server braucht das Secret `modeling-copilot-api-secrets` dafür `USER_DB_PASSWORD`.
-  `generate-test-data.yaml` (Label `v9`) füllt die Tabellen auf Wunsch mit Testdaten. Die API (`test_data.py`) fügt jede
-  Zeile einzeln ein und speichert Auftrag, Modell, Plan, Zeilen und Ablehnungen dauerhaft in `test_data`.
-  `pose-design-task.yaml` (Label `v1`) formuliert daraus eine Aufgabe für den User Test Run: Die API (`user_tests.py`,
-  `design_cases.py`) baut aus einem bestätigten Befund einen konkreten Fall, prüft ihn in der Datenbank und speichert jede
-  Runde mit allen Antworten in `user_tests`. Der Dienst ist derselbe wie für die Testdaten, damit der KI-Server nie zwei
-  Anfragen gleichzeitig bekommt.
-  `check-design.yaml` (Label `v5`) sucht Schwächen im Entwurf: mit `stage: structure` am bestätigten Schema, mit
+  `generate-test-data.yaml` (Label `v11`) lässt ein Sprachmodell auf dem KI-Server Zeilen für die Tabellen schreiben. Die API
+  (`test_data.py`) fügt jede einzeln ein und speichert Auftrag, Modell, Zeilen und Ablehnungen dauerhaft in `test_data`.
+  Danach startet sie von selbst die Prüfung mit `check-design.yaml`. Aus den Befunden baut sie konkrete Anweisungen
+  (`design_cases.py`), probiert jede in der Datenbank aus und behält nur, was der Entwurf wirklich nicht kann
+  (`design_evidence.py`, Collection `design_evidence`). `word-design-evidence.yaml` (Label `v2`) formuliert daraus in einer
+  einzigen Anfrage je Eintrag eine Frage und das Learning. Beide KI-Workflows nutzen den Dienst `test-data`, damit der KI-Server
+  nie zwei Anfragen gleichzeitig bekommt. Die Modelle stehen in `TEST_DATA_MODELS` und `DESIGN_EVIDENCE_MODELS` der API.
+  `check-design.yaml` (Label `v9`) sucht Schwächen im Entwurf: mit `stage: structure` am bestätigten Schema, mit
   `stage: data` zusätzlich an gespeicherten und abgelehnten Zeilen. Die API (`design_checks.py`) speichert jedes Ergebnis
   in `design_checks`. Vertrag und Regeln: `workflow-services/design-check/README.md`.
 - `workflow-services/`: Container für Workflow-Schritte. `template-service/`
@@ -305,7 +306,7 @@ mit einer binären Pipe aus `cmd.exe` erfolgen (Tags bei Änderungen gemeinsam m
 Compose und Workflow aktualisieren):
 
 ```cmd
-docker image save modeling-copilot/workflow-data:v13 modeling-copilot/graph-parser:v3 modeling-copilot/model-label-extraction:v3 modeling-copilot/synonym-matching:v12 modeling-copilot/one-to-one-graph-matching:v31 modeling-copilot/analytical-feedback:v14 modeling-copilot/feedback-generation:v54 modeling-copilot/pirate-feedback:v2 modeling-copilot/relational-schema:v3 modeling-copilot/type-suggestion:v2 modeling-copilot/test-data:v9 modeling-copilot/design-check:v5 | docker exec -i desktop-control-plane ctr -n k8s.io images import -
+docker image save modeling-copilot/workflow-data:v13 modeling-copilot/graph-parser:v3 modeling-copilot/model-label-extraction:v3 modeling-copilot/synonym-matching:v12 modeling-copilot/one-to-one-graph-matching:v31 modeling-copilot/analytical-feedback:v14 modeling-copilot/feedback-generation:v54 modeling-copilot/pirate-feedback:v2 modeling-copilot/relational-schema:v3 modeling-copilot/type-suggestion:v2 modeling-copilot/test-data:v25 modeling-copilot/design-check:v9 | docker exec -i desktop-control-plane ctr -n k8s.io images import -
 ```
 
 Danach `kubectl apply -f dagu/infra/workflow-services.yaml`; bei geänderten Tags

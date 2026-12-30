@@ -1,15 +1,15 @@
-description: Words one verified case of a database design as an everyday task.
+description: Words what the check of a design found as questions with a learning, all in one request to a language model.
 type: graph
 # Dagu does not pass its process environment to steps; read the host at load time.
 env:
   - SERVICES_HOST: ${WORKFLOW_SERVICES_HOST}
 artifacts:
   enabled: true
-# The API (services/user_tests.py) reads the artifact by name.
+# The API (services/design_evidence.py) reads the artifact by name.
 labels:
   purpose: database-generation
   visibility: internal
-  version: v1
+  version: v2
 hist_retention_days: 7
 max_active_runs: 4
 params:
@@ -21,8 +21,8 @@ params:
   values:
     request: ''
 steps:
-  - name: word_task
-    stdout: {artifact: word_task.json}
+  - name: word_evidence
+    stdout: {artifact: word_evidence.json}
     action: http.request
     with:
       method: POST
@@ -30,5 +30,5 @@ steps:
       form:
         EVALUATION_INPUT_GZIP_BASE64: ${params.request}
       silent: true
-      # The service itself stops after 5 minutes; loading the local model takes up to 3 more.
-      timeout: 600
+      # The service itself stops after 1 minute.
+      timeout: 80

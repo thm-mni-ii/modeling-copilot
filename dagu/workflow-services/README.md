@@ -13,8 +13,8 @@
 - `relational-schema` leitet ein relationales Schema aus einem Modell ab (`model-to-database`) und schreibt das
   bestätigte Schema als SQL (`relational-schema-to-sql`).
 - `type-suggestion` schlägt mit einem lokalen Sprachmodell Typen für Spalten vor, zu denen das Diagramm keinen nennt.
-- `test-data` schreibt mit einem Sprachmodell Testdaten für die Tabellen einer Datenbank (`generate-test-data`)
-  und formuliert daraus Aufgaben (`pose-design-task`).
+- `test-data` schreibt mit einem Sprachmodell auf dem KI-Server Testdaten für die Tabellen einer Datenbank
+  (`generate-test-data`) und formuliert die Befunde der Entwurfsprüfung (`word-design-evidence`).
 - `design-check` sucht nach festen Regeln Schwächen eines Datenbankentwurfs, vor und nach dem Füllen (`check-design`).
 
 Graph Matching verwendet Serviceversion `2.2.0` und Image `v6`, Analytical

@@ -6,11 +6,10 @@
         <span class="text-h6">Database</span>
         <span class="text-caption text-medium-emphasis">deleted on {{ new Date(expiresAt).toLocaleDateString() }}</span>
         <v-spacer />
-        <v-btn v-if="!guided" size="small" :variant="checking ? 'flat' : 'tonal'" :color="checking ? 'primary' : undefined" prepend-icon="mdi-clipboard-search-outline" :aria-pressed="checking" @click="checking = !checking">Design check</v-btn>
-        <DatabaseTestData v-if="!guided" :generation-id="generationId" :suggestions="situations" @finished="dataGenerated" />
+        <v-btn size="small" :variant="checking ? 'flat' : 'tonal'" :color="checking ? 'primary' : undefined" prepend-icon="mdi-clipboard-search-outline" :aria-pressed="checking" @click="checking = !checking">Design check</v-btn>
         <v-btn v-if="docked" size="small" :variant="consoleOpen ? 'flat' : 'tonal'" :color="consoleOpen ? 'primary' : undefined" prepend-icon="mdi-console" :aria-pressed="consoleOpen" @click="consoleOpen = !consoleOpen">SQL</v-btn>
-        <v-btn v-if="!guided && !resetting" size="small" variant="text" prepend-icon="mdi-restore" @click="resetting = true">Reset</v-btn>
-        <template v-else-if="!guided">
+        <v-btn v-if="!resetting" size="small" variant="text" prepend-icon="mdi-restore" @click="resetting = true">Reset</v-btn>
+        <template v-else>
           <span class="text-body-2">Delete all rows and restore the tables from the model?</span>
           <v-btn size="small" color="error" variant="flat" :loading="building" @click="reset">Reset database</v-btn>
           <v-btn size="small" variant="text" @click="resetting = false">Cancel</v-btn>
@@ -60,10 +59,8 @@ import { elementsOf, tableOf, type TableSelection } from '@/utils/schemaLinks'
 import DatabaseDesignCheck, { type DesignPlace } from './DatabaseDesignCheck.vue'
 import DatabaseLog from './DatabaseLog.vue'
 import DatabaseTableEditor from './DatabaseTableEditor.vue'
-import DatabaseTestData from './DatabaseTestData.vue'
 
-/** `guided` leaves out what gives the weaknesses away. */
-const props = defineProps<{ generationId: string; expiresAt: string; schema: RelationalTable[]; guided?: boolean }>()
+const props = defineProps<{ generationId: string; expiresAt: string; schema: RelationalTable[] }>()
 const emit = defineEmits<{ changed: [] }>()
 const open = defineModel<boolean>({ required: true })
 
@@ -99,9 +96,7 @@ const checking = ref(false)
 const checks = ref<DesignCheck[]>([])
 // The newest one. The check with data repeats the suspicions of the structure and says what became of them.
 const shownCheck = computed(() => [...checks.value].sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0] ?? null)
-const situations = computed(() => shownCheck.value?.findings.filter(finding => finding.status !== 'confirmed').map(finding => finding.situation) ?? [])
 const loadChecks = async () => {
-  if (props.guided) return
   try {
     checks.value = (await databaseGenerations.designChecks(props.generationId)).data
   } catch (cause) {
@@ -128,16 +123,12 @@ const loadLog = async () => {
   } catch { /* The next action loads it again. */ }
 }
 const refresh = async () => {
-  await Promise.all([loadTables(), loadLog()])
+  await Promise.all([loadTables(), loadLog(), loadChecks()])
   void editor.value?.reload()
 }
 // A new key makes the earlier check outdated.
 defineExpose({ refresh, showPlace: selectFinding })
-const altered = () => Promise.all([refresh(), loadChecks()])
-const dataGenerated = async () => {
-  await refresh()
-  emit('changed')
-}
+const altered = () => refresh()
 
 const statement = ref('')
 const history = computed(() => log.value.filter(entry => entry.source === 'sql').map(entry => entry.sql).filter((sql, index, all) => sql !== all[index - 1]))
@@ -182,7 +173,7 @@ const reset = async () => {
   try {
     await databaseGenerations.createDatabase(props.generationId)
     resetting.value = false
-    await Promise.all([refresh(), loadChecks()])
+    await refresh()
     emit('changed')
   } catch (cause) {
     error.value = messageOf(cause)

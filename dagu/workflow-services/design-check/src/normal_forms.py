@@ -84,20 +84,22 @@ def search_rows(table: dict, rows: list[dict], keys: list[frozenset[str]]) -> tu
             for row in rows:
                 if all(row[name] is not None for name in names):
                     groups[tuple(row[name] for name in names)].append(row)
-            repeated = [group for group in groups.values() if len(group) > 1]
             for dependent in dependents:
                 if dependent in determinant or any(smaller < determinant for smaller in settled[dependent]):
                     continue
+                # A missing value neither shows nor refutes what belongs together.
+                told = [rows_told for group in groups.values() if (rows_told := [row for row in group if row[dependent] is not None])]
+                repeated = [group for group in told if len(group) > 1]
                 if any(len({row[dependent] for row in group}) > 1 for group in repeated):
                     refuted = True
                     continue
                 settled[dependent].append(determinant)
-                if len(repeated) >= MIN_REPEATED and chance(list(groups.values()), dependent) <= limit:
+                if len(repeated) >= MIN_REPEATED and chance(told, dependent) <= limit:
                     supported[determinant, dependent] = max(repeated, key=len)[:MAX_ROWS]
                 else:
                     undecided += 1
                     # It holds wherever it could fail, only too rarely to count.
-                    weak = weak or (size == 1 and bool(repeated) and len({group[0][dependent] for group in groups.values()} - {None}) > 1)
+                    weak = weak or (size == 1 and bool(repeated) and len({group[0][dependent] for group in told}) > 1)
     return supported, undecided, bool(supported) or (refuted and not weak)
 
 

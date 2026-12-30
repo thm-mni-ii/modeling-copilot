@@ -394,6 +394,12 @@ async def insert_generated(owner_id: str, generation_id: str, name: str, items: 
                 await _log(owner_id, generation_id, "generated", (head + value).as_string(None), error=_message(error))
             else:
                 accepted.append(value)
+        if accepted:
+            # The rows bring their own numbers; without this, the next entry would get one that is already taken.
+            found = await connection.execute("SELECT attname FROM pg_attribute WHERE attrelid = format('%%I', %s::text)::regclass AND attidentity <> ''", (name,))
+            for (column,) in await found.fetchall():
+                await connection.execute(sql.SQL("SELECT setval(pg_get_serial_sequence(format('%I', {}), {}), GREATEST(max({}), 1)) FROM {}").format(
+                    sql.Literal(name), sql.Literal(column), sql.Identifier(column), table), prepare=False)
     if accepted:
         await _log(owner_id, generation_id, "generated", (head + sql.SQL(", ").join(accepted)).as_string(None), rowCount=len(accepted))
     return rejected

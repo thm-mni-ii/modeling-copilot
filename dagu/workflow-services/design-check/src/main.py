@@ -18,7 +18,7 @@ import workflow_io
 from workflow_io import identifier, read_input, write_output
 
 SERVICE = "design-check"
-VERSION = "1.4.0"
+VERSION = "2.0.1"
 RESOURCES = ("main.py", "structure.py", "data.py", "normal_forms.py", "reasons.py")
 STAGES = ("structure", "data")
 MAX_INPUT_BYTES = 32 * 1024 * 1024

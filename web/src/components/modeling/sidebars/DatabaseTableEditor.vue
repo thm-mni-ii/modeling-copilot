@@ -14,8 +14,9 @@
     <v-data-table v-model:page="page" :headers="headers" :items="items" :loading="loading" item-value="id" density="compact" no-data-text="No rows yet." :row-props="rowProps">
       <template v-for="(column, index) in table.columns" :key="column.name" #[`header.c${index}`]="{ column: header, toggleSort, isSorted, getSortIcon }">
         <button type="button" class="column-header" @click="toggleSort(header); emit('select', [column.name])">
-          <span><v-icon v-if="table.primaryKey.includes(column.name)" icon="mdi-key-variant" size="14" title="Primary key" /> {{ column.name }}{{ column.nullable ? '' : ' *' }} <v-icon v-if="isSorted(header)" :icon="getSortIcon(header)" size="14" /></span>
-          <span class="text-caption text-medium-emphasis">{{ typeText(column) }}{{ referenceText(column) }}</span>
+          <DatabaseColumnHeader :name="column.name" :type="typeText(column)" :nullable="column.nullable" :primary-key="table.primaryKey.includes(column.name)" :reference="referenceOf(column)?.references.table">
+            <v-icon v-if="isSorted(header)" :icon="getSortIcon(header)" size="14" />
+          </DatabaseColumnHeader>
         </button>
       </template>
       <template v-for="(column, index) in table.columns" :key="column.name" #[`item.c${index}`]="{ item }">
@@ -60,6 +61,7 @@ import databaseGenerations from '@/services/databaseGenerations'
 import { typeText } from '@/utils/columnTypes'
 import type { TableSelection } from '@/utils/schemaLinks'
 import DatabaseAlterDialog from './DatabaseAlterDialog.vue'
+import DatabaseColumnHeader from './DatabaseColumnHeader.vue'
 import DatabaseValueField, { type Suggestion } from './DatabaseValueField.vue'
 
 type Values = (string | null)[]
@@ -101,10 +103,6 @@ const headers = computed(() => [
   { title: '', key: 'actions', sortable: false, width: 150 }
 ])
 const referenceOf = (column: DatabaseColumn) => props.table.foreignKeys.find(key => key.columns.includes(column.name))
-const referenceText = (column: DatabaseColumn) => {
-  const link = referenceOf(column)
-  return link ? ` → ${link.references.table}` : ''
-}
 const messageOf = (cause: unknown) => (cause as { response?: { data?: { message?: string } } }).response?.data?.message ?? 'The database could not be reached.'
 
 const suggestions = ref<Record<string, DatabaseResult>>({})

@@ -9,7 +9,7 @@ artifacts:
 labels:
   purpose: database-generation
   visibility: internal
-  version: v5
+  version: v9
 hist_retention_days: 7
 max_active_runs: 4
 params:

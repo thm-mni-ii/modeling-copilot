@@ -79,9 +79,10 @@ def _as_built(confirmed: list[Document], current: list[Document]) -> list[Docume
         if not (origin := known.get(table["name"])):
             continue
         columns = {column["name"]: column for column in origin["columns"]}
+        links = {tuple(link["columns"]): link["elementId"] for link in origin["foreignKeys"]}
         result.append({
             **origin, "primaryKey": table["primaryKey"], "uniques": table["uniques"],
-            "foreignKeys": [link for link in table["foreignKeys"] if link["references"]["table"] in known],
+            "foreignKeys": [{**link, "elementId": links.get(tuple(link["columns"]), origin["elementId"])} for link in table["foreignKeys"] if link["references"]["table"] in known],
             "columns": [{"label": column["name"], "technical": False, "elementId": origin["elementId"], **columns.get(column["name"], {}),
                          "name": column["name"], "type": SAME_TYPE.get(column["type"], column["type"]), "nullable": column["nullable"]} for column in table["columns"]]})
     return result

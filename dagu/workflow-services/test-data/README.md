@@ -1,62 +1,64 @@
 # test-data
 
-Schreibt Testdaten für die Tabellen einer Datenbank. Der Workflow `generate-test-data` ruft den Dienst auf, danach
-fügt die API jede Zeile einzeln ein. Was die Datenbank ablehnt, bleibt als Befund gespeichert.
+Zwei Aufgaben für Sprachmodelle auf dem KI-Server (OpenAI-kompatibel), lokal läuft keines:
 
-Wer den Lauf startet, wählt das Modell:
+| Anfrage | Workflow | Ergebnis |
+| --- | --- | --- |
+| `test-data-request/v2` | `generate-test-data` | `test-data/v2`: `tables` mit Zeilen in Einfügereihenfolge, `trials` (Verdachtsfälle, die die API in der Datenbank ausprobiert), `dropped` (Angaben mit Verweis ins Leere) |
+| `design-evidence-request/v1` | `word-design-evidence` | `design-evidence/v1`: `texts` je `id` mit `question`, `learning`, `accident`; `refused` nennt verworfene Texte mit Grund |
 
-- **KI-Server** (OpenAI-kompatibel): Die API fragt höchstens einmal pro Minute ab, welche Modelle er gerade anbietet.
-- **Lokal:** Gemma 4 E4B (Q4_0, 5,2 GB) im Image, mit llama.cpp auf der CPU und ohne Netz. Es wird nur während eines
-  Laufs geladen und braucht dann gut 5 GB Arbeitsspeicher.
-
-Der Dienst wechselt nicht von selbst zum lokalen Modell. Antwortet der KI-Server nicht, endet der Lauf mit einem Hinweis.
+Beide Ergebnisse enthalten `usage` (Anfragen, Tokens, Antwortzeiten, Wiederholungen) und `producer` (Modell und Version).
 
 ## Schonender Umgang mit dem KI-Server
 
 - Der Server bekommt immer nur eine Anfrage zur Zeit. Dafür sorgen genau ein Pod (`replicas: 1`, `Recreate`) und die
   Abarbeitung der Läufe nacheinander. Mehr Replikate würden parallele Anfragen erzeugen.
-- Ist er beschäftigt oder lädt er ein Modell, wartet der Dienst 10, 30, 60 und 120 Sekunden und gibt nach dem fünften
-  Versuch auf. Auf eine Antwort wartet er höchstens 5 Minuten. Bei 401, 403 und 404 fragt er nicht noch einmal.
-- Der Server schreibt die Felder einer Antwort in alphabetischer Reihenfolge. Der Dienst nummeriert sie deshalb, damit
-  die Gesamtzahl vor den Gruppen steht.
+- Ein ganzer Durchlauf braucht in der Regel zwei Anfragen: eine für die Zeilen aller Tabellen, eine für alle Texte.
+- Lädt der Server ein Modell oder ist er überlastet (auch 400), wartet der Dienst 10, 30, 60 und 120 Sekunden und gibt nach dem
+  fünften Versuch auf. Danach ist das nächste Modell der Liste `models` an der Reihe, falls es eines gibt.
+  Auf eine Antwort wartet er höchstens 2,5 Minuten. Bei 401, 403 und 404 fragt er nicht noch einmal.
+- Der Server schreibt die Felder einer Antwort in alphabetischer Reihenfolge. Der Dienst nummeriert sie deshalb.
 
-## Ablauf
+## Zeilen (`generator.py`)
 
-1. Das Modell plant je Tabelle die Zeilenzahl und Gruppen gleichartiger Zeilen. Grundlage sind die Wünsche, die
-   Zeilenzahl und, falls vorhanden, der Aufgabentext.
-2. Es schreibt die Zeilen gruppenweise, in Portionen von höchstens 12.
-3. Der Code gleicht die Anzahlen ab, vergibt künstliche Schlüssel und lässt bei Verweisen nur vorhandene Zeilen zu.
-   Vollständige Wiederholungen verwirft er.
+Grundsatz: Die Daten folgen dem Entwurf, wie er ist, auch wenn er falsch ist. Überflüssige Spalten werden gefüllt, unpassende
+Typen nicht umgangen. Die Fehler, die daraus entstehen, sollen sichtbar werden.
+
+1. Das Modell bekommt alle Tabellen, die ungefähre Zeilenzahl und, falls vorhanden, Aufgabentext, Anweisung und vorhandene Zeilen.
+   Es schreibt die Zeilen als Listen in fester Spaltenreihenfolge. Erst ab etwa 500 Werten werden daraus mehrere Anfragen.
+2. Mit `critical` soll es Fälle einbauen, an denen ein schwacher Entwurf scheitert, und Werte so wiederholen, dass Verstöße
+   gegen 2NF und 3NF sichtbar werden. Jede Art hat ein eigenes Feld (`KINDS`): Wiederholung, gleicher Tag, gleicher Name,
+   mehrere Werte, fehlende Angabe. In einem gemeinsamen Feld wiederholte das Modell fast nur denselben Fall.
+   Die Verdachtsfälle der Strukturprüfung bekommt es dazu. `null` schaltet das ab, `many` lässt mehr solcher Fälle zu.
+3. Zu jeder Spalte mit engem Typ nennt das Modell zusätzlich Werte, wie Menschen sie wirklich schreiben (`as people write it`),
+   ohne dass der Typ genannt oder erzwungen wird. `misfit()` vergleicht sie mit dem Typ. Lehnt PostgreSQL einen Wert ab
+   (`12a` als `integer`), entsteht eine eigene Zeile, die beim Einfügen scheitert. Nimmt es ihn verändert an (`01067` wird
+   `1067`, `+490283737` wird `490283737`), kommt er in eine vorhandene Zeile. Dezimalkomma, Währung und Einheit zählen nicht.
+4. Das Modell nennt berechenbare Spalten (Alter, Gesamtpreis) und Einträge mit mehreren Partnern (`TRIALS`).
+5. Der Code vergibt künstliche Schlüssel, setzt die Werte hinter Verweisen ein und verwirft vollständige Wiederholungen.
 
 Das Modell erfährt nicht, welche Spalten der Primärschlüssel sind. Sonst vermeidet es die Fälle, an denen ein
 schwacher Entwurf scheitert, etwa zwei Personen mit gleichem Namen.
 
-## Aufgabe formulieren (`design-task-request/v1`)
+## Texte (`evidence.py`)
 
-Der Workflow `pose-design-task` nutzt denselben Dienst, damit der KI-Server weiterhin nur eine Anfrage zur Zeit bekommt.
-Der Fall steht schon fest und ist in der Datenbank geprüft. Das Modell formuliert nur `situation`, `question` und
-`reflection`. `design_task.py` verwirft Texte, die Regel oder Reparatur nennen, vor der Vorhersage das Ergebnis verraten
-oder die Werte des Falls weglassen. Nach zwei unbrauchbaren Antworten ist `texts` leer, und die API nimmt ihre eigenen
-schlichten Sätze. `attempts` enthält jeden Versuch mit den Gründen.
+Was geschehen ist und warum, steht vorher fest. Das Modell formuliert es. Bei unsicheren Befunden schickt die API unter `doubt`
+eine Frage mit zwei benannten Antworten mit. Wählt das Modell die Antwort `accident`, entfällt der Eintrag. Nach 60 Sekunden bricht
+der Dienst ab. Ein Text, der keine Frage ist, zu lang ist oder zu einem
+anderen Eintrag gehört, wird verworfen. Dann zeigt die API ihren eigenen einfachen Satz.
 
-Schnelle Prüfung der Verbotsregeln: `python src/design_task.py`
-
-## Ergebnis (`test-data/v1`)
-
-`tables` enthält die Zeilen in Einfügereihenfolge, `plan` die Gruppen, `usage` Tokenzahlen, Antwortzeiten und Wiederholungen, `producer` Modell
-und Version.
+Schnelle Prüfung der Regeln: `python src/generator.py` und `python src/evidence.py`
 
 ## Einstellungen
 
 | Variable | Bedeutung |
 |---|---|
-| `TEST_DATA_MODEL_THREADS` | Threads des lokalen Modells |
-| `TEST_DATA_MODEL_PATH` | Pfad zu einer anderen GGUF-Datei |
 | `AI_SERVER_URL` | Adresse des KI-Servers bis einschließlich `/v1` |
-| `AI_SERVER_TOKEN` | Token, nur aus einem Secret; ohne Token gibt es nur das lokale Modell |
+| `AI_SERVER_TOKEN` | Token, nur aus einem Secret |
 
-Die API braucht beide `AI_SERVER_`-Werte ebenfalls. Lokal stehen sie in der ignorierten Datei
-`.local/secrets/ai-server.env` (`AI_SERVER_TOKEN=…`). Compose liest sie für die API, für den Dienst entsteht daraus ein
+Die API braucht beide Werte ebenfalls. Sie fragt höchstens einmal pro Minute ab, welche Modelle der Server anbietet, und schickt
+aus `TEST_DATA_MODELS` und `DESIGN_EVIDENCE_MODELS` (durch Komma getrennt) die angebotenen mit. Lokal steht der Token in der
+ignorierten Datei `.local/secrets/ai-server.env` (`AI_SERVER_TOKEN=…`). Compose liest sie für die API, für den Dienst entsteht daraus ein
 Secret:
 
 ```bash
@@ -67,17 +69,14 @@ Auf dem Server gehört der Token in die Secrets `modeling-copilot-api-secrets` u
 
 ## Gemessen
 
-| Modell | 2 bis 4 Tabellen | 14 Tabellen mit Aufgabentext |
-|---|---|---|
-| Qwen3.8 27B, KI-Server | 1 bis 3 Minuten | knapp 4 Minuten |
-| Gemma 4 E4B, lokal mit 4 Threads | 1 bis 2 Minuten (nur mit 2 Tabellen gemessen) | knapp 12 Minuten |
+Stand 24.12.2026, je Entwurf eine Anfrage, 1 bis 4 Tabellen:
 
-Zählwünsche halten die Modelle meist, aber nicht immer ein.
+| Modell | Zeilen | Texte | Eindruck |
+|---|---|---|---|
+| `Qwen/Qwen3.8-27B` | 26 bis 59 s | 11 bis 27 s | sofort bereit, für beide Aufgaben gewählt |
+| `google/gemma-4-31B-it` | 194 und 337 s, mit Wartezeit | 10 bis 22 s, sobald geladen | setzt kritische Fälle zuverlässig um, Ersatzmodell |
+| `Qwen/Qwen3.5-35B-A3B` | 592 s, fast nur Ladezeit | nicht geprüft | für den Unterricht zu lange nicht bereit |
+| `Qwen/Qwen3-30B-A3B-Instruct-2507` | keine Antwort (400) | nicht geprüft | nicht verfügbar |
 
-## Lokal bauen
-
-Der Build lädt das Modell von Hugging Face und prüft dessen Prüfsumme. Mit einer vorhandenen Datei `model.gguf`:
-
-```bash
-docker build -f test-data/Dockerfile --build-context model=<Ordner> -t modeling-copilot/test-data:v9 .
-```
+Getrennte Anfragen für gewöhnliche und kritische Zeilen fanden bei gleichen Regeln 19 statt 21 von 24 bekannten Schwächen und
+dauerten länger. Mit eingeschaltetem Nachdenken brauchte die zweite Anfrage rund 5 Minuten oder brach ab.

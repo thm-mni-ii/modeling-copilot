@@ -15,18 +15,15 @@ from modeling_api.schemas.database_generations import (
     DatabaseTableChange,
     DesignCheck,
     DesignCheckRequest,
+    DesignEvidenceList,
+    EvidenceOutcome,
     SchemaDraft,
     SchemaReview,
     TestDataRequest,
-    TestDataModels,
     TestDataRun,
-    UserTest,
-    UserTestExplanation,
-    UserTestPrediction,
-    UserTestStart,
 )
 from modeling_api.services import database_generations as service
-from modeling_api.services import design_checks, test_data, user_databases, user_tests
+from modeling_api.services import design_checks, design_evidence, test_data, user_databases
 
 router = APIRouter(tags=["Database generation"])
 
@@ -112,12 +109,6 @@ async def delete_row(generation_id: str, table: str, body: DatabaseRow, user: Cu
     await user_databases.delete_row(user.id, generation_id, table, body.key)
 
 
-@router.get("/database-generations/{generation_id}/database/test-data/models", response_model=TestDataModels)
-async def test_data_models(generation_id: str, user: CurrentUser) -> TestDataModels:
-    await service.open_database(generation_id, user)
-    return TestDataModels.model_validate(await test_data.models())
-
-
 @router.post("/database-generations/{generation_id}/database/test-data", status_code=201, response_model=TestDataRun)
 async def generate_test_data(generation_id: str, body: TestDataRequest, user: CurrentUser) -> TestDataRun:
     """Rows are added to those already there."""
@@ -142,37 +133,17 @@ async def latest_design_checks(generation_id: str, user: CurrentUser) -> list[De
     return [DesignCheck.model_validate(check) for check in await design_checks.latest(generation_id, user)]
 
 
-@router.post("/models/{model_id}/user-tests", status_code=201, response_model=UserTest)
-async def start_user_test(model_id: UUID, body: UserTestStart, user: CurrentUser) -> UserTest:
-    return UserTest.model_validate(await user_tests.start(model_id, body, user))
+@router.post("/database-generations/{generation_id}/design-evidence", status_code=201, response_model=DesignEvidenceList)
+async def collect_design_evidence(generation_id: str, user: CurrentUser) -> DesignEvidenceList:
+    return DesignEvidenceList.model_validate(await design_evidence.start(generation_id, user))
 
 
-@router.get("/models/{model_id}/user-tests/latest", response_model=UserTest | None)
-async def latest_user_test(model_id: UUID, user: CurrentUser) -> UserTest | None:
-    result = await user_tests.latest(model_id, user)
-    return UserTest.model_validate(result) if result else None
+@router.get("/database-generations/{generation_id}/design-evidence/latest", response_model=DesignEvidenceList | None)
+async def latest_design_evidence(generation_id: str, user: CurrentUser) -> DesignEvidenceList | None:
+    result = await design_evidence.latest(generation_id, user)
+    return DesignEvidenceList.model_validate(result) if result else None
 
 
-@router.get("/user-tests/{test_id}", response_model=UserTest)
-async def get_user_test(test_id: str, user: CurrentUser) -> UserTest:
-    return UserTest.model_validate(await user_tests.detail(test_id, user))
-
-
-@router.post("/user-tests/{test_id}/prepare", response_model=UserTest)
-async def prepare_user_test(test_id: str, user: CurrentUser) -> UserTest:
-    return UserTest.model_validate(await user_tests.prepare(test_id, user))
-
-
-@router.post("/user-tests/{test_id}/prediction", response_model=UserTest)
-async def predict_outcome(test_id: str, body: UserTestPrediction, user: CurrentUser) -> UserTest:
-    return UserTest.model_validate(await user_tests.predict(test_id, body, user))
-
-
-@router.post("/user-tests/{test_id}/try", response_model=UserTest)
-async def carry_out_case(test_id: str, user: CurrentUser) -> UserTest:
-    return UserTest.model_validate(await user_tests.carry_out(test_id, user))
-
-
-@router.post("/user-tests/{test_id}/explanation", response_model=UserTest)
-async def explain_outcome(test_id: str, body: UserTestExplanation, user: CurrentUser) -> UserTest:
-    return UserTest.model_validate(await user_tests.explain(test_id, body.text, user))
+@router.post("/design-evidence/{evidence_id}/items/{item_id}/run", response_model=EvidenceOutcome)
+async def run_evidence_item(evidence_id: str, item_id: str, user: CurrentUser) -> EvidenceOutcome:
+    return EvidenceOutcome.model_validate(await design_evidence.run(evidence_id, item_id, user))

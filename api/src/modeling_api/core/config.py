@@ -75,10 +75,12 @@ class Settings(BaseSettings):
     dagu_api_key: str = ""
     dagu_request_timeout_seconds: float = 15
 
-    # Shared AI server (OpenAI-compatible) that can write test data. The API only asks which
-    # models it offers; empty = only the local model is available.
+    # Shared AI server (OpenAI-compatible) that writes test data and words what the design check
+    # found. The API only asks which models it offers; comma-separated, a later one only takes over if those before it do not answer.
     ai_server_url: str = ""
     ai_server_token: str = ""
+    test_data_models: str = "Qwen/Qwen3.8-27B,google/gemma-4-31B-it"
+    design_evidence_models: str = "Qwen/Qwen3.8-27B,google/gemma-4-31B-it"
 
 
 # Einmalig beim Start gelesen; alle Module importieren diese Instanz.
