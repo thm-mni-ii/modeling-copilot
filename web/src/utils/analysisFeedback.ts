@@ -42,6 +42,8 @@ export interface AnalysisAnnotation {
   category?: AnalysisCategory | null
   match?: { status: 'provisional' | 'unresolved' | 'not_evaluated'; reason?: string; dependsOn?: { referenceId: string; submissionId: string }[] }
   mappingReason?: string
+  /** Object of the start model: untouched as it should be, untouched although it had to change, or changed by the learner. */
+  given?: 'kept' | 'stale' | 'changed'
   dependencies?: { referenceId: string; studentId: string }[]
   context?: { referenceId: string; basis: string; status: string }
   checks?: Record<string, string>

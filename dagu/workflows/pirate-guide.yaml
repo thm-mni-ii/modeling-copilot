@@ -10,7 +10,7 @@ artifacts:
 labels:
   purpose: guide
   visibility: internal
-  version: v1
+  version: v2
 hist_retention_days: 2
 # Every learner step starts a run; the serial services remain the actual limit.
 max_active_runs: 8

@@ -170,7 +170,7 @@ services:
     profiles: [workflow-services]
 
   workflow-graph-parser:
-    image: modeling-copilot/graph-parser:v3
+    image: modeling-copilot/graph-parser:v4
     build:
       context: ./dagu/workflow-services
       dockerfile: graph-parser/Dockerfile
@@ -191,21 +191,21 @@ services:
     profiles: [workflow-services]
 
   workflow-feedback-generation:
-    image: modeling-copilot/feedback-generation:v54
+    image: modeling-copilot/feedback-generation:v55
     build:
       context: ./dagu/workflow-services
       dockerfile: feedback-generation/Dockerfile
     profiles: [workflow-services]
 
   workflow-pirate-feedback:
-    image: modeling-copilot/pirate-feedback:v2
+    image: modeling-copilot/pirate-feedback:v3
     build:
       context: ./dagu/workflow-services
       dockerfile: pirate-feedback/Dockerfile
     profiles: [workflow-services]
 
   workflow-analytical-feedback:
-    image: modeling-copilot/analytical-feedback:v14
+    image: modeling-copilot/analytical-feedback:v15
     build:
       context: ./dagu/workflow-services
       dockerfile: analytical-feedback/Dockerfile

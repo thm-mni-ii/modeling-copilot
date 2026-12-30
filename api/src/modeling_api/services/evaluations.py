@@ -16,7 +16,7 @@ from modeling_api.core.auth import User
 from modeling_api.core.errors import ApiError, not_found
 from modeling_api.db.client import db
 from modeling_api.db.store import Document, insert, list_page, to_api, utcnow
-from modeling_api.services import dagu, languages
+from modeling_api.services import dagu, languages, task_variants
 from modeling_api.services.models import get_version, ensure_task_questionnaire_completed
 from modeling_api.services.synonym_glossary import frozen_glossaries
 from modeling_api.services.tasks import ensure_release_reference, get_sample_solution
@@ -356,13 +356,19 @@ async def start(model_id: UUID, user: User, *, text_evidence: dict | None = None
                             "data": version["data"], "workspaceLanguages": version["workspaceLanguages"]}
                            for version in references]
     evaluation_id = str(uuid4())
-    task_snapshot = {**task_ref, "data": task_version["data"], "workspaceLanguages": task_version.get("workspaceLanguages", [])}
+    task_data, reference_snapshots, given = task_variants.evaluation_input(
+        task_version["data"], model.get("taskVariantId"), reference_snapshots, snapshot)
+    task_snapshot = {**task_ref, "data": task_data, "workspaceLanguages": task_version.get("workspaceLanguages", [])}
     glossaries = await frozen_glossaries(task_ref["taskId"], [
         {"key": f"reference_{index}", "modelId": item["modelId"], "versionId": item["versionId"]}
         for index, item in enumerate(reference_snapshots, start=1)])
+    if model.get("taskVariantId"):
+        glossaries = task_variants.frozen_glossaries_for(glossaries, reference_snapshots)
     bundle, parser_models = await _evaluation_input(
         evaluation_id, task_snapshot, snapshot, reference_snapshots,
         comparison_config={"graphMatching": {"glossaries": glossaries}} if glossaries else None)
+    if given:
+        bundle["given"] = given
     if feedback_request is not None:
         bundle["feedbackRequest"] = feedback_request
     encoded = base64.b64encode(gzip.compress(json.dumps(bundle, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8"), mtime=0)).decode("ascii")
@@ -382,6 +388,7 @@ async def start(model_id: UUID, user: User, *, text_evidence: dict | None = None
         evaluation = await insert(db.evaluations, {
             "_id": evaluation_id,
             "ownerId": user.id, "taskId": task_ref["taskId"], "taskVersionId": task_ref["versionId"],
+            "taskVariantId": model.get("taskVariantId"),
             "modelId": str(model_id), "modelVersionId": str(version_id),
             "task": task_ref, "submission": {"modelId": str(model_id), "versionId": str(version_id)},
             "submissionSnapshot": snapshot, "parserModels": parser_models, "dagName": workflow_name, "dagRunId": evaluation_id,

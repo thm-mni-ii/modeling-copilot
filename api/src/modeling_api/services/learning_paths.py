@@ -12,7 +12,7 @@ from modeling_api.schemas.learning_paths import SaveTemplate, PathModelContext
 from modeling_api.schemas.challenges import ChallengeConfig, StartStep
 from modeling_api.schemas.models import CreateModel, CreateModelVersion
 from modeling_api.schemas.learning_path_documents import LearningPathRunFields
-from modeling_api.services import models, tasks, surveys, survey_sessions, evaluations
+from modeling_api.services import models, task_variants, tasks, surveys, survey_sessions, evaluations
 from modeling_api.services.learning_path_access import require_template_access, require_run_access, template_visibility, can_open_locked_steps
 from modeling_api.services.learning_path_store import (
     step_document,
@@ -99,6 +99,7 @@ async def save_template(body: SaveTemplate, user, template_id=None):
         release = await tasks.ensure_release_reference(
             step.task_version.task_id, step.task_version.version_id, user
         )
+        task_variants.find(release["data"], step.task_variant_id)
         if step.minimum_score_percent is not None and not release.get("data", {}).get("sampleSolutions"):
             raise ApiError(422, "EVALUATION_REFERENCES_REQUIRED", "A minimum score requires a released sample solution.")
         if step.help_feedback is not None and not release.get("data", {}).get("sampleSolutions"):
@@ -508,6 +509,7 @@ async def start_step(run_id, step_id, user, body: StartStep | None = None):
             },
         ),
         user,
+        step["task"].get("variantId"),
     )
     try:
         await db.models.update_one(
@@ -523,7 +525,9 @@ async def start_step(run_id, step_id, user, body: StartStep | None = None):
         release = await tasks.ensure_release_reference(
             UUID(ref["taskId"]), UUID(ref["versionId"]), user
         )
-        xml = '<GraphDataModel><root><Cell id="0"><Object as="style"/></Cell><Cell id="1" parent="0"><Object as="style"/></Cell><Cell id="2" parent="0"><Object as="style"/></Cell></root></GraphDataModel>'
+        # The model keeps its release and variant; its first version is what that variant gives.
+        variant = task_variants.find(release["data"], model.get("taskVariantId"))
+        xml = variant.start_model.xml if variant and variant.start_model else '<GraphDataModel><root><Cell id="0"><Object as="style"/></Cell><Cell id="1" parent="0"><Object as="style"/></Cell><Cell id="2" parent="0"><Object as="style"/></Cell></root></GraphDataModel>'
         try:
             await models.create_version(
                 UUID(model_id),
@@ -570,7 +574,7 @@ async def complete_step(run_id, step_id, user, body=None):
             raise conflict("Complete the questionnaire before working on the task.")
         from modeling_api.services import guides  # imported late: guides import this module
 
-        guide, _release = await guides.task_guide(model["taskVersion"])
+        guide, _release = await guides.guided_variant(model)
         if guide and not guides.is_complete(guide, state):
             raise ApiError(409, "GUIDE_INCOMPLETE", "Finish all guided steps before completing this task.")
         submission = {"workSubmittedAt": state.get("workSubmittedAt") or utcnow()}
@@ -637,7 +641,7 @@ async def get_model_context(model_id, user):
     }
     from modeling_api.services import guides
 
-    guide, _release = await guides.task_guide(model["taskVersion"])
+    guide, _release = await guides.guided_variant(model)
     context["guide"] = guides.context(guide, state) if guide else None
     for phase in ("before", "after"):
         assigned = survey_reference(step, phase, state) if step else None

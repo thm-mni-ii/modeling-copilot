@@ -5,6 +5,7 @@
       <div class="d-flex align-center flex-wrap ga-2 mt-1">
         <v-chip size="x-small" label variant="tonal" :color="display.color"><v-icon start size="12">{{ display.icon }}</v-icon>{{ statusLabel }}</v-chip>
         <span class="text-medium-emphasis">{{ kindText }}</span>
+        <v-chip v-if="annotation?.given" size="x-small" label variant="outlined">{{ { kept: 'Vorgegeben, unverändert', stale: 'Vorgegeben, noch nicht angepasst', changed: 'Vorgegeben, geändert' }[annotation.given] }}</v-chip>
       </div>
     </header>
     <slot name="student-questions">

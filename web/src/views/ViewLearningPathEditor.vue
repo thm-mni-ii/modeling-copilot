@@ -133,6 +133,7 @@
             </div>
             <v-spacer /><v-btn variant="text" size="small" :loading="loadingVersions === selected.taskVersion!.taskId" @click="openReleaseDialog">Change release</v-btn>
           </div>
+          <v-select v-if="selected.type !== 'survey' && (variantOptions.length > 1 || selected.taskVariantId)" :model-value="selected.taskVariantId ?? null" :items="variantOptions" :loading="loadingEvaluationRelease" label="How learners work on the task" variant="outlined" class="mt-3" hide-details="auto" :hint="selectedVariant?.learningGoal" persistent-hint :error-messages="variantMissing ? ['This release does not contain the chosen variant. Choose another one.'] : []" @update:model-value="selected.taskVariantId = $event" />
           <template v-if="selected.type === 'survey'">
             <v-select :model-value="selected.surveyId" :items="surveyOptions" label="Published questionnaire" class="mt-4" @update:model-value="chooseSurvey" />
             <p class="text-caption">Uses the current published questionnaire. Optional questionnaires can be skipped.</p>
@@ -283,6 +284,7 @@ import surveys, { type Survey } from '@/services/surveys'
 import taskService from '@/services/task/task.service'
 import languageService from '@/services/language/language.service'
 import type { Task, TaskVersion, TaskVersionInfo } from '@/services/api/types/task'
+import { variantKind } from '@/utils/taskVariants'
 import { availabilitySummary, conditionSummary, validatePathSteps, validatePulseConfig } from '@/utils/learningPathEditor'
 import { releaseVersionLabel } from '@/utils/versions'
 
@@ -310,6 +312,14 @@ const updateHelpFeedback = (key: keyof TaskHelpFeedbackConfig, value: string | n
 const evaluationRelease = ref<TaskVersion | null>(null)
 const loadingEvaluationRelease = ref(false)
 const evaluationReleaseError = ref('')
+const releaseVariants = computed(() => evaluationRelease.value?.data.variants ?? [])
+const selectedVariant = computed(() => releaseVariants.value.find((variant) => variant.id === selected.value?.taskVariantId))
+const variantMissing = computed(() => Boolean(evaluationRelease.value && selected.value?.taskVariantId && !selectedVariant.value))
+const variantOptions = computed(() => [
+  { title: 'Complete task', value: null as string | null, props: { subtitle: 'Empty canvas, no steps' } },
+  ...releaseVariants.value.map((variant) => ({ title: variant.name, value: variant.id as string | null, props: { subtitle: [variantKind(variant, null), variant.startModel ? 'with start model' : 'empty canvas', variant.steps.length ? `${variant.steps.length} ${variant.steps.length === 1 ? 'step' : 'steps'}` : 'no steps'].join(' · ') } })),
+  ...(variantMissing.value ? [{ title: 'Variant no longer available', value: selected.value!.taskVariantId as string | null, props: { subtitle: 'Not in this release', disabled: true } }] : [])
+])
 const selectedEvaluationAvailable = computed(() => Boolean(evaluationRelease.value?.data.sampleSolutions.length))
 const categorySuggestions = ref<string[]>([])
 const percentRule = (value: unknown) => (value !== '' && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100) || 'Enter a percentage between 0 and 100.'

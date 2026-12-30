@@ -14,7 +14,10 @@
       </header>
       <v-divider />
       <div class="guide-test__canvas">
-        <DrawingCanvas ref="canvas" :languages="languages" :language-connections="connections" :connection-groups="connectionGroups" :language-syntax="syntax" :autonomy-mode="step?.validation.mode ?? 'free'" :ignore-incomplete="!step?.validation.reportIncomplete" :connection-preview-allowed="content.data.connectionPreviewAllowed ?? false" lock-autonomy-mode @update:model="capture">
+        <DrawingCanvas ref="canvas" :languages="languages" :language-connections="connections" :connection-groups="connectionGroups" :language-syntax="syntax" :autonomy-mode="step?.validation.mode ?? 'free'" :ignore-incomplete="!step?.validation.reportIncomplete" :connection-preview-allowed="content.data.connectionPreviewAllowed ?? false" lock-autonomy-mode :given-marks="given.marks.value" :protected-cell-ids="given.protectedIds.value" @update:model="capture">
+          <template v-if="startModel" #canvas-top-right>
+            <GivenElementsControl v-model:visible="given.visible.value" :is-protected="startModel.protected" :altered="given.changed.value + given.missing.value" @restore="restoreGiven" />
+          </template>
           <template #[slot]>
             <PirateGuide v-if="!finished" v-model:placement="placement" :guide="guide" :completing="false" @finished="finished = true" />
             <v-alert v-else type="success" variant="flat" class="guide-test__finished" role="status">
@@ -32,43 +35,51 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
+import type { Graph } from '@maxgraph/core'
 import DrawingCanvas from '@/components/modeling/canvas/DrawingCanvas.vue'
+import GivenElementsControl from '@/components/modeling/controls/GivenElementsControl.vue'
 import PirateGuide from '@/components/learningPaths/PirateGuide.vue'
 import { usePirateGuide } from '@/composables/usePirateGuide'
 import { provideModelFileContext } from '@/composables/useModelFileContext'
 import taskService from '@/services/task/task.service'
 import type { GuideCheck, GuideStep } from '@/services/learningPaths'
 import type { JsonObject } from '@/services/api/types/common'
-import type { TaskGuide } from '@/services/api/types/guide'
+import type { TaskVariant } from '@/services/api/types/guide'
 import type { TaskVersionContent } from '@/services/api/types/task'
 import type { PackagedLanguage } from '@/utils/modelPackage'
-import { EMPTY_REFERENCE, guideElements, stepXml } from '@/utils/taskGuide'
+import { useGivenElements } from '@/composables/useGivenElements'
+import { EMPTY_REFERENCE, guideElements } from '@/utils/taskGuide'
+import { changeCount, contents, modelChanges, stateXml } from '@/utils/taskVariants'
 
-const props = defineProps<{ taskId: string; content: TaskVersionContent; guide: TaskGuide; packagedLanguages: PackagedLanguage[]; startIndex: number }>()
+const props = defineProps<{ taskId: string; content: TaskVersionContent; variant: TaskVariant; packagedLanguages: PackagedLanguage[]; startIndex: number }>()
 const emit = defineEmits<{ restart: []; close: [] }>()
 
-const canvas = ref<{ serializeModel: () => JsonObject; loadPersistedModel: (data: JsonObject) => void; resetUndoHistory: () => void; fitToWindow: () => void } | null>(null)
+const canvas = ref<{ graph?: Graph; serializeModel: () => JsonObject; loadPersistedModel: (data: JsonObject) => void; resetUndoHistory: () => void; fitToWindow: () => void } | null>(null)
 const xml = ref('')
 const active = ref(false)
 const finished = ref(false)
 const failure = ref('')
 const lastCheck = ref('')
-const done = ref(new Set(props.guide.steps.slice(0, props.startIndex).map((row) => row.id)))
+const done = ref(new Set(props.variant.steps.slice(0, props.startIndex).map((row) => row.id)))
 const hinted = ref(new Set<string>())
 // The check finishes a step only once the guide asks for the new progress, as on the server.
 let fulfilled: string | null = null
 
-const elements = guideElements(props.guide.referenceXml)
+const elements = guideElements(props.variant.referenceXml)
+// As the server counts them for learners
+const startContents = contents(props.variant.startModel?.xml ?? EMPTY_REFERENCE)
+const changesOf = props.variant.steps.map((row, at) => (row.trigger === 'auto' ? changeCount(modelChanges(startContents, contents(stateXml(props.variant, at)))) : 0))
 const context = computed(() => ({
   guide: {
-    completed: props.guide.steps.every((row) => done.value.has(row.id)),
-    steps: props.guide.steps.map((row): GuideStep => {
+    completed: props.variant.steps.every((row) => done.value.has(row.id)),
+    steps: props.variant.steps.map((row, at): GuideStep => {
       const required: Record<string, number> = {}
       for (const { cellId } of row.cells) {
         const type = elements.get(cellId)?.type
         if (type) required[type] = (required[type] ?? 0) + 1
       }
-      return { ...row, required, done: done.value.has(row.id), hintShown: hinted.value.has(row.id) }
+      const full = row.feedback === 'full'
+      return { ...row, required: full ? required : {}, minChanges: full ? changesOf[at] : 0, done: done.value.has(row.id), hintShown: hinted.value.has(row.id) }
     })
   }
 }))
@@ -77,7 +88,18 @@ const asFailure = (cause: unknown) => {
   failure.value = message ?? 'The check could not be started.'
   return cause
 }
-const guide = usePirateGuide(context, active, xml, {
+const show = (model: string) => {
+  canvas.value?.loadPersistedModel({ xml: model })
+  // As for learners: a new element never passes for a deleted given one.
+  if (canvas.value?.graph) canvas.value.graph.getDataModel().prefix = 'own-'
+}
+const startModel = computed(() => props.variant.startModel)
+const given = useGivenElements(startModel, xml)
+const restoreGiven = () => {
+  show(given.restored())
+  capture()
+}
+const guide = usePirateGuide(context, active, xml, computed(() => startModel.value?.xml ?? null), {
   start: async (stepId, model, previousIssues) => {
     const startedAt = performance.now()
     failure.value = ''
@@ -90,7 +112,7 @@ const guide = usePirateGuide(context, active, xml, {
       return state
     }
     try {
-      const state = observe((await taskService.startGuideCheck(props.taskId, { ...props.content, data: { ...props.content.data, guide: props.guide }, guideStepId: stepId, xml: model, previousIssues })).data)
+      const state = observe((await taskService.startGuideCheck(props.taskId, { ...props.content, data: { ...props.content.data, variants: [props.variant] }, variantId: props.variant.id, guideStepId: stepId, xml: model, previousIssues })).data)
       const poll = async () => {
         try {
           return observe((await taskService.guideCheck(props.taskId, state.id)).data)
@@ -119,15 +141,15 @@ const capture = () => {
 }
 watch(canvas, async (view) => {
   if (!view) return
-  view.loadPersistedModel({ xml: props.startIndex ? stepXml(props.guide, props.startIndex - 1) : EMPTY_REFERENCE })
+  show(stateXml(props.variant, props.startIndex - 1))
   view.resetUndoHistory()
   await nextTick()
-  if (props.startIndex) view.fitToWindow()
+  if (props.startIndex || startModel.value) view.fitToWindow()
   capture()
   active.value = true
 })
 const drawSolution = () => {
-  canvas.value?.loadPersistedModel({ xml: stepXml(props.guide, props.guide.steps.findIndex((row) => row.id === step.value?.id)) })
+  show(stateXml(props.variant, props.variant.steps.findIndex((row) => row.id === step.value?.id)))
   canvas.value?.fitToWindow()
   capture()
 }

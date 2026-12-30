@@ -288,7 +288,7 @@ mit einer binären Pipe aus `cmd.exe` erfolgen (Tags bei Änderungen gemeinsam m
 Compose und Workflow aktualisieren):
 
 ```cmd
-docker image save modeling-copilot/workflow-data:v12 modeling-copilot/graph-parser:v3 modeling-copilot/model-label-extraction:v3 modeling-copilot/synonym-matching:v12 modeling-copilot/one-to-one-graph-matching:v31 modeling-copilot/analytical-feedback:v14 modeling-copilot/feedback-generation:v54 modeling-copilot/pirate-feedback:v2 | docker exec -i desktop-control-plane ctr -n k8s.io images import -
+docker image save modeling-copilot/workflow-data:v12 modeling-copilot/graph-parser:v4 modeling-copilot/model-label-extraction:v3 modeling-copilot/synonym-matching:v12 modeling-copilot/one-to-one-graph-matching:v31 modeling-copilot/analytical-feedback:v15 modeling-copilot/feedback-generation:v55 modeling-copilot/pirate-feedback:v3 | docker exec -i desktop-control-plane ctr -n k8s.io images import -
 ```
 
 Danach `kubectl apply -f dagu/infra/workflow-services.yaml`; bei geänderten Tags

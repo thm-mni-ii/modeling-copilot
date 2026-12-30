@@ -165,15 +165,44 @@ def recognition_bucket(bundle, node):
     return {"id": content_hash(key), "label": name, "kind": node["kind"], "grouped": bool(group_id)}
 
 
+GIVEN_KEYS = ("given", "kept", "stale", "surplus")
+SURPLUS_LABEL = "Überzähliges entfernt"
+
+
+def given_objects(bundle, comparison):
+    """Objects of the task's start model for one reference; all empty for a blank canvas.
+
+    given: every object of the start model. kept: goals the learner left untouched.
+    stale: still as given although they had to change or go. surplus: given objects outside the goal.
+    """
+    row = bundle.get("given", {}).get(comparison["pair"]["referenceKey"], {})
+    require(isinstance(row, dict) and set(row) in (set(), set(GIVEN_KEYS)) and all(
+        isinstance(ids, list) and all(isinstance(identity, str) for identity in ids) for ids in row.values()), "invalid given objects")
+    result = {key: set(row.get(key, [])) for key in GIVEN_KEYS}
+    require(result["kept"] | result["stale"] | result["surplus"] <= result["given"]
+            and not result["kept"] & (result["stale"] | result["surplus"]), "contradicting given objects")
+    return result
+
+
+def given_state(given, identity):
+    """Origin tag of a submission object: None for the learner's own work."""
+    return None if identity not in given["given"] else "kept" if identity in given["kept"] else "stale" if identity in given["stale"] else "changed"
+
+
 def recognition_summary(bundle, indices, comparison):
     """The authoritative recognition report, based on matcher identity facts."""
-    recognized = recognized_reference_ids(comparison)
+    recognized, given = recognized_reference_ids(comparison), given_objects(bundle, comparison)
+    partners = {row["referenceId"]: row["studentId"] for field in ("provisionalElements", "provisionalConnections")
+                for row in comparison["mapping"][field]}
+    # An untouched wrong object is no achievement, even where its position fits.
+    recognized = {ref for ref in recognized if partners[ref] not in given["stale"]}
     identities = {ref: fact for fact in comparison["propertyFacts"]["items"] if fact["code"].startswith("identity.")
                   for ref in fact["referenceIds"]}
     groups, descriptors = {}, {}
     for identity, node in indices["reference"].nodes.items():
         bucket = recognition_bucket(bundle, node)
-        if bucket is not None:
+        # What was given and is still there was neither expected nor recognized.
+        if bucket is not None and identity not in given["kept"]:
             groups.setdefault(bucket["id"], []).append(identity)
             descriptors[bucket["id"]] = bucket
 
@@ -189,8 +218,18 @@ def recognition_summary(bundle, indices, comparison):
     selected = {row["studentId"] for field in ("provisionalElements", "provisionalConnections") for row in comparison["mapping"][field]}
     unmatched = [{"id": identity, "kind": node["kind"]}
                  for identity, node in sorted(indices["student"].nodes.items()) if identity not in selected and recognition_bucket(bundle, node) is not None]
-    return {"basis": "uniquely_supported", "buckets": [{**descriptors[key], **counts(groups[key])} for key in sorted(groups, key=lambda key: (descriptors[key]["label"], key))],
-            "overall": counts([identity for ids in groups.values() for identity in ids]), "unmatchedSubmission": unmatched}
+    buckets = [{**descriptors[key], **counts(groups[key])} for key in sorted(groups, key=lambda key: (descriptors[key]["label"], key))]
+    overall = counts([identity for ids in groups.values() for identity in ids])
+    if given["surplus"]:
+        reused = {partners[ref] for ref in recognized}
+        expected, count = len(given["surplus"]), len({identity for identity in given["surplus"]
+                                                      if identity in reused or identity not in indices["student"].nodes})
+        buckets.append({"id": content_hash({"given": "surplus"}), "label": SURPLUS_LABEL, "kind": "modelElement", "grouped": True,
+                        "recognized": count, "expected": expected, "percent": 100 * count / expected, "evaluationStatus": "evaluated"})
+        recognized_total, expected_total = overall["recognized"] + count, overall["expected"] + expected
+        overall = {"recognized": recognized_total, "expected": expected_total, "percent": 100 * recognized_total / expected_total,
+                   "evaluationStatus": "partial" if overall["evaluationStatus"] in ("partial", "not_evaluated") else "evaluated"}
+    return {"basis": "uniquely_supported", "buckets": buckets, "overall": overall, "unmatchedSubmission": unmatched}
 
 
 # Inline formatting of the editor (same tags as model-label-extraction); it is layout, never label text.
@@ -573,7 +612,7 @@ def validate_current_analysis(report, store=None):
         require(seen == set(catalogs["submission"]), "annotations must cover submission objects")
         comparison = store.read(f"comparisons/{report['pair']['referenceKey']}.json")["result"]
         require(report["comparisonHash"] == comparison["comparisonHash"] and report["pair"] == comparison["pair"], "analysis comparison mismatch")
-        source = comparison["propertyFacts"]["items"]
+        source, given = comparison["propertyFacts"]["items"], given_objects(bundle, comparison)
 
         def target_valid(target):
             if target.get("kind") == "model":
@@ -587,6 +626,7 @@ def validate_current_analysis(report, store=None):
             require(target["kind"] == catalogs["submission"][target["id"]]["kind"] and item.get("referenceId") == pairs.get(target["id"]), "annotation differs from original mapping")
             if report["schema"] == "analysis-feedback/v2":
                 require(item.get("category") == category_for(bundle, catalogs["submission"][target["id"]]), "annotation category mismatch")
+            require(item.get("given") == given_state(given, target["id"]), "origin tag differs from the start model")
             selected = [fact for fact in comparison["propertyFacts"]["items"] if target["id"] in fact["submissionIds"]]
             require(item["facts"] == [compact_fact(fact) for fact in selected if not fact["code"].startswith(("identity.", "connection_group."))], "annotation facts differ from matcher")
             identity_fact = next((fact for fact in selected if fact["code"].startswith("identity.")), None)

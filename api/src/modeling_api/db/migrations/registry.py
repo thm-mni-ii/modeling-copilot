@@ -169,4 +169,19 @@ MIGRATIONS = (
         "modeling_api.db.migrations.versions.v30_epk_final_survey.migration",
         ("29_epk_guided_first_model",),
     ),
+    Migration(
+        "31_task_variants",
+        "modeling_api.db.migrations.versions.v31_task_variants.migration",
+        ("30_epk_final_survey",),
+    ),
+    Migration(
+        "32_undirected_connections",
+        "modeling_api.db.migrations.versions.v32_undirected_connections.migration",
+        ("31_task_variants",),
+    ),
+    Migration(
+        "33_start_model_examples",
+        "modeling_api.db.migrations.versions.v33_start_model_examples.migration",
+        ("32_undirected_connections",),
+    ),
 )

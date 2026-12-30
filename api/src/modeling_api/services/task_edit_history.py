@@ -10,6 +10,7 @@ from modeling_api.core.errors import conflict, not_found
 from modeling_api.db.client import db
 from modeling_api.db.store import utcnow
 from modeling_api.schemas.models import JsonPatch
+from modeling_api.services import task_variants
 from modeling_api.services.task_documents import task_document
 from modeling_api.services.task_edits import EDIT_MARKS, validate_task_edit_document
 from modeling_api.services.json_patches import apply_json_patches
@@ -69,14 +70,14 @@ async def snapshot(event_id, model_id):
 
 
 async def original_document(model_id):
-    model = await db.models.find_one({"_id": model_id}, {"taskVersion": 1})
+    model = await db.models.find_one({"_id": model_id}, {"taskVersion": 1, "taskVariantId": 1})
     reference = model.get("taskVersion") if model else None
     if not reference:
         raise not_found()
     task = await db.task_version.find_one({"_id": reference["versionId"], "taskId": reference["taskId"], "kind": "release"})
     if task is None:
         raise not_found()
-    data = task.get("data", {})
+    data = task_variants.data_for(task.get("data", {}), model.get("taskVariantId"))
     return data.get("contentDocument") or task_document(data.get("contentHtml", ""))
 
 

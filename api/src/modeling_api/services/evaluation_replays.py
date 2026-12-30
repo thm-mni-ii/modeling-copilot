@@ -13,7 +13,7 @@ from modeling_api.core.auth import User
 from modeling_api.core.errors import ApiError, not_found
 from modeling_api.db.client import db
 from modeling_api.db.store import Document, new_id, utcnow
-from modeling_api.services import dagu, synonym_outcomes
+from modeling_api.services import dagu, synonym_outcomes, task_variants
 from modeling_api.services.evaluations import _dag_run, _evaluation_input, _public_evaluation, _state, inspect_run, learner_score
 from modeling_api.services.synonym_glossary import frozen_glossaries
 from modeling_api.services.synonym_signals import _sources, aggregate_outcomes
@@ -131,8 +131,14 @@ async def _launch(batch: Document, item: Document) -> None:
         await _set_item(batch["_id"], item["index"], {"status": "failed", "error": "The original evaluation no longer exists."})
         return
     try:
-        bundle, models = await _evaluation_input(item["runId"], batch["taskSnapshot"], source["submissionSnapshot"],
-                                                 batch["references"], comparison_config={"graphMatching": {"glossaries": batch["glossaries"]}})
+        task, references, glossaries = batch["taskSnapshot"], batch["references"], batch["glossaries"]
+        data, references, given = task_variants.evaluation_input(task["data"], source.get("taskVariantId"), references, source["submissionSnapshot"])
+        if source.get("taskVariantId"):
+            glossaries = task_variants.frozen_glossaries_for(glossaries, references)
+        bundle, models = await _evaluation_input(item["runId"], {**task, "data": data}, source["submissionSnapshot"],
+                                                 references, comparison_config={"graphMatching": {"glossaries": glossaries}})
+        if given:
+            bundle["given"] = given
         bundle["feedbackRequest"] = {"types": ["recognition", "help.catalog"], "context": {}}
         encoded = base64.b64encode(gzip.compress(json.dumps(bundle, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8"), mtime=0)).decode("ascii")
         if len(encoded) > 100_000:
@@ -143,7 +149,7 @@ async def _launch(batch: Document, item: Document) -> None:
         params = {"evaluation_id": item["runId"], "evaluation_input": encoded,
                   "parser_models": json.dumps([{"key": model["key"]} for model in models], separators=(",", ":")),
                   "reference_models": json.dumps([{"key": model["key"]} for model in models if model["role"] == "reference"], separators=(",", ":")),
-                  "model_count": len(models), "reference_count": len(batch["references"]),
+                  "model_count": len(models), "reference_count": len(references),
                   "text_evidence": json.dumps(batch["textEvidence"], separators=(",", ":")) if batch["textEvidence"] else ""}
         await dagu.start_workflow(REPLAY_DAG, {"evaluation_id": item["runId"],
                                   "evaluation_params": json.dumps(params, ensure_ascii=False, separators=(",", ":"))}, run_id=item["runId"])

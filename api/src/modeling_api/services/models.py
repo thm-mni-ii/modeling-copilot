@@ -28,7 +28,7 @@ from modeling_api.schemas.models import (
 from modeling_api.services.languages import check_language_refs
 from modeling_api.services.learning_path_access import require_model_access
 from modeling_api.services.xml_patches import apply_patches, validate_model_xml
-from modeling_api.services import task_edit_history
+from modeling_api.services import task_edit_history, task_variants
 
 
 async def list_models(
@@ -100,7 +100,7 @@ async def create_model(body: CreateModel, user: User) -> Document:
     return await insert(db.models, model_fields(body, user))
 
 
-def model_fields(body: CreateModel, user: User) -> Document:
+def model_fields(body: CreateModel, user: User, variant_id: str | None = None) -> Document:
     """Shared initialization for ordinary and path-owned task models."""
     return {
         "name": body.name,
@@ -111,6 +111,7 @@ def model_fields(body: CreateModel, user: User) -> Document:
             if body.task_version
             else None
         ),
+        "taskVariantId": variant_id,
         "taskEditVersionId": None,
         "taskEditRevision": 0,
         "preferences": {},
@@ -201,22 +202,23 @@ async def get_shared_task(model_id: UUID, user: User) -> Document:
     reference = model.get("taskVersion")
     if reference is None:
         raise conflict("A model without an assigned task cannot share one.")
-    task = await task_for_room(reference)
+    task = await task_for_room(reference, model.get("taskVariantId"))
     # Beim Teilen bringt das Modell seine Sprachen selbst mit.
     del task["workspaceLanguages"]
     return task
 
 
-async def task_for_room(reference: Document) -> Document:
+async def task_for_room(reference: Document, variant_id: str | None = None) -> Document:
     """Titel, Text, Release und Einstellungen einer veröffentlichten Aufgabe, wie ein Raum sie bekommt,
-    dazu ihre Sprachen; `reference` ist `{taskId, versionId}`. Genutzt beim Teilen und bei der Gruppenarbeit."""
+    dazu ihre Sprachen; `reference` ist `{taskId, versionId}`. Genutzt beim Teilen und bei der Gruppenarbeit.
+    Ein geteiltes Modell bringt den Text seiner Variante mit."""
     version = await db.task_version.find_one(
         {"_id": reference["versionId"], "taskId": reference["taskId"], "kind": "release"}
     )
     task = await db.task.find_one({"_id": reference["taskId"]})
     if version is None or task is None:
         raise not_found()
-    data = version.get("data", {})
+    data = task_variants.data_for(version.get("data", {}), variant_id)
     return {
         "title": task.get("name", ""),
         "contentHtml": data.get("contentHtml", ""),

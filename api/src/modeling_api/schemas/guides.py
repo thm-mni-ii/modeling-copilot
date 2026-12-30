@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from lxml import etree
 from pydantic import Field, model_validator
 
-from modeling_api.schemas.common import ApiSchema
+from modeling_api.schemas.common import ApiSchema, Name
 
 BASE_CELLS = ("0", "1", "2")
 # Used as MongoDB field names in the learner's progress.
@@ -44,13 +44,16 @@ class GuideStep(ApiSchema):
     button: str = Field(default="Weiter", min_length=1, max_length=60)
     cells: list[GuideCell] = Field(default_factory=list, max_length=200)
     allow_extras: bool = True
+    feedback: Literal["full", "hidden"] = Field(
+        default="full", description="hidden: learners only hear that something is still wrong, never what or where.",
+    )
 
 
 class TaskGuide(ApiSchema):
     """Ordered steps over one reference model; each step lists everything it expects on the canvas."""
 
     reference_xml: str = Field(max_length=2_000_000)
-    steps: list[GuideStep] = Field(min_length=1, max_length=100)
+    steps: list[GuideStep] = Field(max_length=100)
 
     @model_validator(mode="after")
     def is_consistent(self) -> "TaskGuide":
@@ -79,6 +82,46 @@ class TaskGuide(ApiSchema):
         return self
 
 
+class StartModel(ApiSchema):
+    """What learners find on the canvas; cells keep the ids of the complete solution."""
+
+    xml: str = Field(min_length=1, max_length=2_000_000)
+    protected: bool = Field(default=False, description="Whether given elements can only be moved and connected.")
+
+
+class TaskVariant(TaskGuide):
+    """One way to work on the complete task: its own text, a start model and steps, each optional.
+
+    Self-contained on purpose: a generated decomposition is the same object as an authored one.
+    """
+
+    id: GuideStepId
+    name: Name
+    learning_goal: str = Field(default="", max_length=2_000)
+    content_html: str | None = Field(default=None, max_length=2_000_000, description="Null uses the complete task text.")
+    start_model: StartModel | None = None
+
+    @model_validator(mode="after")
+    def start_is_readable(self) -> "TaskVariant":
+        if self.start_model is None:
+            return self
+        try:
+            cells = {cell.get("id") for cell in parse_reference(self.start_model.xml).iter("Cell")}
+        except etree.XMLSyntaxError as error:
+            raise ValueError("The start model is not valid XML.") from error
+        if not cells >= {*BASE_CELLS}:
+            raise ValueError("The start model needs the modeling and the feedback layer.")
+        return self
+
+
+class TaskVariantView(ApiSchema):
+    """What learners receive of their variant besides its text."""
+
+    id: GuideStepId
+    start_model: StartModel | None
+    show_text: bool = Field(description="Whether learners need the task text next to the guided steps.")
+
+
 class GuideStepView(ApiSchema):
     """What a learner may know about a step: never its cells or the reference model."""
 
@@ -90,7 +133,9 @@ class GuideStepView(ApiSchema):
     validation: GuideValidation
     trigger: Literal["auto", "button"]
     button: str
-    required: dict[str, int] = Field(description="Elements and connections needed at least, by type.")
+    feedback: Literal["full", "hidden"]
+    required: dict[str, int] = Field(description="Elements and connections needed at least, by type; empty for hidden feedback.")
+    min_changes: int = Field(description="Objects that have to differ from the start model at least; 0 for hidden feedback.")
     done: bool
     hint_shown: bool
 

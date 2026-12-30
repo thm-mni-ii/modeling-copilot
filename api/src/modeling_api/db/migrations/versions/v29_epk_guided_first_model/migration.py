@@ -52,7 +52,8 @@ async def publish(*, apply):
         "releaseName": "Geführtes erstes Modell",
         "data": {**previous["data"], "guide": guide},
     }
-    TaskVersion.model_validate({"id": RELEASE_ID, "createdAt": now, **release})
+    # The guide is stored in the shape of this migration; 31_task_variants turns it into a variant.
+    TaskVersion.model_validate({"id": RELEASE_ID, "createdAt": now, **release, "data": previous["data"]})
 
     print(f'{"Publish" if apply else "Would publish"}: {task["name"]} {release["versionNumber"]} with guided steps')
     print(f'{"Update" if apply else "Would update"}: station {station["title"]} of {path["title"]}')

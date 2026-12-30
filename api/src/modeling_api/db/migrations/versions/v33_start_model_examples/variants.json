@@ -1,0 +1,391 @@
+{
+  "tasks": [
+    {
+      "title": "Urlaubsantrag",
+      "taskId": "badf0e12-9f95-486d-83c4-ed85351421c1",
+      "previousReleaseId": "5d0c1f6e-7a3b-4e52-9c84-2b6f0e9d3a71",
+      "releaseId": "c2f4a8d0-51b7-4e0c-8a36-7d9e4b1f6023",
+      "releaseName": "Varianten mit Startmodell",
+      "variants": [
+        {
+          "id": "adapt",
+          "name": "Ändern: Ablauf anpassen",
+          "learningGoal": "Eine geänderte Regel im Modell finden und nur die betroffenen Elemente anpassen.",
+          "validation": {
+            "mode": "validating"
+          },
+          "text": {
+            "html": "<p><strong>Ausgangssituation</strong></p><p>Das Modell zeigt den bisherigen Urlaubsprozess eines mittelständischen Unternehmens. Zwei Regeln haben sich geändert:</p><ul><li>Beschäftigte fragen ihren Urlaub nicht mehr mündlich an. Sie müssen einen Urlaubsantrag ausfüllen.</li><li>Die Personalabteilung führt keinen Wandkalender mehr. Sie trägt den Urlaub ein. Danach ist der Urlaub eingetragen.</li></ul><p><strong>Ihr Auftrag:</strong> Passen Sie das Modell an die neuen Regeln an. Alles andere bleibt, wie es ist.</p>"
+          },
+          "start": {
+            "change": {
+              "37": {
+                "cell": {
+                  "value": "Urlaub mündlich anfragen"
+                }
+              },
+              "43": {
+                "cell": {
+                  "value": "Wandkalender ergänzen"
+                }
+              },
+              "45": {
+                "cell": {
+                  "value": "Wandkalender ist ergänzt"
+                }
+              }
+            }
+          },
+          "steps": [
+            {
+              "id": "application",
+              "html": "<p>Beginnen wir mit der ersten Regel: Urlaub wird nicht mehr mündlich angefragt. Welche Funktion ist davon betroffen?</p>",
+              "hint": "<p>Doppelklicke auf „Urlaub mündlich anfragen“ und schreib hinein, was Beschäftigte jetzt tun: den Urlaubsantrag ausfüllen.</p>",
+              "without": [
+                "43",
+                "45",
+                "f08c4a97-2424-4254-a23b-d2cce569e6ea",
+                "5b7c0fb0-faad-400f-9296-45862926f317"
+              ]
+            },
+            {
+              "id": "entry",
+              "html": "<p>Jetzt die zweite Regel. Den Wandkalender gibt es nicht mehr. Achte darauf, dass <strong>Funktion und Ereignis</strong> danach zusammenpassen.</p>",
+              "hint": "<p>Zwei Elemente ändern sich: was die Personalabteilung tut und was danach eingetreten ist.</p>"
+            }
+          ]
+        },
+        {
+          "id": "fill-gaps",
+          "name": "Ergänzen: Lücken schließen",
+          "learningGoal": "Aus dem Text erkennen, welche Elemente im Modell fehlen, und sie richtig einbinden.",
+          "validation": {
+            "mode": "validating"
+          },
+          "text": {
+            "replace": "<p><strong>Ihr Auftrag:</strong> Modellieren Sie den beschriebenen Prozess als ereignisgesteuerte Prozesskette (EPK). Bilden Sie alle Ereignisse und Funktionen sowie die Verzweigung des Ablaufs ab.</p>",
+            "with": "<p><strong>Ihr Auftrag:</strong> Das Modell ist fast fertig, aber zwei Elemente fehlen. Ergänzen Sie sie mit den passenden Verbindungen.</p>"
+          },
+          "start": {
+            "without": [
+              "37",
+              "42"
+            ]
+          },
+          "steps": [
+            {
+              "id": "first-gap",
+              "html": "<p>Lies den Text und verfolge das Modell von oben. An welcher Stelle reißt die Kette zuerst ab?</p>",
+              "hint": "<p>Zwischen „Urlaubswunsch besteht“ und „Antrag ist gestellt“ fehlt eine Funktion. Verbinde sie mit beiden Ereignissen.</p>",
+              "without": [
+                "42",
+                "8651d865-b141-436e-a712-d64ec5312181",
+                "f08c4a97-2424-4254-a23b-d2cce569e6ea"
+              ]
+            },
+            {
+              "id": "second-gap",
+              "html": "<p>Die erste Lücke ist zu. Das XOR hat bisher nur einen Ausgang. Was fehlt?</p>",
+              "hint": "<p>Neben der Ablehnung gibt es ein zweites Ergebnis. Es steht zwischen dem XOR und „Urlaub eintragen“.</p>"
+            }
+          ]
+        },
+        {
+          "id": "carry-on",
+          "name": "Fortführen: Entscheidung und Abschluss",
+          "learningGoal": "Einen begonnenen Prozess um eine Entscheidung mit zwei Wegen fortsetzen.",
+          "validation": {
+            "mode": "validating"
+          },
+          "text": {
+            "replace": "<p><strong>Ihr Auftrag:</strong> Modellieren Sie den beschriebenen Prozess als ereignisgesteuerte Prozesskette (EPK). Bilden Sie alle Ereignisse und Funktionen sowie die Verzweigung des Ablaufs ab.</p>",
+            "with": "<p><strong>Ihr Auftrag:</strong> Der Anfang des Prozesses ist vorgegeben. Führen Sie das Modell ab „Antrag prüfen“ bis zum Ende fort.</p>"
+          },
+          "start": {
+            "without": [
+              "40",
+              "41",
+              "42",
+              "43",
+              "44",
+              "45",
+              "46"
+            ],
+            "protected": true
+          },
+          "steps": [
+            {
+              "id": "decision",
+              "html": "<p>Der Anfang steht schon. Wie geht es nach „Antrag prüfen“ weiter? Modelliere die Entscheidung mit ihren beiden Ergebnissen.</p>",
+              "hint": "<p>Es gilt immer nur eines der beiden Ergebnisse. Dafür brauchst du ein XOR und drei Pfeile.</p>",
+              "without": [
+                "41",
+                "43",
+                "44",
+                "45",
+                "f08c4a97-2424-4254-a23b-d2cce569e6ea",
+                "5b7c0fb0-faad-400f-9296-45862926f317",
+                "064f5042-74f4-4254-a857-5f1ea8a240b9",
+                "46f98381-ca66-4352-97ea-627a614d7e4f"
+              ]
+            },
+            {
+              "id": "approved",
+              "html": "<p>Führe zuerst den Weg der <strong>genehmigten</strong> Anträge zu Ende.</p>",
+              "hint": "<p>Was tut die Personalabteilung, und was ist danach eingetreten?</p>",
+              "without": [
+                "41",
+                "44",
+                "064f5042-74f4-4254-a857-5f1ea8a240b9",
+                "46f98381-ca66-4352-97ea-627a614d7e4f"
+              ]
+            },
+            {
+              "id": "rejected",
+              "html": "<p>Jetzt fehlt noch der Weg nach der <strong>Ablehnung</strong>.</p>",
+              "hint": "<p>Was tut die Führungskraft, und was ist danach eingetreten?</p>"
+            }
+          ]
+        },
+        {
+          "id": "find-errors",
+          "name": "Prüfen: Fehler finden",
+          "learningGoal": "Ein fertiges Modell gegen den Text prüfen und Fehler ohne Hinweis auf die Stelle beheben.",
+          "validation": {
+            "mode": "free"
+          },
+          "text": {
+            "replace": "<p><strong>Ihr Auftrag:</strong> Modellieren Sie den beschriebenen Prozess als ereignisgesteuerte Prozesskette (EPK). Bilden Sie alle Ereignisse und Funktionen sowie die Verzweigung des Ablaufs ab.</p>",
+            "with": "<p><strong>Ihr Auftrag:</strong> Das Modell enthält zwei Fehler. Vergleichen Sie es mit dem Text und korrigieren Sie es.</p>"
+          },
+          "start": {
+            "change": {
+              "46": {
+                "cell": {
+                  "value": "∧",
+                  "diagramElementType": "epk-and"
+                },
+                "objects": {
+                  "diagramAttributes": {
+                    "type": "epk-and"
+                  }
+                }
+              },
+              "f08c4a97-2424-4254-a23b-d2cce569e6ea": {
+                "cell": {
+                  "target": "41"
+                }
+              },
+              "064f5042-74f4-4254-a857-5f1ea8a240b9": {
+                "cell": {
+                  "target": "43"
+                }
+              }
+            }
+          },
+          "steps": [
+            {
+              "id": "correct",
+              "feedback": "hidden",
+              "allowExtras": false,
+              "html": "<p>In diesem Modell stecken <strong>zwei Fehler</strong>. Vergleiche es Satz für Satz mit dem Text und korrigiere es. Wenn du fertig bist, drück auf <strong>Prüfen</strong>. Ich sage dir dann nur, ob noch etwas nicht stimmt.</p>",
+              "hint": "<p>Schau dir die Verzweigung genau an: Können beide Ergebnisse zugleich eintreten? Und folgt auf jedes Ergebnis der richtige Weg?</p>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Order Management – Annotated",
+      "taskId": "97d5fd11-89c0-4653-91a3-8262d9d53664",
+      "previousReleaseId": "16d93359-5e67-45c4-a9d4-7d75cda6d129",
+      "releaseId": "e7a9360b-2c48-4f15-b0d3-94c6f21b8e5a",
+      "releaseName": "Variants with a start model",
+      "variants": [
+        {
+          "id": "adapt",
+          "name": "Change: update the domain model",
+          "learningGoal": "Find the parts of a class diagram that a new requirement affects and change only those.",
+          "validation": {
+            "mode": "validating"
+          },
+          "text": {
+            "html": "<h2>Task: Update the Order Management Model</h2><p>The class diagram shows the previous version of the system. Two requirements have changed:</p><ul><li>The shop now also sells services. What used to be an Article is now called <strong>Product</strong>, and it is identified by a <strong>productNumber</strong>.</li><li>An order item belongs to exactly one order and is deleted together with it. A plain association is no longer enough.</li></ul><p>Change the diagram accordingly. Leave everything else as it is.</p>"
+          },
+          "start": {
+            "change": {
+              "9": {
+                "cell": {
+                  "value": "Article"
+                }
+              },
+              "10": {
+                "cell": {
+                  "value": "articleNumber"
+                }
+              },
+              "ab122a2f-50c6-429a-adc8-1abb7cf013c8": {
+                "cell": {
+                  "connectionId": "uml-association",
+                  "connectionType": "association"
+                },
+                "objects": {
+                  "style": {
+                    "startArrow": "none",
+                    "strokeWidth": "1"
+                  },
+                  "connectionStyle": {
+                    "startArrow": "none",
+                    "strokeWidth": "1"
+                  }
+                }
+              }
+            }
+          },
+          "steps": [
+            {
+              "id": "product",
+              "html": "<p>Beginnen wir mit der ersten Anforderung. Welche Klasse und welches Attribut brauchen einen neuen Namen?</p>",
+              "hint": "<p>Aus „Article“ wird „Product“. Das Attribut darin ändert sich passend dazu.</p>",
+              "without": [
+                "ab122a2f-50c6-429a-adc8-1abb7cf013c8"
+              ]
+            },
+            {
+              "id": "composition",
+              "html": "<p>Jetzt die zweite Anforderung: Wie drückst du aus, dass eine Position <strong>nicht ohne ihre Bestellung</strong> bestehen kann?</p>",
+              "hint": "<p>Ersetze die Assoziation zwischen „Orders“ und „Order Item“ durch eine Komposition. Die Raute sitzt bei „Orders“.</p>"
+            }
+          ]
+        },
+        {
+          "id": "fill-gaps",
+          "name": "Complete: close the gap",
+          "learningGoal": "Recognise from the text which class is missing and connect it correctly.",
+          "validation": {
+            "mode": "validating"
+          },
+          "text": {
+            "replace": "<p>Create the model from the highlighted elements and attributes. Highlighted model elements can be dragged directly into the canvas.</p>",
+            "with": "<p>The diagram is almost complete, but one class with its attribute and its connections is missing. Add them.</p>"
+          },
+          "start": {
+            "without": [
+              "7"
+            ]
+          },
+          "steps": [
+            {
+              "id": "gap",
+              "html": "<p>Vergleiche den Text mit dem Diagramm. Welche Klasse fehlt zwischen Bestellung und Produkt?</p>",
+              "hint": "<p>Es fehlt „Order Item“ mit dem Attribut „quantity“. Denk auch an die beiden Verbindungen.</p>"
+            }
+          ]
+        },
+        {
+          "id": "carry-on",
+          "name": "Continue: from the order to the product",
+          "learningGoal": "Extend a given class diagram step by step with suitable kinds of relationships.",
+          "validation": {
+            "mode": "validating"
+          },
+          "text": {
+            "replace": "<p>Create the model from the highlighted elements and attributes. Highlighted model elements can be dragged directly into the canvas.</p>",
+            "with": "<p>Customer and Orders are given. Continue the diagram until it covers the complete text.</p>"
+          },
+          "start": {
+            "without": [
+              "7",
+              "9",
+              "11"
+            ],
+            "protected": true
+          },
+          "steps": [
+            {
+              "id": "items",
+              "html": "<p>Kunde und Bestellung stehen schon. Woraus besteht eine Bestellung? Ergänze die Klasse mit ihrem Attribut und verbinde sie.</p>",
+              "hint": "<p>Eine Bestellung besteht aus mindestens einem „Order Item“. Dafür passt eine Komposition.</p>",
+              "without": [
+                "9",
+                "10",
+                "11",
+                "99c77318-25a7-45c3-82d4-288302b9e254",
+                "8e47dfb1-7f05-4a71-815e-5cb40d3b8a7d"
+              ]
+            },
+            {
+              "id": "product",
+              "html": "<p>Worauf bezieht sich jede Position?</p>",
+              "hint": "<p>Ergänze „Product“ mit „productNumber“ und verbinde es durch eine Assoziation mit „Order Item“.</p>",
+              "without": [
+                "11",
+                "8e47dfb1-7f05-4a71-815e-5cb40d3b8a7d"
+              ]
+            },
+            {
+              "id": "interface",
+              "html": "<p>Zum Schluss fehlt noch die Schnittstelle, die das Produkt umsetzt.</p>",
+              "hint": "<p>Die Realisierung zeigt von „Product“ auf die Schnittstelle „Sellable“.</p>"
+            }
+          ]
+        },
+        {
+          "id": "find-errors",
+          "name": "Review: find the mistakes",
+          "learningGoal": "Check a finished class diagram against the text and correct it without being told where to look.",
+          "validation": {
+            "mode": "free"
+          },
+          "text": {
+            "replace": "<p>Create the model from the highlighted elements and attributes. Highlighted model elements can be dragged directly into the canvas.</p>",
+            "with": "<p>The diagram contains two mistakes. Compare it with the text and correct it.</p>"
+          },
+          "start": {
+            "change": {
+              "8": {
+                "cell": {
+                  "parent": "9"
+                },
+                "geometry": {
+                  "_y": "48"
+                }
+              },
+              "9": {
+                "geometry": {
+                  "_height": "68"
+                }
+              },
+              "7": {
+                "geometry": {
+                  "_height": "28"
+                }
+              },
+              "8e47dfb1-7f05-4a71-815e-5cb40d3b8a7d": {
+                "cell": {
+                  "source": "11",
+                  "target": "9"
+                },
+                "objects": {
+                  "style": {
+                    "exitX": "0",
+                    "entryX": "1"
+                  }
+                }
+              }
+            }
+          },
+          "steps": [
+            {
+              "id": "correct",
+              "feedback": "hidden",
+              "allowExtras": false,
+              "html": "<p>In diesem Diagramm stecken <strong>zwei Fehler</strong>. Vergleiche es mit dem Text und korrigiere es. Drück danach auf <strong>Prüfen</strong>. Ich sage dir nur, ob noch etwas nicht stimmt.</p>",
+              "hint": "<p>Prüfe, ob jedes Attribut in der richtigen Klasse steht und ob jede gerichtete Verbindung in die richtige Richtung zeigt.</p>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

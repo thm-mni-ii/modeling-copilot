@@ -1,6 +1,6 @@
 import type { AutonomyMode } from '@/model/Autonomy'
 import type { ApiId, ApiIdentity, ApiVersionInfo, JsonObject, ModelVersionReference, TaskVersionReference } from './common'
-import type { TaskGuide } from './guide'
+import type { TaskStartModel, TaskVariant } from './guide'
 import type { WorkspaceLanguageReference } from './model'
 
 export type TaskVersionKind = 'checkpoint' | 'release'
@@ -35,7 +35,7 @@ export interface TaskData {
   connectionPreviewAllowed?: boolean
   sampleSolutions: ModelVersionReference[]
   evaluationWorkflows: string[]
-  guide?: TaskGuide | null
+  variants?: TaskVariant[]
 }
 
 export interface TaskVersionInfo extends ApiVersionInfo {
@@ -48,6 +48,8 @@ export interface TaskVersionInfo extends ApiVersionInfo {
 
 export interface TaskVersion extends TaskVersionInfo {
   data: TaskData
+  /** The requested variant; `data` already holds its text. `showText`: learners need the text next to the steps. */
+  variant?: { id: string; startModel: TaskStartModel | null; showText: boolean } | null
   /** Learners receive no sample-solution references; this flag says whether one exists. */
   evaluationAvailable: boolean
 }
@@ -65,6 +67,7 @@ export type TaskVersionContent = Pick<CreateTaskVersion, 'workspaceLanguages' | 
 
 /** Check of one guided step against a task version that does not have to be saved. */
 export interface StartDraftGuideCheck extends TaskVersionContent {
+  variantId: string
   guideStepId: string
   xml: string
   previousIssues: string[]

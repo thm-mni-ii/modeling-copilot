@@ -305,6 +305,8 @@ let endpointConfigs = new Map<string, MultiplicityConfig>()
 // Cycle rules of every language, read by the native graph validation hooks.
 let acyclic: AcyclicSettings[] = []
 
+const holdsProtected = (cell: Cell): boolean => props.protectedCellIds.includes(cell.getId() ?? '') || cell.getChildren().some((child) => child.isVertex() && holdsProtected(child))
+
 class MyCustomGraph extends Graph {
   constructor(container: HTMLElement, model?: GraphDataModel, plugins?: GraphPluginConstructor[]) {
     super(container, model, plugins)
@@ -361,6 +363,7 @@ class MyCustomGraph extends Graph {
   }
 
   override isCellEditable = (cell: Cell) => {
+    if (props.protectedCellIds.includes(cell.getId() ?? '')) return false
     // Edges: "Label Editable on Canvas" of the connection; elements and additional labels: their own allowLabelEdit
     const allow = cell.isEdge() ? this.getConnectionOf(cell)?.allowLabelEdit : (cell as any).allowLabelEdit
 
@@ -373,12 +376,17 @@ class MyCustomGraph extends Graph {
     return super.isCellEditable(cell)
   }
 
+  // Deleting a container would take its protected parts along.
+  override isCellDeletable = (cell: Cell): boolean => super.isCellDeletable(cell) && !holdsProtected(cell)
+
+  override isCellDisconnectable = (cell: Cell, terminal: Cell | null, source: boolean): boolean => super.isCellDisconnectable(cell, terminal, source) && !props.protectedCellIds.includes(cell.getId() ?? '')
+
   /**
    * Only containers accept elements, and only the types the containment rule allows.
    * MaxGraph would otherwise accept any cell with children, e.g. a SERM entity because of its attribute list.
    */
   override isValidDropTarget = (cell: Cell, cells?: Cell[]): boolean => {
-    return !!cell && !(cells ?? []).some((moving) => moving.isAncestor(cell)) && !cell.isEdge() && (this.isSwimlane(cell) || isContainerSectionTarget(cell)) && canContain(containment, cell, cells ?? [])
+    return !!cell && !(cells ?? []).some((moving) => moving.isAncestor(cell) || (moving.getParent() !== cell && props.protectedCellIds.includes(moving.getId() ?? ''))) && !cell.isEdge() && (this.isSwimlane(cell) || isContainerSectionTarget(cell)) && canContain(containment, cell, cells ?? [])
   }
 
   override isCloneEvent = (): boolean => false
@@ -537,6 +545,10 @@ const props = withDefaults(
     helpFlowActive?: boolean
     helpCellIds?: string[]
     helpSingleSelection?: boolean
+    /** Objects of the task's start model to outline: still as given, or changed by the learner. */
+    givenMarks?: Record<string, 'kept' | 'changed'>
+    /** Objects that can only be moved and connected. */
+    protectedCellIds?: string[]
     showToolbar?: boolean
     showElements?: boolean
     showModelSidebar?: boolean
@@ -573,6 +585,8 @@ const props = withDefaults(
     allowEdit: true,
     helpSelectionMode: false,
     helpCellIds: () => [],
+    givenMarks: () => ({}),
+    protectedCellIds: () => [],
     showToolbar: true,
     showElements: true,
     showModelSidebar: true,
@@ -676,6 +690,31 @@ const refreshHelpHighlights = () => {
     helpHighlights.push(highlight)
   }
 }
+const GIVEN_COLORS = { kept: '#546e7a', changed: '#6a1b9a' }
+const givenHighlights = new Map<string, { mark: 'kept' | 'changed'; highlight: CellHighlight }>()
+const refreshGivenMarks = () => {
+  const current = graph.value
+  if (!current) return
+  for (const [id, { mark, highlight }] of givenHighlights) {
+    const cell = current.getDataModel().getCell(id)
+    if (cell && props.givenMarks[id] === mark && highlight.state === current.view.getState(cell)) continue
+    highlight.destroy()
+    givenHighlights.delete(id)
+  }
+  for (const [id, mark] of Object.entries(props.givenMarks)) {
+    if (givenHighlights.has(id)) continue
+    const cell = current.getDataModel().getCell(id)
+    const state = cell ? current.view.getState(cell) : null
+    if (!state) continue
+    // Dashed or solid, so that the two do not only differ by color.
+    const highlight = new CellHighlight(current, GIVEN_COLORS[mark], 2, mark === 'kept')
+    highlight.spacing = 3
+    highlight.highlight(state)
+    if (highlight.shape?.node) highlight.shape.node.style.pointerEvents = 'none'
+    givenHighlights.set(id, { mark, highlight })
+  }
+}
+watch(() => props.givenMarks, refreshGivenMarks, { flush: 'post' })
 const helpMouseListener: MouseListenerSet = {
   mouseDown(_sender, me) {
     if (!props.helpSelectionMode || !eventUtils.isLeftMouseButton(me.getEvent())) return
@@ -1076,6 +1115,8 @@ onUnmounted(() => {
   cleanupGrid?.()
   cleanupGrid = undefined
   helpHighlights.splice(0).forEach((highlight) => highlight.destroy())
+  givenHighlights.forEach(({ highlight }) => highlight.destroy())
+  givenHighlights.clear()
   graph.value?.destroy()
   graph.value = undefined
 })
@@ -1606,6 +1647,7 @@ const loadPersistedModel = (data: Record<string, unknown>) => {
     importModelFromXml(graph.value, data.xml)
     syncLayerReferences(graph.value)
     initializeToolbar()
+    refreshGivenMarks()
   } catch (error) {
     // A malformed historical snapshot must not prevent the editor shell from
     // opening. The caller can keep the server data untouched and show a small

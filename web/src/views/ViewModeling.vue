@@ -39,6 +39,8 @@
       :ignore-incomplete="guideActive && !guide.step.value?.validation.reportIncomplete"
       :lock-autonomy-mode="Boolean(workspace.taskVersion || sharedTaskSettings)"
       :connection-preview-allowed="workspace.taskVersion?.data.connectionPreviewAllowed ?? sharedTaskSettings?.connectionPreviewAllowed ?? false"
+      :given-marks="given.marks.value"
+      :protected-cell-ids="given.protectedIds.value"
       :canvas-windows="taskWindows"
       :task-active="Boolean(workspace.taskReference || linkedWorkpieceId)"
       :task-edit="taskEdit"
@@ -78,11 +80,12 @@
         </LearningJourneyDock>
         <HelpRequestFlow v-if="currentHelp" v-model:request="currentHelp" :cell-ids="helpCellIds" :text-ranges="helpTextRanges" :snapshot-loading="helpSnapshotLoading" :snapshot-error="helpSnapshotError" :feedback-busy="evaluationStarting" :help-usage="stepRun?.helpUsage" @remove-text="helpTextRanges.splice($event, 1)" @retry-snapshot="loadHelpSnapshot" @close="closeHelp" @automatic-feedback="requestAutomaticFeedback" @question-change="setHelpQuestion" @tour-answer-change="setHelpAnswer" />
       </template>
-      <template v-if="helpEnabled" #canvas-top-right>
-        <LearningPathHelp :busy="helpBusy" :highlight="helpHighlight" :disabled="helpActive || pathBusy || workspace.syncState === 'saving' || recoveryDialog" @request="requestHelp" />
+      <template v-if="helpEnabled || startModel" #canvas-top-right>
+        <GivenElementsControl v-if="startModel" v-model:visible="given.visible.value" :is-protected="startModel.protected" :altered="given.changed.value + given.missing.value" :disabled="helpMarking || loading" @restore="restoreGiven" />
+        <LearningPathHelp v-if="helpEnabled" :busy="helpBusy" :highlight="helpHighlight" :disabled="helpActive || pathBusy || workspace.syncState === 'saving' || recoveryDialog" @request="requestHelp" />
       </template>
       <template #canvas-top>
-        <div v-if="workspace.diagramTask && !guideActive" class="task-area">
+        <div v-if="workspace.diagramTask && (!guideActive || workspace.taskVersion?.variant?.showText)" class="task-area">
           <TaskTopBar
             :task="workspace.diagramTask"
             :window-open="taskWindowOpen"
@@ -91,7 +94,7 @@
             :task-edit="workspace.taskEdit"
             :element-options="taskElementOptions"
             :connection-options="taskConnectionOptions"
-            :evaluation-available="!evaluationLab && Boolean(workspace.taskVersion?.evaluationAvailable)"
+            :evaluation-available="!evaluationLab && !guideActive && Boolean(workspace.taskVersion?.evaluationAvailable)"
             :help-selection-mode="helpMarking"
             :help-task-document="helpSnapshot?.taskEditSnapshot?.document ?? null"
             :help-text-ranges="helpTextRanges"
@@ -136,7 +139,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { useLocalStorage } from '@vueuse/core'
-import type { GraphDataModel } from '@maxgraph/core'
+import type { Graph, GraphDataModel } from '@maxgraph/core'
 import DrawingCanvas from '@/components/modeling/canvas/DrawingCanvas.vue'
 import ModelSnapshotPreview from '@/components/modeling/versions/ModelSnapshotPreview.vue'
 import TaskTopBar from '@/components/modeling/controls/TaskTopBar.vue'
@@ -165,6 +168,8 @@ import { learningPathTour } from '@/tours/learningPath'
 import HelpRequestFlow from '@/components/learningPaths/HelpRequestFlow.vue'
 import PirateGuide from '@/components/learningPaths/PirateGuide.vue'
 import { usePirateGuide } from '@/composables/usePirateGuide'
+import { useGivenElements } from '@/composables/useGivenElements'
+import GivenElementsControl from '@/components/modeling/controls/GivenElementsControl.vue'
 import { usePulseSurvey } from '@/composables/usePulseSurvey'
 import { useModelActivity } from '@/composables/useModelActivity'
 import { provideModelFileContext } from '@/composables/useModelFileContext'
@@ -202,7 +207,7 @@ watch(() => taskEdit.value?.document, (document) => {
   selectTaskEdits(selectedTaskEditIds.value.filter((id) => ids.has(id)))
 })
 watch([() => workspace.model?.id, () => workspace.taskReference?.versionId], () => selectTaskEdits([]))
-const canvas = ref<{ serializeModel: () => JsonObject; loadPersistedModel: (data: JsonObject) => void; resetUndoHistory: () => void; fitToWindow: () => void; selectConnectionByType: (languageId: string, connectionType: string) => boolean } | null>(null)
+const canvas = ref<{ graph?: Graph; serializeModel: () => JsonObject; loadPersistedModel: (data: JsonObject) => void; resetUndoHistory: () => void; fitToWindow: () => void; selectConnectionByType: (languageId: string, connectionType: string) => boolean } | null>(null)
 const graphModel = ref<GraphDataModel>()
 const recoveryDialog = ref(false)
 const recoveryData = ref<JsonObject | null>(null)
@@ -246,7 +251,7 @@ provideModelFileContext({
     try {
       await workspace.importFile({ format: 'maxgraph-xml', version: 1, xml: model.model.xml, name: workspace.data.name }, references)
       await nextTick()
-      canvas.value?.loadPersistedModel(workspace.data)
+      showModel()
       canvas.value?.fitToWindow()
       await nextTick()
       canvas.value?.resetUndoHistory()
@@ -290,7 +295,19 @@ const activeSurvey = computed(() => {
   return path.completionRequested && path.afterSurvey && !path.afterSurvey.completed ? path.afterSurvey : null
 })
 const guideActive = computed(() => Boolean(stepRun.value?.guide && !stepRun.value.removed && !stepRun.value.completedAt && !stepRun.value.completionRequested && !activeSurvey.value && !loading.value && !pathLoadFailed.value && !recoveryDialog.value))
-const guide = usePirateGuide(stepRun, guideActive, computed(() => String(workspace.data.xml ?? '')))
+const startModel = computed(() => workspace.taskVersion?.variant?.startModel ?? null)
+const startXml = computed(() => startModel.value?.xml ?? null)
+const given = useGivenElements(startModel, computed(() => String(workspace.data.xml ?? '')))
+const showModel = () => {
+  canvas.value?.loadPersistedModel(workspace.data)
+  // Otherwise a new element could get the id of a deleted given one and pass for it.
+  if (startModel.value && canvas.value?.graph) canvas.value.graph.getDataModel().prefix = 'own-'
+}
+const restoreGiven = async () => {
+  workspace.setData({ ...workspace.data, xml: given.restored() })
+  await syncCanvas()
+}
+const guide = usePirateGuide(stepRun, guideActive, computed(() => String(workspace.data.xml ?? '')), startXml)
 // Both placements stay selectable until the usability test decides between them.
 const guidePlacement = useLocalStorage<'float' | 'footer'>('pirate-guide-placement', 'float')
 const guideSlot = computed(() => guidePlacement.value === 'footer' ? 'canvas-footer' : 'canvas-bottom')
@@ -514,7 +531,7 @@ const syncCanvas = async () => {
   hydrating.value = true
   try {
     await nextTick()
-    canvas.value?.loadPersistedModel(workspace.data)
+    showModel()
     await nextTick()
   } finally {
     hydrating.value = false

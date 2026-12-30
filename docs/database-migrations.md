@@ -423,6 +423,33 @@ missing path is skipped. Runs, answers and the other stations stay unchanged;
 learners who had already finished the path get the questionnaire as an open
 station. Preview is read-only and interrupted runs can resume.
 
+## Task variants (V31)
+
+Migration `31_task_variants` follows `30_epk_final_survey`. It replaces the single
+`data.guide` of every task version, releases included, with one variant `guided` in
+`data.variants`. Text, steps and step IDs stay the same, so learners keep their
+progress. Learning-path stations that use such a release, and the models of their
+runs, get this variant assigned; the revision of the changed paths rises by one,
+so stale editor drafts cannot overwrite the assignment. Task versions without a
+guide are not touched: they are the complete task. Stop older API instances
+before applying it, because they do not know `variants`. Preview is read-only and
+interrupted runs can resume.
+
+## Undirected connections (V32)
+
+Migration `32_undirected_connections` follows `31_task_variants`. It marks
+associations in UML and ERM and attribute connections in ERM as undirected in the
+stored language versions, so that drawing them the other way round is no longer
+reported as a wrong direction. Models stay unchanged.
+
+## Examples with a start model (V33)
+
+Migration `33_start_model_examples` follows `32_undirected_connections`. It
+publishes new releases of “Urlaubsantrag” (EPK) and “Order Management –
+Annotated” (UML) with four more variants each: change, fill gaps, continue and
+find errors (`variants.json`). Stations keep the release they use; an admin selects
+a variant in the learning-path editor. Missing or changed tasks are skipped.
+
 ## Preview
 
 Migration `18_game_development` renames the shared graphical modeling

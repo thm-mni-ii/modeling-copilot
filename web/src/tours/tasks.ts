@@ -8,6 +8,11 @@ const options: TourOptions = { disableActiveInteraction: true, showProgress: tru
 const handsOn: TourOptions = { allowPageInteraction: true, disableActiveInteraction: false, allowKeyboardControl: false, overlayClickBehavior: 'none', overlayOpacity: 0.3, focus: 'none', showProgress: true, waitForRemovedElement: 600 }
 
 const target = (name: string) => `[data-tour="${name}"]`
+/** Brings the area onto the screen first. driver.js asks until the element is there, so `show` must be repeatable. */
+const after = (show: () => void, selector: string) => () => {
+  show()
+  return document.querySelector(selector)
+}
 
 /**
  * Tour and step IDs must match the tour registry of the API (services/tours.py).
@@ -57,29 +62,30 @@ export const taskTourDefinitions = (context: TaskTourContext): TourDefinition[] 
       'Create it yourself: name, language, text and links.',
       forward([
         ...createSteps('Library – my first task'),
-        { id: 'solution', element: target('task-settings-tab'), title: 'Sample solution (optional)', description: 'You can add a <b>released model</b> later in <b>Settings</b> to compare learner models with it.', side: 'bottom' },
+        { id: 'solution', element: target('task-solution-tab'), title: 'Sample solution (optional)', description: 'Under <b>Solution</b> you can draw the complete model. Learner models are then compared with it.', side: 'bottom' },
         { id: 'write', element: target('task-text'), title: 'Write the task', description: 'Type what participants should model.', side: 'top', done: context.hasText, preset: { label: 'Insert example text', apply: context.fillText } },
         { id: 'format', element: target('task-text'), title: 'Format it', description: '<b>Select text</b> and use the toolbar, e.g. bold or highlight.', side: 'top' },
         { id: 'link', element: target('task-text'), title: 'Link text to the model', description: '<b>Select a word</b> → <b>link button</b> in the toolbar → choose an element or connection → apply.', side: 'top', done: context.hasLink, preset: { label: 'Link example words for me', apply: context.linkExample } },
         { id: 'save', element: target('task-checkpoint'), title: 'Save your task', description: 'Click <b>Save changes</b>.', side: 'bottom', done: context.saved, auto: true },
-        { id: 'release', element: target('task-release'), title: 'Done – your first task!', description: 'When it is ready, <b>create a release</b>. To make it visible in the task catalog, choose <b>Publish to task catalog</b> in Settings.', side: 'bottom' }
+        { id: 'release', element: target('task-release'), title: 'Done – your first task!', description: 'When it is ready, <b>create a release</b>. Under <b>Publish</b> you see what is missing and can show the task in the catalog.', side: 'bottom' }
       ]),
       { options: handsOn, prepare: context.beginNewTask }
     ),
     tour(
       'tasks-guided',
       'Your first guided task',
-      'Build a task that leads step by step.',
+      'Build a variant that leads step by step.',
       forward([
         ...createSteps('Library – my first guided task'),
-        { id: 'open', element: target('task-guided'), title: 'Guided steps', description: 'Click <b>Add guided steps</b>.', side: 'bottom', done: context.guideOpen, auto: true },
+        { id: 'variants', element: target('task-variants-tab'), title: 'Variants', description: 'Steps belong to a <b>variant</b> of the task. Open <b>Variants</b>.', side: 'bottom', done: () => context.tabOpen('variants') || context.variantOpen(), auto: true },
+        { id: 'open', element: target('variant-new'), title: 'New variant', description: 'Click <b>New variant</b> and choose <b>Create</b>: learners start with an empty canvas.', side: 'left', done: context.variantOpen, auto: true },
         { id: 'add-step', element: target('guide-add-first'), title: 'Your first step', description: 'Click <b>Add first step</b>.', side: 'right', done: () => context.stepCount() >= 1, auto: true },
         {
           id: 'look-around',
           title: 'A quick look around',
-          description: '<b>1</b> your steps · <b>2</b> what the model should look like · <b>3</b> what the step says and checks.<br>Save at the top right.',
+          description: '<b>1</b> goal, start model and steps · <b>2</b> what the model should look like · <b>3</b> what the step says and checks.<br>Save at the top right.',
           markers: [
-            { element: target('guide-steps'), label: '1 · Steps' },
+            { element: target('guide-steps'), label: '1 · Parts of the variant' },
             { element: target('guide-canvas'), label: '2 · Expected drawing' },
             { element: target('guide-settings'), label: '3 · Step settings' }
           ]
@@ -89,9 +95,28 @@ export const taskTourDefinitions = (context: TaskTourContext): TourDefinition[] 
         { id: 'second-step', element: target('guide-insert'), title: 'Next step', description: 'Click <b>+</b> to add a second step.', side: 'right', done: () => context.stepCount() >= 2, auto: true },
         { id: 'second-draw', element: target('guide-canvas'), title: 'Build on it', description: 'Add <b>one more element</b>, and give the step its text on the right.', side: 'right', done: () => context.hasBubble(1) && context.hasDrawing(1), preset: { label: 'Fill example text', apply: () => context.writeBubble(1) } },
         { id: 'save', element: target('guide-save'), title: 'Save your steps', description: 'Click <b>Save checkpoint</b>.', side: 'bottom', done: context.saved, auto: true },
-        { id: 'back', element: target('guide-back'), title: 'Done – your first guided task!', description: 'Click <b>Back to task</b>. Release and publish it there as usual.', side: 'bottom', done: () => !context.guideOpen() }
+        { id: 'back', element: target('guide-back'), title: 'Done – your first guided task!', description: 'Click <b>Back to task</b>. For a release, the task still needs its complete <b>text</b> and <b>sample solution</b>.', side: 'bottom', done: () => !context.variantOpen() }
       ]),
       { options: handsOn, prepare: context.beginNewTask }
+    ),
+    tour(
+      'tasks-variants',
+      'Variants with given parts',
+      'Let learners change, complete, continue or correct a model.',
+      [
+        { id: 'solution', element: after(() => context.showTab('solution'), target('task-solution')), title: 'One complete solution', description: 'Every task has <b>one complete text</b> and <b>one complete solution</b>. Variants take their parts from it.', side: 'bottom' },
+        { id: 'list', element: after(() => context.showTab('variants'), target('task-variants')), title: 'Compare the variants', description: 'Each row is another way to work on the same task: what is <b>given</b>, what is left <b>to do</b>, and how many steps lead there.', side: 'top' },
+        { id: 'new', element: after(() => context.showTab('variants'), target('variant-new')), title: 'Start from a template', description: '<b>Fill gaps</b>, <b>Continue</b>, <b>Change</b> and <b>Find errors</b> begin with a copy of the solution. You only take something away or change it.', side: 'left' },
+        { id: 'about', element: after(context.openStartVariant, target('variant-about')), title: 'Goal and text', description: 'Note the learning goal. If needed, give the variant its <b>own text</b>, e.g. without one sentence.', side: 'right' },
+        { id: 'start', element: after(context.openStartVariant, target('variant-start')), title: 'Start model', description: 'What learners find when they open the task. Edit it directly on the canvas.', side: 'right' },
+        { id: 'work', element: after(context.openStartVariant, target('variant-work')), title: 'What is left to do', description: 'Follows from the difference to the goal: <b>~</b> change, <b>+</b> add, <b>−</b> remove. Unchanged given parts never count as achievement.', side: 'left' },
+        { id: 'protect', element: after(context.openStartVariant, target('variant-protect')), title: 'Protect given parts', description: '<b>On</b>: learners can only move and connect them.<br><b>Off</b>: they can change them and restore them at any time.', side: 'left' },
+        { id: 'use', element: target('guide-back'), title: 'Bring it to learners', description: 'After the release, choose the variant for a station in the <b>learning path</b>. Click <b>Back to task</b> to finish.', side: 'bottom', done: () => !context.variantOpen(), auto: true }
+      ],
+      {
+        options: handsOn,
+        available: () => context.hasStartVariant() || ('Open a task that has a variant with a start model first.' as const)
+      }
     ),
     tour(
       'tasks-guided-advanced',
@@ -103,15 +128,16 @@ export const taskTourDefinitions = (context: TaskTourContext): TourDefinition[] 
         { id: 'tone', element: target('guide-tone'), title: 'Kind of message', description: 'Plain, note, tip, important or attention.', side: 'left' },
         { id: 'continue', element: target('guide-continue'), title: 'When to continue', description: 'When the <b>drawing matches</b>, or after a <b>button</b> for pure explanations.', side: 'left' },
         { id: 'expected', element: target('guide-continue'), title: 'Fine-tune the check', description: '<b>Any name</b> accepts every label.<br>Switch off <b>additional elements</b> if something must be removed.', side: 'left' },
+        { id: 'feedback', element: target('guide-feedback'), title: 'Name mistakes or not', description: 'For finding errors, choose <b>Only that</b>: the pirate says that something is wrong, but not what or where.', side: 'left' },
         { id: 'syntax', element: target('guide-syntax'), title: 'Syntax check', description: 'Choose the feedback behaviour <b>per step</b>, optionally reporting missing connections.', side: 'left' },
-        { id: 'canvas', element: target('guide-canvas'), title: 'One drawing, all steps', description: 'New and removed elements <b>carry over to later steps</b>. The left sidebar can import a model.', side: 'right' },
+        { id: 'canvas', element: target('guide-canvas'), title: 'One drawing, all steps', description: 'New and deleted elements <b>carry over to later steps</b>. The left sidebar can import a model.', side: 'right' },
         { id: 'preview', element: target('guide-preview'), title: 'Preview', description: 'See each step <b>as learners do</b>.', side: 'bottom' },
         { id: 'keep', element: target('guide-save'), title: 'Save and release', description: 'Incomplete steps block saving. <b>Learning paths</b> use the released steps.', side: 'bottom' }
       ],
       {
         options: handsOn,
-        prepare: context.openGuide,
-        available: () => context.guideOpen() || context.stepCount() > 0 || ('Open a task with guided steps first – tour 3 creates one.' as const)
+        prepare: context.openGuidedVariant,
+        available: () => context.hasSteps() || ('Open a task with guided steps first – tour 3 creates one.' as const)
       }
     )
   ]

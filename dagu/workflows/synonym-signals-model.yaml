@@ -9,7 +9,7 @@ labels:
   purpose: glossary
   domain: generic
   visibility: internal
-  version: v3
+  version: v4
 params:
   schema:
     type: object

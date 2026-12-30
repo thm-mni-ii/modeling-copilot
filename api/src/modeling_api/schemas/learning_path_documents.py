@@ -22,6 +22,7 @@ class StationSurveySettings(SurveyReference):
 class TaskSettings(ApiSchema):
     task_id: str
     release_id: str
+    variant_id: GuideStepId | None = None
     before_survey_id: str | None = None
     after_survey_id: str | None = None
     challenge: ChallengeConfig | None = None

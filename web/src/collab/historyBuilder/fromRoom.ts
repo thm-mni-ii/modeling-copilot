@@ -60,7 +60,7 @@ const publishTaskSteps = async (modelId: string, steps: readonly Pick<RoomTaskSt
   const reference = model.taskVersion
   if (!reference) return model.taskEdit
   const current = (await modelService.getTaskEdit(modelId)).data
-  let before = current?.document ?? (await taskService.getVersion(reference.taskId, reference.versionId)).data.data.contentDocument
+  let before = current?.document ?? (await taskService.getVersion(reference.taskId, reference.versionId, model.taskVariantId)).data.data.contentDocument
   if (!before) throw new Error('The task document has not finished loading.')
   const patches = steps.flatMap(({ createdAt, marks }) => {
     const previous: JsonObject = before as JsonObject

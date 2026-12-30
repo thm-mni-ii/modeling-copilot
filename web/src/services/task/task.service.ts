@@ -37,8 +37,9 @@ class TaskService {
     return httpClient.get(`/v1/tasks/${taskId}/versions`, { params: { skip, limit } })
   }
 
-  getVersion(taskId: ApiId, versionId: ApiId): Promise<AxiosResponse<TaskVersion>> {
-    return httpClient.get(`/v1/tasks/${taskId}/versions/${versionId}`)
+  /** With `variant`, the text and start model are those of the variant. */
+  getVersion(taskId: ApiId, versionId: ApiId, variant?: string | null): Promise<AxiosResponse<TaskVersion>> {
+    return httpClient.get(`/v1/tasks/${taskId}/versions/${versionId}`, { params: variant ? { variant } : {} })
   }
 
   createVersion(taskId: ApiId, version: CreateTaskVersion): Promise<AxiosResponse<TaskVersion>> {

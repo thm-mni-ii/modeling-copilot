@@ -23,7 +23,7 @@ from modeling_api.db.client import db
 from modeling_api.db.store import Document, new_id, utcnow
 from modeling_api.schemas.synonym_glossary import SynonymSignals
 from modeling_api.services import dagu
-from modeling_api.services import synonym_outcomes
+from modeling_api.services import synonym_outcomes, task_variants
 from modeling_api.services.evaluations import _dag_run, _evaluation_input, _state
 from modeling_api.services.synonym_glossary import scope_of, solution_elements, term_key
 from modeling_api.services.tasks import ensure_release_reference, get_sample_solution
@@ -169,7 +169,9 @@ async def _start_item(job: Document, item: Document, user: User) -> None:
             for reference in release["data"]["sampleSolutions"]))
         references = [{"modelId": version["modelId"], "versionId": version["id"], "data": version["data"],
                        "workspaceLanguages": version["workspaceLanguages"]} for version in solutions]
-        task_snapshot = {"taskId": job["taskId"], "versionId": job["taskVersionId"], "data": release["data"],
+        data, references, _given = task_variants.evaluation_input(
+            release["data"], evaluation.get("taskVariantId"), references, evaluation["submissionSnapshot"])
+        task_snapshot = {"taskId": job["taskId"], "versionId": job["taskVersionId"], "data": data,
                          "workspaceLanguages": release.get("workspaceLanguages", [])}
         glossaries = evaluation.get("glossarySnapshots") or {}
         bundle, models = await _evaluation_input(run_id, task_snapshot, evaluation["submissionSnapshot"], references,

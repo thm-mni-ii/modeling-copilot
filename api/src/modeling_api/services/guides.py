@@ -7,13 +7,11 @@ from collections import Counter
 from datetime import timedelta
 from uuid import UUID, uuid4, uuid5
 
-from lxml import etree
-
 from modeling_api.core.errors import ApiError, conflict, not_found
 from modeling_api.db.client import db
 from modeling_api.db.store import utcnow
-from modeling_api.schemas.guides import BASE_CELLS, GuideCheckState, GuideContext, TaskGuide, parse_reference
-from modeling_api.services import dagu, evaluations, models, tasks
+from modeling_api.schemas.guides import GuideCheckState, GuideContext, parse_reference
+from modeling_api.services import dagu, evaluations, models, task_variants, tasks
 from modeling_api.services.learning_path_store import update_step_state
 from modeling_api.services.learning_paths import get_model_context, step_context
 
@@ -21,13 +19,16 @@ WORKFLOW = "pirate-guide"
 CHECK_LIFETIME = timedelta(hours=1)
 # A run that Dagu does not report as finished by then will not answer the learner any more.
 CHECK_TIMEOUT = timedelta(minutes=2)
+HIDDEN_ISSUE = "hidden"
+HIDDEN_TEXT = "Im Modell steckt noch mindestens ein Fehler."
 
 
-async def task_guide(reference):
-    """(guide, release) of a task reference; guide is None for ordinary tasks."""
+async def guided_variant(model):
+    """(variant, release) of a model; variant is None unless it leads through steps."""
+    reference = model["taskVersion"]
     release = await db.task_version.find_one({"_id": reference["versionId"], "taskId": reference["taskId"]})
-    guide = release["data"].get("guide") if release else None
-    return (TaskGuide.model_validate(guide) if guide else None), release
+    variant = task_variants.find(release["data"], model.get("taskVariantId")) if release else None
+    return (variant if variant and variant.steps else None), release
 
 
 def is_done(state, step_id):
@@ -42,27 +43,13 @@ def context(guide, state):
     types = {cell.get("id"): cell.get("connectionId") or cell.get("diagramElementType")
              for cell in parse_reference(guide.reference_xml).iter("Cell")}
     return GuideContext.model_validate({"completed": is_complete(guide, state), "steps": [{
-        **step.model_dump(include={"id", "html", "tone", "hint", "success", "validation", "trigger", "button"}),
-        "required": Counter(types[cell.cell_id] for cell in step.cells),
+        **step.model_dump(include={"id", "html", "tone", "hint", "success", "validation", "trigger", "button", "feedback"}),
+        # Counts would tell how much is still wrong.
+        "required": Counter(types[cell.cell_id] for cell in step.cells) if step.feedback == "full" else {},
+        "minChanges": task_variants.open_changes(guide, step) if step.trigger == "auto" and step.feedback == "full" else 0,
         "done": is_done(state, step.id),
         "hintShown": bool(state.get("guide", {}).get(step.id, {}).get("hintAt")),
     } for step in guide.steps]})
-
-
-def step_reference(guide, step):
-    """The part of the reference model this step expects."""
-    root = parse_reference(guide.reference_xml)
-    keep = {*BASE_CELLS, *(cell.cell_id for cell in step.cells)}
-    cells = list(root.iter("Cell"))
-    parts = [cell for cell in cells if not (cell.get("connectionId") or cell.get("diagramElementType"))]
-    for cell in parts:
-        # The labels of a connection are cells of their own and stay with it.
-        if cell.get("parent") in keep - {*BASE_CELLS}:
-            keep.add(cell.get("id"))
-    for cell in cells:
-        if cell.get("id") not in keep:
-            cell.getparent().remove(cell)
-    return etree.tostring(root, encoding="unicode")
 
 
 def encode(bundle):
@@ -83,15 +70,18 @@ async def check_input(check_id, reference, release, guide, step, submission, pre
 
     solution = {f"{part}Id": str(uuid5(UUID(release["_id"]), f"guide:{step.id}:{part}")) for part in ("model", "version")}
     task = {**reference, "workspaceLanguages": languages, "data": {
-        **{key: value for key, value in release["data"].items() if key not in ("guide", "contentDocument")},
+        **{key: value for key, value in release["data"].items() if key not in ("variants", "contentDocument")},
         "sampleSolutions": [solution],
     }}
     bundle, _descriptors = await evaluations._evaluation_input(
         check_id, task, snapshot(submission, submission["xml"]),
-        [snapshot({**solution, "name": step.id}, step_reference(guide, step))])
+        [snapshot({**solution, "name": step.id}, task_variants.step_reference(guide, step))])
+    start = task_variants.start_check(guide, step)
+    later = set(start["later"]) if start else set()
     return {**bundle, "guideCheck": {
         "stepId": step.id, "allowExtras": step.allow_extras, "previousIssues": previous_issues,
-        "cells": [cell.model_dump(by_alias=True) for cell in step.cells],
+        "cells": [cell.model_dump(by_alias=True) for cell in step.cells if cell.cell_id not in later],
+        **({"start": start} if start else {}),
     }}
 
 
@@ -104,7 +94,7 @@ async def active_step(run_id, step_id, guide_step_id, user):
         raise conflict("This station is already completed.")
     await models.ensure_task_questionnaire_completed(state["modelId"])
     model = await models.get_model(UUID(state["modelId"]), user)
-    guide, release = await task_guide(model["taskVersion"])
+    guide, release = await guided_variant(model)
     current = next((row for row in guide.steps if not is_done(state, row.id)), None) if guide else None
     if current is None or current.id != guide_step_id:
         raise ApiError(409, "GUIDE_STEP_CHANGED", "This step is not the current one. Reload the guide.")
@@ -137,7 +127,8 @@ async def launch(scope, user, reference, release, guide, step, submission, previ
     check_id, now = f"guide-{uuid4()}", utcnow()
     encoded = encode(await check_input(check_id, reference, release, guide, step, submission, previous_issues))
     await db.learning_path_guide_checks.insert_one({
-        "_id": check_id, **scope, "guideStepId": step.id, "learnerId": user.id,
+        "_id": check_id, **scope, "guideStepId": step.id, "learnerId": user.id, "hidden": step.feedback == "hidden",
+        "repeated": HIDDEN_ISSUE in previous_issues,
         "createdAt": now, "expiresAt": now + CHECK_LIFETIME,
     })
     await dagu.start_workflow(WORKFLOW, {"evaluation_id": check_id, "evaluation_input": encoded}, run_id=check_id)
@@ -147,7 +138,7 @@ async def launch(scope, user, reference, release, guide, step, submission, previ
 async def start_draft_check(task_id, body, user):
     """Test run of the task editor: the draft is checked as it is and no progress is kept."""
     await _editable_task(task_id, user)
-    guide = body.data.guide
+    guide = next((row for row in body.data.variants if row.id == body.variant_id), None)
     step = next((row for row in guide.steps if row.id == body.guide_step_id), None) if guide else None
     if step is None or step.trigger != "auto":
         raise conflict("This step needs no check.")
@@ -190,6 +181,12 @@ async def _check_state(scope, user):
         raise ApiError(503, "DAGU_INVALID_RESPONSE", "The workflow did not return a valid guide answer.")
     if answer["verdict"] == "done" and "runId" in check:
         await mark(check["runId"], check["stepId"], check["guideStepId"], "doneAt")
+    if check.get("hidden") and answer["verdict"] != "done":
+        # Neither the kind nor the place nor the number of mistakes may leave the server.
+        return GuideCheckState.model_validate({"id": check_id, "state": "succeeded", "result": {
+            "verdict": "attention", "met": 0, "expected": 0, "cellIds": [], "offerHint": check["repeated"],
+            "message": {"tone": "attention", "text": HIDDEN_TEXT, "issueKey": HIDDEN_ISSUE},
+        }})
     return GuideCheckState.model_validate({"id": check_id, "state": "succeeded", "result": {
         "verdict": answer["verdict"], "met": answer["met"], "expected": answer["expected"], "message": answer["message"],
         "cellIds": answer["focus"]["cellIds"], "offerHint": answer["next"] == "offer_hint",

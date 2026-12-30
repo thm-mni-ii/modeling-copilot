@@ -274,7 +274,7 @@ const loadPreview = async () => {
   const version = (await modelService.getVersion(previewModel.value, entry.id)).data
   previewData.value = version.data
   previewTaskEdit.value = version.taskEditSnapshot
-  previewTaskHtml.value = version.taskVersion ? (await taskService.getVersion(version.taskVersion.taskId, version.taskVersion.versionId)).data.data.contentHtml : ''
+  previewTaskHtml.value = version.taskVersion ? (await taskService.getVersion(version.taskVersion.taskId, version.taskVersion.versionId, previewModel.value.taskVariantId)).data.data.contentHtml : ''
 }
 const movePreview = async (change: number) => {
   previewIndex.value += change

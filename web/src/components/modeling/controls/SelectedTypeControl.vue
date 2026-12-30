@@ -107,7 +107,8 @@ const selection = computed(() => {
 const current = computed(() => selection.value?.options[0])
 const canEdit = computed(() => {
   void revision.value
-  return Boolean(props.enabled && graph.value?.isEnabled() && !graph.value.isCellsLocked())
+  // Another type replaces the object, so what must not be deleted keeps its type.
+  return Boolean(props.enabled && graph.value?.isEnabled() && !graph.value.isCellsLocked() && (!cell.value || graph.value.isCellDeletable(cell.value)))
 })
 const triggerLabel = computed(() => current.value ? `Change type (${current.value.connection?.label || current.value.type})` : 'Change type — select one object')
 watch([cell, selectionCount, () => props.enabled], () => {
@@ -122,7 +123,7 @@ const toggleReasons = (type: string) => {
 }
 
 const choose = (option: TypeSwitchOption) => {
-  if (!props.enabled || !graph.value?.isEnabled() || graph.value.isCellsLocked() || option.reasons.length || option.type === current.value?.type) return
+  if (!canEdit.value || option.reasons.length || option.type === current.value?.type) return
   pending.value = option
   pendingCell = cell.value
   switchType(false)

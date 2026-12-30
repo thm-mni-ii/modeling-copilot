@@ -19,6 +19,8 @@ export interface PathStep extends CompletionGate {
   title: string
   type?: 'task' | 'survey'
   taskVersion: TaskVersionReference | null
+  /** Null or missing: the complete task. */
+  taskVariantId?: string | null
   surveyId?: string | null
   beforeSurveyId?: string | null
   afterSurveyId?: string | null
@@ -122,8 +124,11 @@ export interface GuideStep {
   validation: { mode: 'free' | 'informative' | 'validating' | 'preventive'; reportIncomplete: boolean }
   trigger: 'auto' | 'button'
   button: string
-  /** Elements and connections needed at least, by type. */
+  feedback: 'full' | 'hidden'
+  /** Elements and connections needed at least, by type; empty for hidden feedback. */
   required: Record<string, number>
+  /** Objects that have to differ from the start model at least. */
+  minChanges: number
   done: boolean
   hintShown: boolean
 }

@@ -473,10 +473,13 @@ def parse_model(value: object) -> dict:
         definition = entry[1] if entry else {}
         stored_direction = cell.get("connectionUndirected")
         directed = None
-        if stored_direction in ("0", "1", "true", "false"):
+        # Same order as the editor: the language decides, the stored flag only fills a gap.
+        if isinstance(definition.get("undirected"), bool):
+            directed = not definition["undirected"]
+        elif stored_direction in ("0", "1", "true", "false"):
             directed = not flag(stored_direction)
-        elif stored_direction is None and entry and isinstance(definition.get("undirected", False), bool):
-            directed = not definition.get("undirected", False)
+        elif stored_direction is None and entry and definition.get("undirected") is None:
+            directed = True
         if directed is None:
             diagnose("UNRESOLVED_DIRECTION", [identity], "Connection direction cannot be resolved.",
                      sourceField="connectionUndirected")

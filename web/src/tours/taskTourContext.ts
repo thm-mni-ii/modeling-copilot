@@ -1,6 +1,6 @@
 import type { Ref } from 'vue'
 import type { TaskConnectionOption, TaskElementOption } from '@/components/tasks/taskEditorExtensions'
-import type { TaskGuide } from '@/services/api/types/guide'
+import type { TaskVariant } from '@/services/api/types/guide'
 import { plainText } from '@/utils/taskGuide'
 
 /** The state of the tasks page that the learning-by-doing tours watch and fill with examples. */
@@ -16,8 +16,13 @@ export interface TaskTourPage {
   connectionOptions: Readonly<Ref<TaskConnectionOption[]>>
   content: Ref<string>
   saved: () => boolean
-  guide: () => TaskGuide | null
-  guideOpen: Ref<boolean>
+  editorTab: Ref<'task' | 'solution' | 'variants' | 'publish'>
+  solutionReady: () => boolean
+  variants: Readonly<Ref<TaskVariant[]>>
+  openedVariant: Readonly<Ref<TaskVariant | null>>
+  /** `part`: @about, @start or the id of a step. */
+  openVariant: (id: string, part?: string) => void
+  closeVariant: () => void
   writeGuideText: (html: string) => void
 }
 
@@ -36,7 +41,9 @@ const mark = (html: string, word: string, attributes: string, cssClass: string) 
 
 export const createTaskTourContext = (page: TaskTourPage) => {
   let taskBefore: string | null = null
-  const stepCells = (index: number) => page.guide()?.steps[index]?.cells.length ?? 0
+  const steps = () => page.openedVariant.value?.steps ?? []
+  const stepCells = (index: number) => steps()[index]?.cells.length ?? 0
+  const withStart = () => page.variants.value.find((variant) => variant.startModel)
   const exampleLanguage = () => {
     const options = page.languageOptions.value
     return options.find((option) => /\bSERM\b/i.test(option.title)) ?? options.find((option) => /class/i.test(option.title)) ?? options[0]
@@ -46,7 +53,7 @@ export const createTaskTourContext = (page: TaskTourPage) => {
     /** Remembers which task was open, so that the tour notices the new one. */
     beginNewTask: () => {
       taskBefore = page.currentTaskId()
-      page.guideOpen.value = false
+      page.closeVariant()
       page.createDialog.value = false
     },
     hasNewTask: () => !page.createDialog.value && page.currentTaskId() !== null && page.currentTaskId() !== taskBefore && page.taskReady(),
@@ -75,12 +82,26 @@ export const createTaskTourContext = (page: TaskTourPage) => {
       page.content.value = html
     },
     saved: page.saved,
-    guideOpen: () => page.guideOpen.value,
-    openGuide: () => {
-      page.guideOpen.value = true
+    showTab: (tab: 'task' | 'solution' | 'variants' | 'publish') => {
+      page.closeVariant()
+      page.editorTab.value = tab
     },
-    stepCount: () => page.guide()?.steps.length ?? 0,
-    hasBubble: (index: number) => Boolean(plainText(page.guide()?.steps[index]?.html ?? '')),
+    tabOpen: (tab: 'task' | 'solution' | 'variants' | 'publish') => page.editorTab.value === tab,
+    solutionReady: page.solutionReady,
+    variantOpen: () => page.openedVariant.value !== null,
+    openStartVariant: () => {
+      const variant = withStart()
+      if (variant) page.openVariant(variant.id, '@start')
+    },
+    hasStartVariant: () => Boolean(withStart()),
+    openGuidedVariant: () => {
+      const checked = (variant: TaskVariant | null) => variant?.steps.find((step) => step.trigger === 'auto')
+      const variant = checked(page.openedVariant.value) ? page.openedVariant.value : page.variants.value.find(checked)
+      if (variant) page.openVariant(variant.id, checked(variant)?.id)
+    },
+    hasSteps: () => page.variants.value.some((variant) => variant.steps.some((step) => step.trigger === 'auto')),
+    stepCount: () => steps().length,
+    hasBubble: (index: number) => Boolean(plainText(steps()[index]?.html ?? '')),
     writeBubble: (index: number) => page.writeGuideText(EXAMPLE_BUBBLES[index]),
     hasDrawing: (index: number) => stepCells(index) > (index ? stepCells(index - 1) : 0)
   }

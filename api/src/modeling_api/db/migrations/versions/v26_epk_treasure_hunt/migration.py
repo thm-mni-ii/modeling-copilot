@@ -32,7 +32,9 @@ async def publish(*, apply):
     task_fields = {key: value for key, value in task.items() if key not in {"id", "version"}}
     version_fields = {key: value for key, value in version.items() if key != "id"}
     Task.model_validate({"id": task["id"], "createdAt": now, **task_fields})
-    TaskVersion.model_validate({"id": version["id"], "createdAt": now, **version_fields})
+    # The guide is stored in the shape of this migration; 31_task_variants turns it into a variant.
+    data = {key: value for key, value in version["data"].items() if key != "guide"}
+    TaskVersion.model_validate({"id": version["id"], "createdAt": now, **version_fields, "data": data})
     station = LearningPathStep.model_validate(seed["station"])
 
     for reference in version["workspaceLanguages"]:

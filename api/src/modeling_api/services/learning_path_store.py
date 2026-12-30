@@ -34,6 +34,7 @@ def step_document(step, template_id):
         common["task"] = {
             "taskId": str(step.task_version.task_id),
             "releaseId": str(step.task_version.version_id),
+            "variantId": step.task_variant_id,
             "minimumScorePercent": step.minimum_score_percent,
             "scoreScope": step.score_scope,
             "categoryMinimums": [row.model_dump(by_alias=True) for row in step.category_minimums],
@@ -90,6 +91,7 @@ def step_view(step):
         "taskVersion": (
             {"taskId": task["taskId"], "versionId": task["releaseId"]} if task else None
         ),
+        "taskVariantId": task.get("variantId") if task else None,
         "challenge": task.get("challenge") if task else None,
         "minimumScorePercent": task.get("minimumScorePercent") if task else None,
         "scoreScope": task.get("scoreScope", "overall") if task else "overall",

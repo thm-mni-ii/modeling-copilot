@@ -58,6 +58,7 @@ export interface Model extends ApiIdentity {
   name: string
   latestVersionId: ApiId | null
   taskVersion: TaskVersionReference | null
+  taskVariantId?: string | null
   taskEdit: TaskEditDocument | null
   preferences: JsonObject
   updatedAt: string

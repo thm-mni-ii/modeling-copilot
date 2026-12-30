@@ -8,7 +8,7 @@ from fastapi import APIRouter, Query, Response
 from modeling_api.core.errors import ApiError
 from modeling_api.routes.deps import CurrentUser, Limit, Skip, created_response
 from modeling_api.schemas.common import Page
-from modeling_api.schemas.guides import GuideCheckState
+from modeling_api.schemas.guides import GuideCheckState, GuideStepId
 from modeling_api.schemas.models import ModelVersion
 from modeling_api.schemas.tasks import (
     CreateTask,
@@ -140,13 +140,21 @@ async def create_version(
     ),
     response_description="The complete task version including task data.",
 )
-async def get_version(task_id: UUID, version_id: UUID, user: CurrentUser) -> TaskVersion:
-    version = await service.get_version(task_id, version_id, user)
+async def get_version(
+    task_id: UUID,
+    version_id: UUID,
+    user: CurrentUser,
+    variant: Annotated[
+        GuideStepId | None,
+        Query(description="Return the text and start model of this variant. Non-administrators need a model assigned to it."),
+    ] = None,
+) -> TaskVersion:
+    version = await service.get_version(task_id, version_id, user, variant)
     version["evaluationAvailable"] = bool(version["data"].get("sampleSolutions"))
     if not user.is_admin:
         # Sample-solution references are evaluation inputs; learners must not be able to address them.
         version["data"]["sampleSolutions"] = []
-        version["data"]["guide"] = None
+        version["data"]["variants"] = []
     return TaskVersion.model_validate(version)
 
 

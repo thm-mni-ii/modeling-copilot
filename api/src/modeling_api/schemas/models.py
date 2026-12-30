@@ -99,6 +99,9 @@ class Model(Identity):
         default=None,
         description="Immutable task release assigned when the model is created.",
     )
+    task_variant_id: str | None = Field(
+        default=None, description="Variant of that release the learner works on; null for the complete task.",
+    )
     task_edit: TaskEditDocument | None = Field(
         default=None,
         description="Current task edits, independent from model-version restoration.",

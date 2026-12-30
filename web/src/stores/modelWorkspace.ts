@@ -90,14 +90,14 @@ export const useModelWorkspaceStore = defineStore('modelWorkspace', () => {
       : null
   )
 
-  const loadAssignedTask = async (reference: TaskVersionReference | null) => {
+  const loadAssignedTask = async (reference: TaskVersionReference | null, variantId: string | null = null) => {
     taskReference.value = reference ? cloneJson(reference) : null
     if (!reference) {
       task.value = null
       taskVersion.value = null
       return
     }
-    const [loadedTask, loadedVersion] = await Promise.all([taskService.get(reference.taskId), taskService.getVersion(reference.taskId, reference.versionId)])
+    const [loadedTask, loadedVersion] = await Promise.all([taskService.get(reference.taskId), taskService.getVersion(reference.taskId, reference.versionId, variantId)])
     task.value = loadedTask.data
     taskVersion.value = loadedVersion.data
   }
@@ -112,7 +112,7 @@ export const useModelWorkspaceStore = defineStore('modelWorkspace', () => {
     languages.value = selectedLanguagesFrom(version)
     data.value = normalizeModelSnapshot(version.data, modelName)
     baseReleaseId.value = version.kind === 'release' ? version.id : version.baseReleaseId
-    await Promise.all([loadLanguages(version.workspaceLanguages), loadAssignedTask(version.taskVersion)])
+    await Promise.all([loadLanguages(version.workspaceLanguages), loadAssignedTask(version.taskVersion, model.value?.taskVariantId)])
   }
 
   const rememberRelease = (version: ModelVersion, modelName: string) => {

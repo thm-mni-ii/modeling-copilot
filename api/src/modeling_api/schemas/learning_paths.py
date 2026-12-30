@@ -13,7 +13,7 @@ from modeling_api.schemas.common import (
     TaskVersionReference,
 )
 from modeling_api.schemas.challenges import ChallengeConfig, ChallengeAttempt
-from modeling_api.schemas.guides import GuideContext
+from modeling_api.schemas.guides import GuideContext, GuideStepId
 
 
 class UnlockCondition(ApiSchema):
@@ -78,6 +78,7 @@ class LearningPathStep(ApiSchema):
     title: Name
     type: Literal["task", "survey"] = "task"
     task_version: TaskVersionReference | None = None
+    task_variant_id: GuideStepId | None = Field(default=None, description="Null assigns the complete task.")
     survey_id: UUID | None = None
     before_survey_id: UUID | None = None
     after_survey_id: UUID | None = None
@@ -101,6 +102,7 @@ class LearningPathStep(ApiSchema):
         elif (
             not self.survey_id
             or self.task_version
+            or self.task_variant_id
             or self.challenge
             or self.before_survey_id
             or self.after_survey_id

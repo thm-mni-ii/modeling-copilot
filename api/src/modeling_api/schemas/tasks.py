@@ -16,7 +16,7 @@ from modeling_api.schemas.common import (
     VersionInfo,
     VersionKind,
 )
-from modeling_api.schemas.guides import StartGuideCheck, TaskGuide
+from modeling_api.schemas.guides import GuideStepId, StartGuideCheck, TaskVariant, TaskVariantView
 from modeling_api.schemas.models import WorkspaceLanguageReference
 
 AutonomyMode = Literal["free", "informative", "validating", "preventive"]
@@ -111,10 +111,21 @@ class TaskData(ApiSchema):
         max_length=32,
         description="Dagu workflow names enabled by an administrator for this task version.",
     )
-    guide: TaskGuide | None = Field(
-        default=None,
-        description="Steps that lead learners through this task in a learning path. Non-administrators receive none.",
+    variants: list[TaskVariant] = Field(
+        default_factory=list,
+        max_length=50,
+        description="Ways to work on this task in a learning path. Non-administrators receive none.",
     )
+
+    @model_validator(mode="after")
+    def variants_fit(self) -> "TaskData":
+        if len({variant.id for variant in self.variants}) != len(self.variants):
+            raise ValueError("Variant ids must be unique.")
+        # A task version is one MongoDB document of at most 16 MB.
+        if sum(len(variant.reference_xml) + len(variant.start_model.xml if variant.start_model else "")
+               + len(variant.content_html or "") for variant in self.variants) > 8_000_000:
+            raise ValueError("The variants of a task are too large.")
+        return self
 
 
 class TaskVersionInfo(VersionInfo):
@@ -145,6 +156,9 @@ class TaskVersion(TaskVersionInfo):
     evaluation_available: bool = Field(
         default=False,
         description="Whether a sample solution is configured. Non-administrators receive no sample-solution references.",
+    )
+    variant: TaskVariantView | None = Field(
+        default=None, description="The requested variant; the task text is already its own.",
     )
 
 
@@ -181,5 +195,6 @@ class CreateTaskVersion(ApiSchema):
 class StartDraftGuideCheck(StartGuideCheck):
     """Check one guided step of a task version that does not have to be saved."""
 
+    variant_id: GuideStepId
     workspace_languages: list[WorkspaceLanguageReference] = Field(min_length=1, max_length=32)
     data: TaskData

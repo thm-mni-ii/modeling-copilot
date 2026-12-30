@@ -128,7 +128,7 @@
             <v-btn v-if="currentTask.archivedAt" color="primary" variant="flat" prepend-icon="mdi-archive-arrow-up-outline" :loading="taskActionBusy" @click="toggleArchiveTask">Restore task</v-btn>
             <template v-else>
               <v-btn prepend-icon="mdi-folder-outline" variant="text" :disabled="editorBusy || !!taskError" @click="openCollectionPicker(currentTask)">Collections</v-btn>
-              <v-btn data-tour="task-release" variant="text" :disabled="!canRelease" @click="releaseDialog = true">Create release</v-btn>
+              <v-btn data-tour="task-release" variant="text" :disabled="!canRelease" @click="openRelease">Create release</v-btn>
               <v-btn data-tour="task-checkpoint" color="primary" variant="flat" :loading="saving" :disabled="!canSaveCheckpoint" @click="saveVersion('checkpoint')">Save changes</v-btn>
               <TaskFavoriteButton :item-name="currentTask.name" :favorite="favorites.taskIds.includes(currentTask.id)" @toggle="toggleFavorite('tasks', currentTask.id)" />
               <v-btn data-tour="task-archive" icon="mdi-archive-arrow-down-outline" size="small" variant="text" title="Archive task" aria-label="Archive task" :disabled="editorBusy || taskActionBusy" @click="toggleArchiveTask" />
@@ -138,9 +138,10 @@
             {{ taskStatus(currentTask) }} · {{ ownerLabel(currentTask.ownerId) }}<template v-if="editorDirty"> · Unsaved changes</template>
           </p>
           <v-tabs v-model="editorTab" density="compact" class="mt-2" aria-label="Task editor sections">
-            <v-tab id="task-content-tab" aria-controls="task-content-panel" value="content">Content</v-tab>
-            <v-tab id="task-settings-tab" aria-controls="task-settings-panel" value="settings" data-tour="task-settings-tab">Settings</v-tab>
-            <v-tab id="task-versions-tab" aria-controls="task-versions-panel" value="versions">Versions</v-tab>
+            <v-tab id="task-text-tab" aria-controls="task-text-panel" value="task">Task</v-tab>
+            <v-tab id="task-solution-tab" aria-controls="task-solution-panel" value="solution" data-tour="task-solution-tab">Solution</v-tab>
+            <v-tab id="task-variants-tab" aria-controls="task-variants-panel" value="variants" data-tour="task-variants-tab">Variants<span v-if="variants.length" class="ml-1">({{ variants.length }})</span></v-tab>
+            <v-tab id="task-publish-tab" aria-controls="task-publish-panel" value="publish" data-tour="task-publish-tab">Publish</v-tab>
           </v-tabs>
         </header>
         <v-divider />
@@ -156,46 +157,67 @@
               <v-btn variant="text" size="small" @click="selectVersion(currentTask.latestVersionId)">Return to latest version</v-btn>
               <v-btn v-if="!currentTask.archivedAt" variant="text" size="small" @click="useVersionAsDraft">Use as draft</v-btn>
             </v-alert>
-            <section v-show="editorTab === 'content' && !versionLoading" id="task-content-panel" role="tabpanel" aria-labelledby="task-content-tab" class="task-editor-section">
+            <section v-show="editorTab === 'task' && !versionLoading" id="task-text-panel" role="tabpanel" aria-labelledby="task-text-tab" class="task-editor-section">
               <v-text-field v-if="!readOnlyTask" v-model="titleModel" data-tour="task-name" label="Task name" density="compact" variant="outlined" :readonly="saving" hide-details="auto" :error-messages="!titleModel.trim() ? 'Enter a task name.' : nameError" @update:model-value="nameError = ''" />
               <div class="task-setting-field" data-tour="task-setting-languages">
-                <span id="task-workspace-languages-label" class="task-setting-field__label">Workspace languages</span>
+                <span id="task-workspace-languages-label" class="task-setting-field__label">Modeling languages</span>
                 <v-select v-model="selectedLanguageKeys" :items="languageOptions" aria-labelledby="task-workspace-languages-label" :readonly="readOnlyTask || saving" multiple chips :closable-chips="!readOnlyTask && !saving" density="compact" variant="outlined" hide-details @update:model-value="loadSelectedLanguages" />
               </div>
               <TaskRichEditor ref="richEditor" v-model="contentModel" :readonly="readOnlyTask || saving" data-tour="task-text" :element-options="elementOptions" :connection-options="connectionOptions" class="task-rich-editor" />
-              <div class="task-setting-field tour-anchor" data-tour="task-guided">
-                <TourBeacon tour-id="tasks-guided" class="tour-corner" />
-                <span class="task-setting-field__label">Guided steps</span>
-                <v-btn :prepend-icon="guide ? 'mdi-pencil-outline' : 'mdi-plus'" variant="tonal" :disabled="!guideLanguages.length || editorBusy || readOnlyTask" @click="openGuide()">{{ guide ? `Edit ${guide.steps.length} ${guide.steps.length === 1 ? 'step' : 'steps'}` : 'Add guided steps' }}</v-btn>
-                <p v-if="!guideLanguages.length && !readOnlyTask" class="text-caption text-medium-emphasis mb-0">Select a workspace language to add guided steps.</p>
-              </div>
-            </section>
-            <section v-show="editorTab === 'settings' && !versionLoading" id="task-settings-panel" role="tabpanel" aria-labelledby="task-settings-tab" class="task-editor-section task-settings" data-tour="task-settings">
               <fieldset class="task-settings-fields" :disabled="readOnlyTask || saving">
                 <div class="task-behavior-field" data-tour="task-setting-behaviour">
-                  <span id="task-modeling-behavior-label" class="task-setting-field__label">Modeling behavior</span>
+                  <span id="task-modeling-behavior-label" class="task-setting-field__label">Support while modeling</span>
                   <AutonomyControls :mode="autonomyMode" :disabled="readOnlyTask || saving" :connection-preview-allowed="connectionPreviewAllowed" @update:mode="autonomyMode = $event" @update:connection-preview-allowed="connectionPreviewAllowed = $event" />
                 </div>
-                <div class="task-setting-field" data-tour="task-setting-solutions">
-                  <span id="task-sample-solutions-label" class="task-setting-field__label">Sample solution releases</span>
-                  <v-select v-model="selectedSolutionKeys" :items="solutionOptions" aria-labelledby="task-sample-solutions-label" :readonly="readOnlyTask || saving" multiple chips :closable-chips="!readOnlyTask && !saving" density="compact" variant="outlined" hide-details />
-                </div>
-                <div class="task-setting-field" data-tour="task-setting-evaluation">
-                  <span id="task-evaluation-workflows-label" class="task-setting-field__label">Evaluation workflows</span>
-                  <v-select v-model="selectedEvaluationWorkflow" :items="evaluationWorkflowOptions" aria-labelledby="task-evaluation-workflows-label" :readonly="readOnlyTask || saving" density="compact" variant="outlined" :clearable="!readOnlyTask && !saving" hide-details>
-                    <template #item="{ props: itemProps, item }"><v-list-item v-bind="itemProps" :subtitle="item.raw.description"><template #append><v-chip v-for="(value, key) in item.raw.labels" :key="String(key)" size="x-small" class="ml-1">{{ key }}={{ value }}</v-chip></template></v-list-item></template>
-                  </v-select>
-                  <p v-if="selectedSolutionKeys.length" class="text-caption text-medium-emphasis mt-2">Tasks with a sample solution use the graph comparison by default. Select a workflow to override it.</p>
-                </div>
               </fieldset>
-              <div>
-                <h3 class="text-subtitle-2 mb-1">Visibility</h3>
-                <p class="text-body-2 mb-2">{{ currentTask.visibility === 'published' ? 'Published in the task catalog' : 'Private to administrators. A release can be used in a learning path.' }}</p>
-                <v-btn v-if="!currentTask.archivedAt" data-tour="task-visibility" variant="tonal" :loading="taskActionBusy" :disabled="saving" @click="toggleVisibility">{{ currentTask.visibility === 'published' ? 'Make private' : 'Publish to task catalog' }}</v-btn>
-                <p v-if="!currentTask.latestReleaseId" class="text-caption text-medium-emphasis mt-2 mb-0">Learners need a release to start this task.</p>
+            </section>
+            <section v-show="editorTab === 'solution' && !versionLoading" id="task-solution-panel" role="tabpanel" aria-labelledby="task-solution-tab" class="task-editor-section">
+              <div class="task-setting-field" data-tour="task-solution">
+                <h3 class="text-subtitle-2">Sample solution</h3>
+                <p class="text-body-2 mb-1">The complete model that solves the task. The evaluation compares with it, and variants take their given parts and steps from it.</p>
+                <v-alert v-if="solutionError" type="error" variant="tonal" density="compact">{{ solutionError }}<v-btn size="small" variant="text" @click="loadSolution">Retry</v-btn></v-alert>
+                <p v-else-if="solutionXml" class="text-body-2 mb-1"><v-icon icon="mdi-check-circle-outline" color="success" size="18" class="mr-1" />{{ solutionSummary }}</p>
+                <div class="d-flex flex-wrap ga-2">
+                  <v-btn v-if="!readOnlyTask" :prepend-icon="selectedSolutionKeys.length ? 'mdi-pencil-outline' : 'mdi-plus'" variant="tonal" :loading="solutionLoading" :disabled="!guideLanguages.length || editorBusy || Boolean(solutionError)" @click="solutionOpen = true">{{ selectedSolutionKeys.length ? 'Edit sample solution' : 'Draw sample solution' }}</v-btn>
+                </div>
+                <p v-if="!guideLanguages.length && !readOnlyTask" class="text-caption text-medium-emphasis mb-0">Select a modeling language under Task first.</p>
+              </div>
+              <div class="task-setting-field" data-tour="task-setting-solutions">
+                <span id="task-sample-solutions-label" class="task-setting-field__label">Or use released models</span>
+                <v-select v-model="selectedSolutionKeys" :items="solutionItems" aria-labelledby="task-sample-solutions-label" :readonly="readOnlyTask || saving" multiple chips :closable-chips="!readOnlyTask && !saving" density="compact" variant="outlined" hide-details />
+                <p v-if="selectedSolutionKeys.length > 1" class="text-caption text-medium-emphasis mb-0">The first one is the basis for variants.</p>
+              </div>
+              <div class="task-setting-field" data-tour="task-setting-evaluation">
+                <span id="task-evaluation-workflows-label" class="task-setting-field__label">Evaluation workflow</span>
+                <v-select v-model="selectedEvaluationWorkflow" :items="evaluationWorkflowOptions" aria-labelledby="task-evaluation-workflows-label" :readonly="readOnlyTask || saving" density="compact" variant="outlined" :clearable="!readOnlyTask && !saving" hide-details :placeholder="selectedSolutionKeys.length ? 'Graph comparison (default)' : 'None'" persistent-placeholder>
+                  <template #item="{ props: itemProps, item }"><v-list-item v-bind="itemProps" :subtitle="item.raw.description"><template #append><v-chip v-for="(value, key) in item.raw.labels" :key="String(key)" size="x-small" class="ml-1">{{ key }}={{ value }}</v-chip></template></v-list-item></template>
+                </v-select>
               </div>
             </section>
-            <section v-show="editorTab === 'versions' && !versionLoading" id="task-versions-panel" role="tabpanel" aria-labelledby="task-versions-tab" class="task-editor-section" data-tour="task-version">
+            <section v-show="editorTab === 'variants' && !versionLoading" id="task-variants-panel" role="tabpanel" aria-labelledby="task-variants-tab" class="task-editor-section" data-tour="task-variants">
+              <div class="tour-anchor">
+                <TourBeacon tour-id="tasks-guided" class="tour-corner" />
+                <TaskVariantList :variants="variants" :solution-xml="solutionXml" :blockers-of="blockersOf" :has-language="guideLanguages.length > 0" :readonly="readOnlyTask" :busy="editorBusy || solutionLoading" @add="addVariant" @open="openVariant($event)" @duplicate="duplicateVariant" @remove="variants = variants.filter(({ id }) => id !== $event)" @open-solution="editorTab = 'solution'" />
+              </div>
+            </section>
+            <section v-show="editorTab === 'publish' && !versionLoading" id="task-publish-panel" role="tabpanel" aria-labelledby="task-publish-tab" class="task-editor-section" data-tour="task-version">
+              <div v-if="!readOnlyTask" data-tour="task-checklist">
+                <h3 class="text-subtitle-2 mb-1">Ready for a release?</h3>
+                <v-list density="compact" class="py-0" aria-label="Release checklist">
+                  <v-list-item v-for="row in checklist" :key="row.title" :title="row.title" :subtitle="row.detail" @click="editorTab = row.tab">
+                    <template #prepend><v-icon :icon="row.state === 'done' ? 'mdi-check-circle' : row.state === 'open' ? 'mdi-alert-circle' : 'mdi-minus-circle-outline'" :color="row.state === 'done' ? 'success' : row.state === 'open' ? 'error' : undefined" :aria-label="row.state === 'done' ? 'Done' : row.state === 'open' ? 'Required' : 'Optional'" /></template>
+                    <template #append><v-icon icon="mdi-chevron-right" size="18" /></template>
+                  </v-list-item>
+                </v-list>
+                <v-btn class="mt-2" color="primary" variant="tonal" :disabled="!canRelease || openPoints.length > 0" @click="releaseDialog = true">Create release</v-btn>
+                <p class="text-caption text-medium-emphasis mt-1 mb-0">{{ currentTask.latestReleaseId ? 'Learning paths keep the release they use until you change it there.' : 'Learners need a release to start this task.' }}</p>
+              </div>
+              <div>
+                <h3 class="text-subtitle-2 mb-1">Visibility</h3>
+                <p class="text-body-2 mb-2">{{ currentTask.visibility === 'published' ? 'Published in the task catalog. Learners get the complete task there.' : 'Private to administrators. A release can be used in a learning path.' }}</p>
+                <v-btn v-if="!currentTask.archivedAt" data-tour="task-visibility" variant="tonal" :loading="taskActionBusy" :disabled="saving" @click="toggleVisibility">{{ currentTask.visibility === 'published' ? 'Make private' : 'Publish to task catalog' }}</v-btn>
+              </div>
+              <h3 class="text-subtitle-2">Versions</h3>
               <div v-if="currentVersion" class="d-flex align-center flex-wrap ga-2">
                 <span class="text-body-2">Viewing {{ versionLabel(currentVersion) }}</span>
                 <v-spacer />
@@ -283,7 +305,9 @@
       </v-card>
     </v-dialog>
 
-    <TaskGuideEditor v-if="guideOpen && currentTask" ref="guideEditor" v-model:guide="guide" :initial-step-id="guideStartId" :languages="guideLanguages" :task-id="currentTask.id" :content="editorContent" :task-name="currentTask.name" :saving="saving" :can-save="canSaveCheckpoint" :can-release="canRelease" @save="saveVersion('checkpoint')" @release="releaseDialog = true" @close="guideOpen = false" />
+    <TaskSolutionEditor v-if="solutionOpen && currentTask" :task-name="currentTask.name" :content-html="contentModel" :solution-xml="solutionXml" :languages="guideLanguages" :saving="solutionSaving" @save="saveSolution" @close="solutionOpen = false" />
+
+    <TaskVariantEditor v-if="openedVariant && currentTask" :key="openedVariant.id" ref="variantEditor" :variant="openedVariant" :solution-xml="solutionXml" :initial-part="variantStart" :languages="guideLanguages" :task-id="currentTask.id" :content="editorContent" :task-name="currentTask.name" :saving="saving" :can-save="canSaveCheckpoint" :can-release="canRelease" @update:variant="replaceVariant" @save="saveVersion('checkpoint')" @release="openRelease" @close="openVariantId = null" />
 
     <DialogReleaseVersion v-if="nextReleaseVersion" v-model="releaseDialog" subject="task" :version-number="nextReleaseVersion" :busy="saving" @confirm="saveVersion('release', $event)" />
   </v-container>
@@ -300,7 +324,9 @@ import TaskOwnerIcon from '@/components/tasks/TaskOwnerIcon.vue'
 import TaskCollectionQuickAdd from '@/components/tasks/TaskCollectionQuickAdd.vue'
 import { useTaskCollections } from '@/composables/useTaskCollections'
 import { taskAssignments, useTaskOwners } from '@/composables/useTaskOwners'
-import TaskGuideEditor from '@/components/tasks/TaskGuideEditor.vue'
+import TaskSolutionEditor from '@/components/tasks/TaskSolutionEditor.vue'
+import TaskVariantEditor from '@/components/tasks/TaskVariantEditor.vue'
+import TaskVariantList from '@/components/tasks/TaskVariantList.vue'
 import DialogReleaseVersion from '@/components/dialog/DialogReleaseVersion.vue'
 import { buildTaskConnectionOptions, buildTaskElementOptions, createTaskEditorExtensions, type TaskOptionLanguage } from '@/components/tasks/taskEditorExtensions'
 import AutonomyControls from '@/components/modeling/controls/AutonomyControls.vue'
@@ -317,9 +343,10 @@ import taskService from '@/services/task/task.service'
 import { useUserStore } from '@/stores/userStore'
 import type { LanguageOverview, LanguageVersion } from '@/services/api/types/language'
 import type { ModelVersionReference } from '@/services/api/types/common'
-import type { TaskGuide } from '@/services/api/types/guide'
+import type { TaskVariant } from '@/services/api/types/guide'
 import type { PackagedLanguage } from '@/utils/modelPackage'
-import { guideBlockers, guideContent, stepProblems } from '@/utils/taskGuide'
+import { guideElements, plainText } from '@/utils/taskGuide'
+import { newVariant, releaseBlockers, stepProblems, variantBlockers, variantContent, type VariantTemplate } from '@/utils/taskVariants'
 import type { WorkspaceLanguageReference } from '@/services/api/types/model'
 import type { Task, TaskCollection, TaskVersion, TaskVersionInfo, TaskVersionKind } from '@/services/api/types/task'
 import { notifyError, notifySuccess } from '@/composables/useNotifications'
@@ -352,7 +379,7 @@ const returnTaskId = ref<string | null>(null)
 const panelHeading = ref<HTMLElement | null>(null)
 const panelBody = ref<HTMLElement | null>(null)
 const richEditor = ref<InstanceType<typeof TaskRichEditor> | null>(null)
-const editorTab = ref<'content' | 'settings' | 'versions'>('content')
+const editorTab = ref<'task' | 'solution' | 'variants' | 'publish'>('task')
 
 const saving = ref(false)
 const taskActionBusy = ref(false)
@@ -365,12 +392,34 @@ const connectionPreviewAllowed = ref(false)
 const selectedLanguageKeys = ref<string[]>([])
 const selectedSolutionKeys = ref<string[]>([])
 const selectedEvaluationWorkflow = ref<string | null>(null)
-const guide = shallowRef<TaskGuide | null>(null)
-const guideOpen = ref(false)
-const guideStartId = ref<string>()
-const openGuide = (stepId?: string) => {
-  guideStartId.value = stepId
-  guideOpen.value = true
+const variants = shallowRef<TaskVariant[]>([])
+const openVariantId = ref<string | null>(null)
+const openedVariant = computed(() => variants.value.find(({ id }) => id === openVariantId.value) ?? null)
+const variantStart = ref<string>()
+const openVariant = (id: string, part?: string) => {
+  if (part && openVariantId.value === id) variantEditor.value?.select(part)
+  variantStart.value = part
+  openVariantId.value = id
+}
+const replaceVariant = (variant: TaskVariant) => {
+  variants.value = variants.value.map((row) => (row.id === variant.id ? variant : row))
+}
+const nameOfCopy = (name: string) => {
+  const taken = new Set(variants.value.map((row) => row.name))
+  let copy = name
+  for (let number = 2; taken.has(copy); number++) copy = `${name} ${number}`
+  return copy
+}
+const addVariant = (template: VariantTemplate) => {
+  const variant = newVariant(template, solutionXml.value)
+  variants.value = [...variants.value, { ...variant, name: nameOfCopy(variant.name) }]
+  openVariant(variant.id, variant.startModel ? '@start' : '@about')
+}
+const duplicateVariant = (id: string) => {
+  const at = variants.value.findIndex((row) => row.id === id)
+  const source = variants.value[at]
+  const steps = source.steps.map((step) => ({ ...step, id: globalThis.crypto.randomUUID() }))
+  variants.value = [...variants.value.slice(0, at + 1), { ...source, id: globalThis.crypto.randomUUID(), name: nameOfCopy(source.name), steps }, ...variants.value.slice(at + 1)]
 }
 const evaluationWorkflows = ref<EvaluationWorkflow[]>([])
 const selectedVersionId = ref<string | null>(null)
@@ -647,11 +696,11 @@ const versionContent = (version: Pick<TaskVersion, 'data' | 'workspaceLanguages'
   version.workspaceLanguages.map((reference) => [reference.languageId, reference.versionId, reference.source]),
   version.data.sampleSolutions.map((reference) => [reference.modelId, reference.versionId]),
   version.data.evaluationWorkflows ?? [],
-  guideContent(version.data.guide)
+  (version.data.variants ?? []).map(variantContent)
 ])
 const editorContent = computed(() => ({
   workspaceLanguages: workspaceLanguages(),
-  data: { contentHtml: contentModel.value, autonomyMode: autonomyMode.value, connectionPreviewAllowed: connectionPreviewAllowed.value, sampleSolutions: sampleSolutions(), evaluationWorkflows: selectedEvaluationWorkflow.value ? [selectedEvaluationWorkflow.value] : [], guide: guide.value }
+  data: { contentHtml: contentModel.value, autonomyMode: autonomyMode.value, connectionPreviewAllowed: connectionPreviewAllowed.value, sampleSolutions: sampleSolutions(), evaluationWorkflows: selectedEvaluationWorkflow.value ? [selectedEvaluationWorkflow.value] : [], variants: variants.value }
 }))
 const editorState = computed(() => versionContent(editorContent.value))
 const loadedState = ref('')
@@ -665,6 +714,115 @@ const editorDirty = computed(() => !readOnlyTask.value && (contentDirty.value ||
 const canSaveVersion = computed(() => Boolean(currentTask.value) && comparisonsLoaded.value && !editorBusy.value && !taskActionBusy.value && !readOnlyTask.value && Boolean(titleModel.value.trim()))
 const canSaveCheckpoint = computed(() => canSaveVersion.value && editorDirty.value)
 const canRelease = computed(() => canSaveVersion.value && Boolean(nextReleaseVersion.value) && editorState.value !== releaseState.value)
+
+// The first sample solution is the complete solution that variants are derived from.
+const solutionXml = ref<string | null>(null)
+const solutionLoading = ref(false)
+const solutionError = ref('')
+const solutionOpen = ref(false)
+const solutionSaving = ref(false)
+let solutionRequest = 0
+let savedSolution: { key: string; xml: string } | null = null
+const loadSolution = async () => {
+  const [key] = selectedSolutionKeys.value
+  const request = ++solutionRequest
+  solutionError.value = ''
+  solutionXml.value = key && savedSolution?.key === key ? savedSolution.xml : null
+  solutionLoading.value = Boolean(key) && !solutionXml.value
+  if (!solutionLoading.value) return
+  const { entityId: modelId, versionId } = parseReferenceKey(key)
+  const version = currentVersion.value
+  try {
+    // Saved references may belong to another author; new ones are own models that no task version names yet.
+    const referenced = version?.data.sampleSolutions.some((row) => row.modelId === modelId && row.versionId === versionId)
+    const { data } = version && referenced
+      ? await taskService.getSampleSolution(version.taskId, version.id, modelId, versionId)
+      : await modelService.getVersion((await modelService.get(modelId)).data, versionId)
+    if (request === solutionRequest) solutionXml.value = String(data.data.xml ?? '')
+  } catch {
+    if (request === solutionRequest) solutionError.value = 'The sample solution could not be loaded.'
+  } finally {
+    if (request === solutionRequest) solutionLoading.value = false
+  }
+}
+watch(() => selectedSolutionKeys.value[0], loadSolution)
+const solutionSummary = computed(() => {
+  const parts = [...guideElements(solutionXml.value ?? '').values()]
+  const connections = parts.filter((part) => part.connection).length
+  const count = (amount: number, noun: string) => `${amount} ${noun}${amount === 1 ? '' : 's'}`
+  return `${count(parts.length - connections, 'element')}, ${count(connections, 'connection')}`
+})
+const solutionItems = computed(() => {
+  const known = new Set(solutionOptions.value.map(({ value }) => value))
+  return [...solutionOptions.value, ...selectedSolutionKeys.value.filter((key) => !known.has(key)).map((value) => ({ title: 'Solution of another author', value }))]
+})
+/** Continues the author's own solution model. Someone else's model, or one with newer work in it, stays untouched. */
+const ownSolutionModel = async (name: string) => {
+  const [key] = selectedSolutionKeys.value
+  if (key) {
+    const { entityId: modelId, versionId } = parseReferenceKey(key)
+    const model = await modelService.get(modelId).then(({ data }) => data, () => null)
+    if (model && !model.archivedAt && !model.taskVersion && !linkOf(model.preferences) && model.latestVersionId === versionId) return model
+  }
+  return (await modelService.create({ name })).data
+}
+const saveSolution = async (xml: string) => {
+  const task = currentTask.value
+  if (!task || solutionSaving.value) return
+  if (!guideElements(xml).size) {
+    notifyError('The sample solution is empty.')
+    return
+  }
+  solutionSaving.value = true
+  try {
+    const model = await ownSolutionModel(`${task.name} – Sample solution`.slice(0, 256))
+    const { data: version } = await modelService.createVersion(model, { baseVersionId: model.latestVersionId, workspaceLanguages: workspaceLanguages(), data: { format: 'maxgraph-xml', version: 1, xml, name: model.name }, kind: 'release', releaseName: 'Sample solution' })
+    const key = versionReferenceKey(model.id, version.id)
+    savedSolution = { key, xml }
+    solutionOptions.value = [{ title: `${model.name} · ${releaseVersionLabel(version)}`, value: key }, ...solutionOptions.value]
+    selectedSolutionKeys.value = [key, ...selectedSolutionKeys.value.slice(1)]
+    solutionOpen.value = false
+    notifySuccess('Sample solution ready. Save the task to keep it.')
+  } catch (caught) {
+    notifyError((caught as { response?: { data?: { message?: string } } }).response?.data?.message ?? 'The sample solution could not be saved.')
+  } finally {
+    solutionSaving.value = false
+  }
+}
+
+// What a release still needs; the server checks the same.
+const blockersOf = (variant: TaskVariant) => {
+  // Without the solution at hand, only the server can compare with it.
+  if (selectedSolutionKeys.value.length && !solutionXml.value) return variantBlockers(variant)
+  return releaseBlockers(variant, solutionXml.value)
+}
+const checklist = computed(() => {
+  const required = variants.value.length > 0
+  const state = (done: boolean, needed = required) => (done ? ('done' as const) : needed ? ('open' as const) : ('optional' as const))
+  const text = Boolean(plainText(contentModel.value))
+  const solved = selectedSolutionKeys.value.length > 0
+  // Guided tasks from before the variants may be released again without a solution.
+  const inherited = Boolean(latestRelease.value?.data.variants?.length && !latestRelease.value.data.sampleSolutions.length)
+  return [
+    { title: 'Modeling language', detail: selectedLanguageKeys.value.length ? 'Selected' : 'Learners choose one themselves', state: state(selectedLanguageKeys.value.length > 0), tab: 'task' as const },
+    { title: 'Complete task text', detail: text ? 'Written' : 'Missing', state: state(text), tab: 'task' as const },
+    { title: 'Complete sample solution', detail: solved ? 'Available' : required && !inherited ? 'Variants need it' : 'Without it there is no automatic evaluation', state: state(solved, required && !inherited), tab: 'solution' as const },
+    ...variants.value.map((variant) => {
+      const blockers = blockersOf(variant)
+      return { title: `Variant “${variant.name}”`, detail: blockers[0] ?? 'Ready', state: state(!blockers.length), tab: 'variants' as const }
+    })
+  ]
+})
+const openPoints = computed(() => checklist.value.filter((row) => row.state === 'open'))
+const openRelease = () => {
+  const [point] = openPoints.value
+  if (!point) {
+    releaseDialog.value = true
+    return
+  }
+  if (!openedVariant.value) editorTab.value = 'publish'
+  notifyError(`${point.title}: ${point.detail}`)
+}
 
 const listRequests = { active: 0, archive: 0 }
 const loadTasks = async (archived = view.value === 'archive') => {
@@ -770,7 +928,8 @@ const syncRoute = async () => {
     ? route.params.entryId
     : typeof section === 'string' && section ? section : 'all'
   routeTaskError.value = ''
-  guideOpen.value = false
+  openVariantId.value = null
+  solutionOpen.value = false
   closeTask()
 
   if (taskId) {
@@ -821,7 +980,7 @@ const applyVersion = (version: TaskVersion | null) => {
   selectedLanguageKeys.value = version?.workspaceLanguages.map((item) => versionReferenceKey(item.languageId, item.versionId)) ?? []
   selectedSolutionKeys.value = version?.data.sampleSolutions.map((item) => versionReferenceKey(item.modelId, item.versionId)) ?? []
   selectedEvaluationWorkflow.value = version?.data.evaluationWorkflows?.[0] ?? null
-  guide.value = version?.data.guide ?? null
+  variants.value = version?.data.variants ?? []
   loadedState.value = editorState.value
 }
 const loadSelectedLanguages = async () => {
@@ -847,7 +1006,7 @@ const openTask = async (task: Task, focusContent = false) => {
   const request = ++taskRequest
   currentTask.value = task
   titleModel.value = task.name
-  editorTab.value = 'content'
+  editorTab.value = 'task'
   taskError.value = ''
   nameError.value = ''
   comparisonsLoaded.value = false
@@ -892,7 +1051,7 @@ const useVersionAsDraft = () => {
   currentVersion.value = latest
   selectedVersionId.value = latest.id
   loadedState.value = versionContent(latest)
-  editorTab.value = 'content'
+  editorTab.value = 'task'
   focusPanel()
 }
 const selectVersion = async (id: string | null) => {
@@ -908,7 +1067,7 @@ const selectVersion = async (id: string | null) => {
     applyVersion(data)
     await loadSelectedLanguages()
     if (request === taskRequest) {
-      editorTab.value = 'content'
+      editorTab.value = 'task'
       focusPanel()
     }
   } catch {
@@ -970,15 +1129,14 @@ const saveVersion = async (kind: TaskVersionKind, releaseName?: string) => {
   const task = currentTask.value
   if (!task || (kind === 'release' ? !canRelease.value : !canSaveCheckpoint.value)) return
   const saveContent = kind === 'release' || contentDirty.value
-  const [blocker] = saveContent ? guideBlockers(guide.value) : []
-  if (blocker) {
+  const blocked = saveContent ? variants.value.find((variant) => variantBlockers(variant).length) : undefined
+  if (blocked) {
     releaseDialog.value = false
-    editorTab.value = 'content'
-    const draft = guide.value
-    if (draft && guideLanguages.value.length && !guideOpen.value) {
-      openGuide(draft.steps.find((_, index) => stepProblems(draft, index).blocking.length)?.id)
+    if (!openedVariant.value && guideLanguages.value.length) {
+      editorTab.value = 'variants'
+      openVariant(blocked.id, blocked.steps.find((_, index) => stepProblems(blocked, index).blocking.length)?.id)
     }
-    notifyError(blocker)
+    notifyError(`${blocked.name || 'Variant'}: ${variantBlockers(blocked)[0]}`)
     return
   }
   saving.value = true
@@ -992,7 +1150,7 @@ const saveVersion = async (kind: TaskVersionKind, releaseName?: string) => {
         titleModel.value = data.name
       } catch {
         nameError.value = 'The task name could not be saved.'
-        editorTab.value = 'content'
+        editorTab.value = 'task'
         releaseDialog.value = false
         notifyError(nameError.value)
         return
@@ -1077,7 +1235,7 @@ const loadCatalogs = async () => {
 
 const tourPlan = ref<InstanceType<typeof TourList> | null>(null)
 const pageReady = ref(false)
-const guideEditor = ref<InstanceType<typeof TaskGuideEditor> | null>(null)
+const variantEditor = ref<InstanceType<typeof TaskVariantEditor> | null>(null)
 const { tours: pageTours } = useTours()
 const tourRunning = computed(() => pageTours.value.some((tour) => tour.active))
 const { tourIds } = useTaskTours(
@@ -1093,9 +1251,15 @@ const { tourIds } = useTaskTours(
     connectionOptions,
     content: contentModel,
     saved: () => comparisonsLoaded.value && !saving.value && Boolean(currentVersion.value) && !editorDirty.value,
-    guide: () => guide.value,
-    guideOpen,
-    writeGuideText: (html) => guideEditor.value?.writeText(html)
+    editorTab,
+    solutionReady: () => Boolean(solutionXml.value),
+    variants,
+    openedVariant,
+    openVariant,
+    closeVariant: () => {
+      openVariantId.value = null
+    },
+    writeGuideText: (html) => variantEditor.value?.writeText(html)
   }),
   pageReady,
   () => tourPlan.value?.show()

@@ -8,10 +8,11 @@ from modeling_api.core.auth import User
 from modeling_api.core.errors import ApiError, conflict, not_found
 from modeling_api.db.client import db
 from modeling_api.db.store import Document, insert, list_page, save_version, sort_stages, to_api, utcnow
+from modeling_api.schemas.guides import TaskVariant
 from modeling_api.schemas.tasks import CreateTask, CreateTaskVersion, TaskData, UpdateTask
 from modeling_api.services.languages import check_language_refs
 from modeling_api.services.learning_path_access import accessible_task_releases
-from modeling_api.services import dagu
+from modeling_api.services import dagu, task_variants
 
 
 class _TaskReferenceMarkParser(HTMLParser):
@@ -188,7 +189,7 @@ async def list_versions(task_id: UUID, skip: int, limit: int, user: User) -> Doc
     )
 
 
-async def get_version(task_id: UUID, version_id: UUID, user: User) -> Document:
+async def get_version(task_id: UUID, version_id: UUID, user: User, variant_id: str | None = None) -> Document:
     task = await get_task(task_id, user)
     if (
         not user.is_admin
@@ -203,6 +204,16 @@ async def get_version(task_id: UUID, version_id: UUID, user: User) -> Document:
         raise not_found()
     from modeling_api.services.task_documents import task_document
 
+    if variant_id is not None:
+        # A variant may give away part of the solution: learners only see the one they work on.
+        if not user.is_admin and not await db.models.find_one(
+                {"ownerId": user.id, "taskVersion.versionId": str(version_id), "taskVariantId": variant_id}, {"_id": 1}):
+            raise not_found()
+        variant = task_variants.find(version["data"], variant_id)
+        version["data"] = task_variants.data_for(version["data"], variant_id)
+        version["variant"] = {"id": variant.id, "startModel": variant.start_model.model_dump(by_alias=True) if variant.start_model else None,
+                              # Steps on a blank canvas quote the text themselves.
+                              "showText": variant.start_model is not None or variant.content_html is not None}
     version["data"]["contentDocument"] = version["data"].get("contentDocument") or task_document(version["data"].get("contentHtml", ""))
     return to_api(version)
 
@@ -211,9 +222,11 @@ async def _validate_task_references(body: CreateTaskVersion) -> None:
     parser = _TaskReferenceMarkParser()
     try:
         parser.feed(body.data.content_html)
-        for step in body.data.guide.steps if body.data.guide else []:
-            for html in (step.html, step.hint, step.success):
-                parser.feed(html or "")
+        for variant in body.data.variants:
+            parser.feed(variant.content_html or "")
+            for step in variant.steps:
+                for html in (step.html, step.hint, step.success):
+                    parser.feed(html or "")
     except ApiError:
         raise
     except Exception as error:
@@ -311,6 +324,37 @@ async def _validate_evaluation_workflows(body: CreateTaskVersion) -> None:
         raise ApiError(422, "UNKNOWN_EVALUATION_WORKFLOW", "A selected workflow is no longer available in Dagu.")
 
 
+async def _validate_variants(fields: Document, kind: str, latest_release_id: str | None) -> None:
+    variants = [TaskVariant.model_validate(row) for row in fields["data"]["variants"]]
+    for variant in variants:
+        task_variants.check_draft(variant)
+    if kind != "release" or not variants:
+        return
+    if not text_of(fields["data"]["contentHtml"]):
+        raise ApiError(422, "TASK_TEXT_REQUIRED", "A task with variants needs its complete text.")
+    solutions = []
+    for reference in fields["data"]["sampleSolutions"]:
+        solution = await db.model_versions.find_one({"_id": reference["versionId"], "modelId": reference["modelId"]})
+        solutions.append(solution["data"]["xml"])
+    # Guided tasks released before variants existed may still lack the complete solution.
+    latest = await db.task_version.find_one({"_id": latest_release_id}) if latest_release_id else None
+    inherited = latest and latest["data"].get("variants") and not latest["data"].get("sampleSolutions")
+    if not solutions and not inherited:
+        raise ApiError(422, "SAMPLE_SOLUTION_REQUIRED", "A task with variants needs its complete sample solution.")
+    for variant in variants:
+        if variant.content_html is not None and not text_of(variant.content_html):
+            raise ApiError(422, "TASK_TEXT_REQUIRED", f"Variant '{variant.name}': its own text is empty.")
+        task_variants.check_release(variant, solutions)
+
+
+def text_of(html: str) -> str:
+    parts: list[str] = []
+    parser = HTMLParser()
+    parser.handle_data = parts.append  # type: ignore[method-assign]
+    parser.feed(html)
+    return "".join(parts).strip()
+
+
 def _version_content(version: Document) -> Document:
     from modeling_api.services.task_documents import task_document
 
@@ -330,10 +374,10 @@ async def create_version(task_id: UUID, body: CreateTaskVersion, user: User) -> 
     if task["latestVersionId"] != (str(body.base_version_id) if body.base_version_id else None):
         raise conflict()
     fields = body.model_dump(mode="json", by_alias=True, exclude={"base_version_id"})
-    if "guide" not in body.data.model_fields_set and body.base_version_id:
-        # The task editor does not send the guide; saving the text must not drop it.
-        base = await db.task_version.find_one({"_id": str(body.base_version_id), "taskId": str(task_id)})
-        fields["data"]["guide"] = base["data"].get("guide") if base else None
+    base = await db.task_version.find_one({"_id": str(body.base_version_id), "taskId": str(task_id)}) if body.base_version_id else None
+    if "variants" not in body.data.model_fields_set and base:
+        # A client that does not know variants must not drop them.
+        fields["data"]["variants"] = base["data"].get("variants", [])
     content = _version_content(fields)
     comparison_id = task.get("latestReleaseId") if body.kind == "release" else task["latestVersionId"]
     if comparison_id:
@@ -367,6 +411,7 @@ async def create_version(task_id: UUID, body: CreateTaskVersion, user: User) -> 
     await _validate_task_references(body)
     await _validate_sample_solutions(body, user)
     await _validate_evaluation_workflows(body)
+    await _validate_variants(fields, body.kind, task.get("latestReleaseId"))
     fields["data"]["contentDocument"] = content["data"]["contentDocument"]
     result = await save_version(
         db.task,

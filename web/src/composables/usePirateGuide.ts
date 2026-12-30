@@ -1,5 +1,6 @@
 import { computed, ref, watch, type Ref } from 'vue'
 import { useTimeoutFn } from '@vueuse/core'
+import { changeCount, contents, modelChanges } from '@/utils/taskVariants'
 import paths, { type GuideCheck, type GuideMessage, type GuideStep, type PathModelContext } from '@/services/learningPaths'
 
 const DEBOUNCE_MS = 900
@@ -54,7 +55,7 @@ const pathBackend = (context: Ref<PathModelContext | null>): GuideBackend => {
  * Leads through the guided steps: starts checks when the canvas has what the step needs, shows the pirate's
  * answer and moves on. The backend owns the progress; this only holds what is shown right now.
  */
-export const usePirateGuide = (context: Ref<Pick<PathModelContext, 'guide'> | null>, active: Ref<boolean>, xml: Ref<string>, backend: GuideBackend = pathBackend(context as Ref<PathModelContext | null>)) => {
+export const usePirateGuide = (context: Ref<Pick<PathModelContext, 'guide'> | null>, active: Ref<boolean>, xml: Ref<string>, startXml: Ref<string | null>, backend: GuideBackend = pathBackend(context as Ref<PathModelContext | null>)) => {
   const steps = computed<GuideStep[]>(() => context.value?.guide?.steps ?? [])
   const openStep = computed(() => steps.value.find((step) => !step.done) ?? null)
   // A finished step stays in view until its praise was read.
@@ -68,7 +69,15 @@ export const usePirateGuide = (context: Ref<Pick<PathModelContext, 'guide'> | nu
   const offline = ref(false)
   const error = ref('')
   const canvas = computed(() => readCanvas(xml.value))
-  const ready = computed(() => Object.entries(openStep.value?.required ?? {}).every(([type, count]) => (canvas.value.counts[type] ?? 0) >= count))
+  const start = computed(() => (startXml.value ? contents(startXml.value) : null))
+  // Hidden feedback is only given on request; otherwise trying things out would reveal the mistakes.
+  const ready = computed(() => {
+    const current = openStep.value
+    if (!current || current.feedback === 'hidden') return false
+    if (!Object.entries(current.required).every(([type, count]) => (canvas.value.counts[type] ?? 0) >= count)) return false
+    // A given model already has the counts; it is worth a check once enough of it was worked on.
+    return !start.value || !current.minChanges || changeCount(modelChanges(start.value, contents(xml.value))) >= current.minChanges
+  })
   let previousIssues: string[] = []
   let checkedSignature = ''
   let generation = 0
