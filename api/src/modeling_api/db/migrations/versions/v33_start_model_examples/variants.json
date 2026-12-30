@@ -9,7 +9,7 @@
       "variants": [
         {
           "id": "adapt",
-          "name": "Ändern: Ablauf anpassen",
+          "name": "Ablauf anpassen",
           "learningGoal": "Eine geänderte Regel im Modell finden und nur die betroffenen Elemente anpassen.",
           "validation": {
             "mode": "validating"
@@ -57,7 +57,7 @@
         },
         {
           "id": "fill-gaps",
-          "name": "Ergänzen: Lücken schließen",
+          "name": "Lücken schließen",
           "learningGoal": "Aus dem Text erkennen, welche Elemente im Modell fehlen, und sie richtig einbinden.",
           "validation": {
             "mode": "validating"
@@ -92,7 +92,7 @@
         },
         {
           "id": "carry-on",
-          "name": "Fortführen: Entscheidung und Abschluss",
+          "name": "Entscheidung und Abschluss ergänzen",
           "learningGoal": "Einen begonnenen Prozess um eine Entscheidung mit zwei Wegen fortsetzen.",
           "validation": {
             "mode": "validating"
@@ -149,7 +149,7 @@
         },
         {
           "id": "find-errors",
-          "name": "Prüfen: Fehler finden",
+          "name": "Fehler finden",
           "learningGoal": "Ein fertiges Modell gegen den Text prüfen und Fehler ohne Hinweis auf die Stelle beheben.",
           "validation": {
             "mode": "free"
@@ -196,15 +196,35 @@
       ]
     },
     {
-      "title": "Order Management – Annotated",
-      "taskId": "97d5fd11-89c0-4653-91a3-8262d9d53664",
-      "previousReleaseId": "16d93359-5e67-45c4-a9d4-7d75cda6d129",
+      "title": "Order Management",
+      "taskId": "eabb0468-22af-47dd-b756-cf08645a2cd5",
+      "previousReleaseId": "94dd0962-e316-43ec-b1b7-6ff29efc804a",
       "releaseId": "e7a9360b-2c48-4f15-b0d3-94c6f21b8e5a",
       "releaseName": "Variants with a start model",
+      "rename": {
+        "from": "Order Management – Plain Text",
+        "to": "Order Management"
+      },
+      "adopt": [
+        {
+          "id": "key-terms",
+          "name": "Key terms highlighted",
+          "learningGoal": "Turn terms that are already marked in the text into classes and attributes.",
+          "taskId": "05813885-10a8-424e-b418-7029716e7a5e",
+          "releaseId": "428fb4fb-68c8-43c5-8c10-3b6698be39d2"
+        },
+        {
+          "id": "linked-terms",
+          "name": "Elements and connections given in the text",
+          "learningGoal": "Learn the notation: drag the linked terms onto the canvas and connect them as described.",
+          "taskId": "97d5fd11-89c0-4653-91a3-8262d9d53664",
+          "releaseId": "16d93359-5e67-45c4-a9d4-7d75cda6d129"
+        }
+      ],
       "variants": [
         {
           "id": "adapt",
-          "name": "Change: update the domain model",
+          "name": "Update the domain model",
           "learningGoal": "Find the parts of a class diagram that a new requirement affects and change only those.",
           "validation": {
             "mode": "validating"
@@ -260,14 +280,14 @@
         },
         {
           "id": "fill-gaps",
-          "name": "Complete: close the gap",
+          "name": "Close the gap",
           "learningGoal": "Recognise from the text which class is missing and connect it correctly.",
           "validation": {
             "mode": "validating"
           },
           "text": {
-            "replace": "<p>Create the model from the highlighted elements and attributes. Highlighted model elements can be dragged directly into the canvas.</p>",
-            "with": "<p>The diagram is almost complete, but one class with its attribute and its connections is missing. Add them.</p>"
+            "replace": "<p>Task: UML Class Diagram for Order Management</p>",
+            "with": "<p>Task: UML Class Diagram for Order Management</p><p>The diagram is almost complete, but one class with its attribute and its connections is missing. Add them.</p>"
           },
           "start": {
             "without": [
@@ -284,14 +304,14 @@
         },
         {
           "id": "carry-on",
-          "name": "Continue: from the order to the product",
+          "name": "From the order to the product",
           "learningGoal": "Extend a given class diagram step by step with suitable kinds of relationships.",
           "validation": {
             "mode": "validating"
           },
           "text": {
-            "replace": "<p>Create the model from the highlighted elements and attributes. Highlighted model elements can be dragged directly into the canvas.</p>",
-            "with": "<p>Customer and Orders are given. Continue the diagram until it covers the complete text.</p>"
+            "replace": "<p>Task: UML Class Diagram for Order Management</p>",
+            "with": "<p>Task: UML Class Diagram for Order Management</p><p>Customer and Orders are given. Continue the diagram until it covers the complete text.</p>"
           },
           "start": {
             "without": [
@@ -332,14 +352,14 @@
         },
         {
           "id": "find-errors",
-          "name": "Review: find the mistakes",
+          "name": "Find the mistakes",
           "learningGoal": "Check a finished class diagram against the text and correct it without being told where to look.",
           "validation": {
             "mode": "free"
           },
           "text": {
-            "replace": "<p>Create the model from the highlighted elements and attributes. Highlighted model elements can be dragged directly into the canvas.</p>",
-            "with": "<p>The diagram contains two mistakes. Compare it with the text and correct it.</p>"
+            "replace": "<p>Task: UML Class Diagram for Order Management</p>",
+            "with": "<p>Task: UML Class Diagram for Order Management</p><p>The diagram contains two mistakes. Compare it with the text and correct it.</p>"
           },
           "start": {
             "change": {

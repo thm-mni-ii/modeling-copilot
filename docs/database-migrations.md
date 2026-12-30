@@ -425,15 +425,22 @@ station. Preview is read-only and interrupted runs can resume.
 
 ## Task variants (V31)
 
-Migration `31_task_variants` follows `30_epk_final_survey`. It replaces the single
-`data.guide` of every task version, releases included, with one variant `guided` in
-`data.variants`. Text, steps and step IDs stay the same, so learners keep their
-progress. Learning-path stations that use such a release, and the models of their
-runs, get this variant assigned; the revision of the changed paths rises by one,
-so stale editor drafts cannot overwrite the assignment. Task versions without a
-guide are not touched: they are the complete task. Stop older API instances
-before applying it, because they do not know `variants`. Preview is read-only and
-interrupted runs can resume.
+Migration `31_task_variants` follows `30_epk_final_survey`. It makes the plain text
+the task itself, in every task version, releases included:
+
+- The single `data.guide` becomes the variant `guided`. Text, steps and step IDs stay
+  the same, so learners keep their progress.
+- A text with highlighted terms or links to model elements becomes the variant
+  `highlighted`. The task keeps the same text without them; `plain_text.json` lists
+  the instructions that only make sense with highlighted terms.
+- A guided task without a sample solution gets the model of its last checked step as
+  its solution.
+
+Learning-path stations, opened models and their evaluations are assigned the variant
+with the text they showed before. The revision of the changed paths rises by one, so
+stale editor drafts cannot overwrite the assignment. New models from the public catalog
+show the plain text. Stop older API instances before applying it, because they do not
+know `variants`. Preview is read-only and interrupted runs can resume.
 
 ## Undirected connections (V32)
 
@@ -445,9 +452,11 @@ reported as a wrong direction. Models stay unchanged.
 ## Examples with a start model (V33)
 
 Migration `33_start_model_examples` follows `32_undirected_connections`. It
-publishes new releases of “Urlaubsantrag” (EPK) and “Order Management –
-Annotated” (UML) with four more variants each: change, fill gaps, continue and
-find errors (`variants.json`). Stations keep the release they use; an admin selects
+publishes new releases of “Urlaubsantrag” (EPK) and “Order Management” (UML) with
+four example variants each (`variants.json`). “Order Management” existed as three
+tasks with the same content: the plain one is renamed and gets the marked and the
+annotated text as variants. The other two are archived unless they were changed,
+published or used in a learning path. Stations keep the release they use; an admin selects
 a variant in the learning-path editor. Missing or changed tasks are skipped.
 
 ## Preview

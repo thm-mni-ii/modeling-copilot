@@ -48,7 +48,7 @@ export interface TaskVersionInfo extends ApiVersionInfo {
 
 export interface TaskVersion extends TaskVersionInfo {
   data: TaskData
-  /** The requested variant; `data` already holds its text. `showText`: learners need the text next to the steps. */
+  /** The requested variant; `data` already holds its text. `showText`: learners see the text next to the steps. */
   variant?: { id: string; startModel: TaskStartModel | null; showText: boolean } | null
   /** Learners receive no sample-solution references; this flag says whether one exists. */
   evaluationAvailable: boolean

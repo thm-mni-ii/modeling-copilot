@@ -4,9 +4,10 @@ Konzept, Plan und Grenzfälle zur Erweiterung der geführten Schritte.
 
 ## Grundsatz
 
-Eine Aufgabe besteht immer aus einer vollständigen Aufgabenstellung und einer vollständigen Musterlösung.
-Wie Lernende an sie herangeführt werden, steht getrennt davon in **Varianten**. Eine Variante kann den Text
-kürzen, ein Startmodell vorgeben und den Weg in Schritte teilen. Eine Aufgabe darf beliebig viele Varianten
+Eine Aufgabe besteht immer aus einer vollständigen, schlichten Aufgabenstellung und einer vollständigen Musterlösung.
+Wie Lernende an sie herangeführt werden, steht getrennt davon in **Varianten**. Eine Variante kann Begriffe im Text
+hervorheben oder mit Modellelementen verknüpfen, den Text kürzen, ein Startmodell vorgeben und den Weg in Schritte
+teilen. Alles davon lässt sich frei kombinieren, auch nur für einen Teil der Aufgabe. Eine Aufgabe darf beliebig viele Varianten
 haben (höchstens 50) und kommt auch ohne aus; das ist die bisherige statische Aufgabe.
 
 ```text
@@ -15,6 +16,7 @@ TaskData
   variants[]
     id, name, learningGoal
     contentHtml          null = vollständiger Aufgabentext
+    showText             false = Text erscheint erst nach den Schritten
     startModel           null = leere Fläche, sonst { xml, protected }
     referenceXml         alle Elemente, die in den Schritten vorkommen
     steps[]              leer = ohne Führung, geprüft wird gegen die Musterlösung
@@ -29,8 +31,8 @@ Eine Variante ist ein abgeschlossenes JSON-Objekt. Ein späterer Generator, der 
 Lernziel eine Zerlegung ableitet, muss nur dieses Objekt liefern. Es durchläuft dann dieselbe Prüfung, denselben
 Testlauf und dieselbe Bearbeitung wie eine Variante von Hand.
 
-Die Art einer Variante (Erstellen, Ergänzen, Fortführen, Ändern, Prüfen) ist eine Vorlage im Editor und wird
-nicht gespeichert. Sie folgt aus Startmodell, Ziel und Rückmeldung.
+Varianten haben keine Art. Der Editor zeigt nur, was sich zählen lässt: verknüpfte Begriffe, vorgegebene Elemente,
+Elemente zum Ergänzen, Ändern und Entfernen sowie die Zahl der Schritte. Worum es geht, sagen Name und Lernziel.
 
 ## Wo eine Variante gilt
 
@@ -93,10 +95,10 @@ gelten die Musterlösungen der Aufgabe.
 
 Die Reiter folgen der Reihenfolge der Arbeit:
 
-1. **Task**: Sprachen, vollständiger Text und Modellierungshilfen.
+1. **Task**: Sprachen, schlichter vollständiger Text und Modellierungshilfen.
 2. **Solution**: Musterlösung direkt zeichnen oder freigegebene Modelle auswählen, dazu die Auswertung.
-3. **Variants**: Tabelle mit der vollständigen Aufgabe und allen Varianten. Sie vergleicht Art, Vorgabe, offene
-   Arbeit, Schritte und Freigabestand. Neue Varianten entstehen aus einer von fünf Vorlagen.
+3. **Variants**: Tabelle mit der vollständigen Aufgabe und allen Varianten. Sie vergleicht Text, Vorgabe,
+   offene Arbeit, Schritte und Freigabestand. Eine neue Variante beginnt leer.
 4. **Publish**: Checkliste, Release, Sichtbarkeit und Versionen.
 
 Für eine statische Aufgabe genügen der erste und der letzte Reiter.
@@ -113,11 +115,15 @@ Modelle und solche mit neuerem Stand werden nicht überschrieben, dann entsteht 
 
 | ID | Inhalt |
 | --- | --- |
-| `31_task_variants` | überführt `guide` in allen Aufgabenversionen in die Variante `guided`, ordnet sie Stationen und Modellen zu |
+| `31_task_variants` | macht den schlichten Text zur Aufgabe, überführt `guide` in die Variante `guided` und hervorgehobene Texte in `highlighted`, leitet fehlende Musterlösungen aus geführten Schritten ab |
 | `32_undirected_connections` | kennzeichnet Assoziationen in UML und ERM sowie Attributverbindungen in ERM als ungerichtet |
-| `33_start_model_examples` | legt die Beispielvarianten für Urlaubsantrag (EPK) und Bestellverwaltung (UML) an |
+| `33_start_model_examples` | legt die Beispielvarianten für Urlaubsantrag (EPK) und Bestellverwaltung (UML) an und fasst die drei Fassungen der Bestellverwaltung zu einer Aufgabe zusammen |
 
-Der Fortschritt der Lernenden hängt an den IDs der Schritte und bleibt unverändert.
+Stationen, begonnene Modelle und ihre Auswertungen erhalten die Variante, die dem bisherigen Text entspricht. Lernende
+sehen also dasselbe wie vorher. Der Fortschritt hängt an den IDs der Schritte und bleibt unverändert.
+
+Eine Musterlösung entsteht nur, wenn der letzte geprüfte Schritt schon das vollständige Modell enthält (Schatzsuche).
+Andere Aufgaben ohne Musterlösung bleiben ohne.
 
 ## Grenzfälle
 
@@ -130,7 +136,8 @@ Der Fortschritt der Lernenden hängt an den IDs der Schritte und bleibt unverän
 | Neue Beschriftung ist falsch, aber die Lage passt | wird wie bisher angenommen (bekannte Schwäche des Abgleichs) |
 | Aufgabe besteht nur aus Überzähligem | Ergebnis steht in der Kategorie „Überzähliges entfernt“ |
 | Vorgabe ändert sich, nachdem Schritte angelegt sind | Schritte behalten ihr Ziel, der Editor meldet fehlende oder abweichende Teile |
-| Variante ohne Schritte und ohne Musterlösung | Freigabe wird abgelehnt |
+| Startmodell ohne Schritte und ohne Musterlösung | Freigabe wird abgelehnt |
+| Öffentliche Aufgabe mit hervorgehobenem Text | begonnene Modelle behalten ihn, neue aus dem Katalog zeigen den schlichten Text |
 | Aufgabe aus der Produktion mit Schritten, aber ohne Musterlösung | bleibt gültig; neue Releases mit Varianten verlangen eine Musterlösung, außer der Vorgänger hatte schon keine |
 | Station verweist auf eine Variante, die im neuen Release fehlt | der Editor zeigt es an, Speichern des Lernpfads wird abgelehnt |
 | Musterlösung wird geändert, nachdem Varianten angelegt sind | Varianten behalten ihren Stand; die Tabelle nennt den Abstand zur vollständigen Lösung |

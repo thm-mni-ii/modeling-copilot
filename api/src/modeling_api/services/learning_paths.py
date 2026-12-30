@@ -527,7 +527,7 @@ async def start_step(run_id, step_id, user, body: StartStep | None = None):
         )
         # The model keeps its release and variant; its first version is what that variant gives.
         variant = task_variants.find(release["data"], model.get("taskVariantId"))
-        xml = variant.start_model.xml if variant and variant.start_model else '<GraphDataModel><root><Cell id="0"><Object as="style"/></Cell><Cell id="1" parent="0"><Object as="style"/></Cell><Cell id="2" parent="0"><Object as="style"/></Cell></root></GraphDataModel>'
+        xml = variant.start_model.xml if variant and variant.start_model else task_variants.BLANK_MODEL
         try:
             await models.create_version(
                 UUID(model_id),

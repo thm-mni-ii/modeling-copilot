@@ -41,5 +41,7 @@ export interface TaskVariant extends TaskGuide {
   learningGoal: string
   /** Null uses the complete task text. */
   contentHtml: string | null
+  /** Whether learners see the text next to the steps; it always appears once they are finished. */
+  showText: boolean
   startModel: TaskStartModel | null
 }

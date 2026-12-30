@@ -78,7 +78,7 @@ export const taskTourDefinitions = (context: TaskTourContext): TourDefinition[] 
       forward([
         ...createSteps('Library – my first guided task'),
         { id: 'variants', element: target('task-variants-tab'), title: 'Variants', description: 'Steps belong to a <b>variant</b> of the task. Open <b>Variants</b>.', side: 'bottom', done: () => context.tabOpen('variants') || context.variantOpen(), auto: true },
-        { id: 'open', element: target('variant-new'), title: 'New variant', description: 'Click <b>New variant</b> and choose <b>Create</b>: learners start with an empty canvas.', side: 'left', done: context.variantOpen, auto: true },
+        { id: 'open', element: target('variant-new'), title: 'New variant', description: 'Click <b>New variant</b>. Without a start model, learners begin with an empty canvas.', side: 'left', done: context.variantOpen, auto: true },
         { id: 'add-step', element: target('guide-add-first'), title: 'Your first step', description: 'Click <b>Add first step</b>.', side: 'right', done: () => context.stepCount() >= 1, auto: true },
         {
           id: 'look-around',
@@ -106,9 +106,9 @@ export const taskTourDefinitions = (context: TaskTourContext): TourDefinition[] 
       [
         { id: 'solution', element: after(() => context.showTab('solution'), target('task-solution')), title: 'One complete solution', description: 'Every task has <b>one complete text</b> and <b>one complete solution</b>. Variants take their parts from it.', side: 'bottom' },
         { id: 'list', element: after(() => context.showTab('variants'), target('task-variants')), title: 'Compare the variants', description: 'Each row is another way to work on the same task: what is <b>given</b>, what is left <b>to do</b>, and how many steps lead there.', side: 'top' },
-        { id: 'new', element: after(() => context.showTab('variants'), target('variant-new')), title: 'Start from a template', description: '<b>Fill gaps</b>, <b>Continue</b>, <b>Change</b> and <b>Find errors</b> begin with a copy of the solution. You only take something away or change it.', side: 'left' },
-        { id: 'about', element: after(context.openStartVariant, target('variant-about')), title: 'Goal and text', description: 'Note the learning goal. If needed, give the variant its <b>own text</b>, e.g. without one sentence.', side: 'right' },
-        { id: 'start', element: after(context.openStartVariant, target('variant-start')), title: 'Start model', description: 'What learners find when they open the task. Edit it directly on the canvas.', side: 'right' },
+        { id: 'new', element: after(() => context.showTab('variants'), target('variant-new')), title: 'Combine freely', description: 'Give a variant its <b>own text</b>, a <b>start model</b>, <b>steps</b> or any mix of them, e.g. fill gaps <b>and</b> correct mistakes.', side: 'left' },
+        { id: 'about', element: after(context.openStartVariant, target('variant-about')), title: 'Goal and text', description: 'Note the learning goal. If needed, give the variant its <b>own text</b>, e.g. with highlighted terms or without one sentence.', side: 'right' },
+        { id: 'start', element: after(context.openStartVariant, target('variant-start')), title: 'Start model', description: 'What learners find when they open the task. Copy the sample solution, then take something away or change it.', side: 'right' },
         { id: 'work', element: after(context.openStartVariant, target('variant-work')), title: 'What is left to do', description: 'Follows from the difference to the goal: <b>~</b> change, <b>+</b> add, <b>−</b> remove. Unchanged given parts never count as achievement.', side: 'left' },
         { id: 'protect', element: after(context.openStartVariant, target('variant-protect')), title: 'Protect given parts', description: '<b>On</b>: learners can only move and connect them.<br><b>Off</b>: they can change them and restore them at any time.', side: 'left' },
         { id: 'use', element: target('guide-back'), title: 'Bring it to learners', description: 'After the release, choose the variant for a station in the <b>learning path</b>. Click <b>Back to task</b> to finish.', side: 'bottom', done: () => !context.variantOpen(), auto: true }

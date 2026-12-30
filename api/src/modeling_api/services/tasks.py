@@ -212,8 +212,7 @@ async def get_version(task_id: UUID, version_id: UUID, user: User, variant_id: s
         variant = task_variants.find(version["data"], variant_id)
         version["data"] = task_variants.data_for(version["data"], variant_id)
         version["variant"] = {"id": variant.id, "startModel": variant.start_model.model_dump(by_alias=True) if variant.start_model else None,
-                              # Steps on a blank canvas quote the text themselves.
-                              "showText": variant.start_model is not None or variant.content_html is not None}
+                              "showText": variant.show_text}
     version["data"]["contentDocument"] = version["data"].get("contentDocument") or task_document(version["data"].get("contentHtml", ""))
     return to_api(version)
 

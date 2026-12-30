@@ -1,28 +1,19 @@
 <template>
   <div>
     <div class="d-flex align-center flex-wrap ga-2 mb-2">
-      <p class="variant-list__intro text-body-2 mb-0">Variants are different ways to work on the same task: with given parts, with steps, or with another text. The complete task always stays available next to them. Learners reach a variant through a learning path.</p>
+      <p class="variant-list__intro text-body-2 mb-0">Variants are different ways to work on the same task. Each one freely combines its own text, a start model and guided steps, for example: highlight some terms, leave gaps, continue a beginning, update an old model or find mistakes. Learners reach a variant through a learning path.</p>
       <v-spacer />
-      <v-menu v-if="!readonly" location="bottom end">
-        <template #activator="{ props: menuProps }">
-          <v-btn v-bind="menuProps" data-tour="variant-new" color="primary" variant="tonal" prepend-icon="mdi-plus" append-icon="mdi-chevron-down" :disabled="!hasLanguage || busy">New variant</v-btn>
-        </template>
-        <v-list data-tour="variant-templates" max-width="440" lines="three">
-          <v-list-item v-for="row in VARIANT_TEMPLATES" :key="row.value" :prepend-icon="row.icon" :title="row.title" :subtitle="row.description" :disabled="row.value !== 'create' && !solutionXml" @click="emit('add', row.value)" />
-          <v-list-item v-if="!solutionXml" subtitle="The other kinds start from the sample solution." title="Add a sample solution" prepend-icon="mdi-arrow-right" @click="emit('open-solution')" />
-        </v-list>
-      </v-menu>
+      <v-btn v-if="!readonly" data-tour="variant-new" color="primary" variant="tonal" prepend-icon="mdi-plus" :disabled="!hasLanguage || busy" @click="emit('add')">New variant</v-btn>
     </div>
     <p v-if="!hasLanguage && !readonly" class="text-caption text-medium-emphasis">Select a modeling language under Task first.</p>
 
     <v-table density="comfortable" class="variant-list">
       <thead>
-        <tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col">Learners start with</th><th scope="col">What to do</th><th scope="col">Steps</th><th scope="col">Release</th><th scope="col"><span class="d-sr-only">Actions</span></th></tr>
+        <tr><th scope="col">Name</th><th scope="col">Learners start with</th><th scope="col">What to do</th><th scope="col">Steps</th><th scope="col">Release</th><th scope="col"><span class="d-sr-only">Actions</span></th></tr>
       </thead>
       <tbody>
         <tr>
-          <td><strong>Complete task</strong><div class="text-caption text-medium-emphasis">Complete text and sample solution</div></td>
-          <td>Create</td>
+          <td><strong>Complete task</strong><div class="text-caption text-medium-emphasis">Plain text and sample solution<template v-if="taskTerms"> · {{ termsLabel(taskTerms) }}</template></div></td>
           <td>Empty canvas</td>
           <td><span v-if="solutionCount" class="variant-list__added">+{{ solutionCount }}</span><template v-else>–</template></td>
           <td>None</td>
@@ -33,9 +24,8 @@
           <td>
             <button type="button" class="variant-list__name" :disabled="busy || readonly" @click="emit('open', row.variant.id)">{{ row.variant.name || 'Without a name' }}</button>
             <div v-if="row.variant.learningGoal" class="text-caption text-medium-emphasis variant-list__goal">{{ row.variant.learningGoal }}</div>
-            <div v-if="row.variant.contentHtml !== null" class="text-caption text-medium-emphasis">Own text</div>
+            <div v-if="row.variant.contentHtml !== null" class="text-caption text-medium-emphasis">Own text<template v-if="row.terms"> · {{ termsLabel(row.terms) }}</template></div>
           </td>
-          <td>{{ row.kind }}</td>
           <td>{{ row.variant.startModel ? `${row.given} given${row.variant.startModel.protected ? ', protected' : ''}` : 'Empty canvas' }}</td>
           <td>
             <span v-if="row.changes" class="variant-list__changes">
@@ -77,18 +67,20 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { TaskVariant } from '@/services/api/types/guide'
-import { changeCount, contents, solutionGap, VARIANT_TEMPLATES, variantKind, variantWork, type VariantTemplate } from '@/utils/taskVariants'
+import { changeCount, contents, linkedTerms, solutionGap, variantWork } from '@/utils/taskVariants'
 
-const props = defineProps<{ variants: TaskVariant[]; solutionXml: string | null; blockersOf: (variant: TaskVariant) => string[]; hasLanguage: boolean; readonly: boolean; busy: boolean }>()
-const emit = defineEmits<{ add: [template: VariantTemplate]; open: [id: string]; duplicate: [id: string]; remove: [id: string]; 'open-solution': [] }>()
+const props = defineProps<{ variants: TaskVariant[]; taskText: string; solutionXml: string | null; blockersOf: (variant: TaskVariant) => string[]; hasLanguage: boolean; readonly: boolean; busy: boolean }>()
+const emit = defineEmits<{ add: []; open: [id: string]; duplicate: [id: string]; remove: [id: string] }>()
 
 const solutionCount = computed(() => (props.solutionXml ? contents(props.solutionXml).size : 0))
+const taskTerms = computed(() => linkedTerms(props.taskText))
+const termsLabel = (count: number) => `${count} linked ${count === 1 ? 'term' : 'terms'}`
 const rows = computed(() => props.variants.map((variant) => {
   const work = variantWork(variant, props.solutionXml)
   const gap = solutionGap(variant, props.solutionXml)
   return {
     variant,
-    kind: variantKind(variant, props.solutionXml),
+    terms: variant.contentHtml === null ? 0 : linkedTerms(variant.contentHtml),
     given: work.given,
     changes: work.changes,
     total: work.changes ? changeCount(work.changes) : 0,

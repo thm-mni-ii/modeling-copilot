@@ -163,6 +163,7 @@
                 <span id="task-workspace-languages-label" class="task-setting-field__label">Modeling languages</span>
                 <v-select v-model="selectedLanguageKeys" :items="languageOptions" aria-labelledby="task-workspace-languages-label" :readonly="readOnlyTask || saving" multiple chips :closable-chips="!readOnlyTask && !saving" density="compact" variant="outlined" hide-details @update:model-value="loadSelectedLanguages" />
               </div>
+              <p class="text-caption text-medium-emphasis mb-0">Write the plain task here. A version with highlighted or linked terms is a variant with its own text.</p>
               <TaskRichEditor ref="richEditor" v-model="contentModel" :readonly="readOnlyTask || saving" data-tour="task-text" :element-options="elementOptions" :connection-options="connectionOptions" class="task-rich-editor" />
               <fieldset class="task-settings-fields" :disabled="readOnlyTask || saving">
                 <div class="task-behavior-field" data-tour="task-setting-behaviour">
@@ -197,7 +198,7 @@
             <section v-show="editorTab === 'variants' && !versionLoading" id="task-variants-panel" role="tabpanel" aria-labelledby="task-variants-tab" class="task-editor-section" data-tour="task-variants">
               <div class="tour-anchor">
                 <TourBeacon tour-id="tasks-guided" class="tour-corner" />
-                <TaskVariantList :variants="variants" :solution-xml="solutionXml" :blockers-of="blockersOf" :has-language="guideLanguages.length > 0" :readonly="readOnlyTask" :busy="editorBusy || solutionLoading" @add="addVariant" @open="openVariant($event)" @duplicate="duplicateVariant" @remove="variants = variants.filter(({ id }) => id !== $event)" @open-solution="editorTab = 'solution'" />
+                <TaskVariantList :variants="variants" :task-text="contentModel" :solution-xml="solutionXml" :blockers-of="blockersOf" :has-language="guideLanguages.length > 0" :readonly="readOnlyTask" :busy="editorBusy || solutionLoading" @add="addVariant" @open="openVariant($event)" @duplicate="duplicateVariant" @remove="variants = variants.filter(({ id }) => id !== $event)" />
               </div>
             </section>
             <section v-show="editorTab === 'publish' && !versionLoading" id="task-publish-panel" role="tabpanel" aria-labelledby="task-publish-tab" class="task-editor-section" data-tour="task-version">
@@ -346,7 +347,7 @@ import type { ModelVersionReference } from '@/services/api/types/common'
 import type { TaskVariant } from '@/services/api/types/guide'
 import type { PackagedLanguage } from '@/utils/modelPackage'
 import { guideElements, plainText } from '@/utils/taskGuide'
-import { newVariant, releaseBlockers, stepProblems, variantBlockers, variantContent, type VariantTemplate } from '@/utils/taskVariants'
+import { newVariant, releaseBlockers, stepProblems, variantBlockers, variantContent } from '@/utils/taskVariants'
 import type { WorkspaceLanguageReference } from '@/services/api/types/model'
 import type { Task, TaskCollection, TaskVersion, TaskVersionInfo, TaskVersionKind } from '@/services/api/types/task'
 import { notifyError, notifySuccess } from '@/composables/useNotifications'
@@ -410,10 +411,10 @@ const nameOfCopy = (name: string) => {
   for (let number = 2; taken.has(copy); number++) copy = `${name} ${number}`
   return copy
 }
-const addVariant = (template: VariantTemplate) => {
-  const variant = newVariant(template, solutionXml.value)
+const addVariant = () => {
+  const variant = newVariant()
   variants.value = [...variants.value, { ...variant, name: nameOfCopy(variant.name) }]
-  openVariant(variant.id, variant.startModel ? '@start' : '@about')
+  openVariant(variant.id, '@about')
 }
 const duplicateVariant = (id: string) => {
   const at = variants.value.findIndex((row) => row.id === id)

@@ -71,7 +71,7 @@ TOURS = {
         Tour("tasks-variants", "Tasks: variants with given parts", 1, (
             ("solution", "One complete solution"),
             ("list", "Compare the variants"),
-            ("new", "Start from a template"),
+            ("new", "Combine freely"),
             ("about", "Goal and text"),
             ("start", "Start model"),
             ("work", "What is left to do"),

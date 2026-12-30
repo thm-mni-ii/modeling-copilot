@@ -17,6 +17,9 @@ from modeling_api.services.xml_patches import validate_model_xml
 # Inline formatting of the editor (same tags as clean_label of the workflow services); never label text.
 FORMATTING_TAG = re.compile(r"</?(?:b|strong|i|em|u|br|div)\s*/?>", re.IGNORECASE)
 
+# The root, the modeling layer and the feedback layer.
+BLANK_MODEL = '<GraphDataModel><root><Cell id="0"><Object as="style"/></Cell><Cell id="1" parent="0"><Object as="style"/></Cell><Cell id="2" parent="0"><Object as="style"/></Cell></root></GraphDataModel>'
+
 
 class Content(NamedTuple):
     """Everything a learner can change about an object except its layout."""
@@ -220,10 +223,11 @@ def check_release(variant: TaskVariant, solutions: list[str]) -> None:
         raise ApiError(422, code, f"Variant '{variant.name}': {message}")
 
     steps = checked_steps(variant)
-    if not variant.steps and not solutions:
-        reject("VARIANT_WITHOUT_GOAL", "without steps it needs the complete sample solution of the task.")
+    # Another wording alone asks for no more than the task itself.
     if variant.start_model is None:
         return
+    if not variant.steps and not solutions:
+        reject("VARIANT_WITHOUT_GOAL", "a start model without steps needs the complete sample solution of the task.")
     start = contents(variant.start_model.xml)
     if not start:
         reject("VARIANT_START_EMPTY", "the start model is empty.")
@@ -251,5 +255,7 @@ def migrated(guide):
     """The variant that replaces the former single guide of a task version."""
     return {
         "id": "guided", "name": "Guided steps", "learningGoal": "", "contentHtml": None, "startModel": None,
+        # The steps quote the text themselves.
+        "showText": False,
         **deepcopy(guide), "steps": [{"feedback": "full", **deepcopy(step)} for step in guide["steps"]],
     }

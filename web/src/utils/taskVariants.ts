@@ -1,5 +1,5 @@
 import type { TaskVariant } from '@/services/api/types/guide'
-import { contentOf, EMPTY_REFERENCE, guideElements, idOf, newStep, parse, plainText, pruned, serialize, shownCells, stepXml, typeOf, withoutDangling, type GuideElement } from './taskGuide'
+import { contentOf, EMPTY_REFERENCE, guideElements, idOf, parse, plainText, pruned, serialize, shownCells, stepXml, typeOf, withoutDangling, type GuideElement } from './taskGuide'
 
 /**
  * Mirrors services/task_variants.py: the complete solution, the start model and the steps name the same element with
@@ -114,7 +114,7 @@ export const variantWork = (variant: TaskVariant, solutionXml: string | null) =>
 export const releaseBlockers = (variant: TaskVariant, solutionXml: string | null) => {
   const blockers = variantBlockers(variant)
   const first = variant.steps.findIndex((step) => step.trigger === 'auto')
-  if (!variant.steps.length && !solutionXml) blockers.push('Without steps, the task needs a sample solution.')
+  if (variant.startModel && !variant.steps.length && !solutionXml) blockers.push('A start model without steps needs the sample solution of the task.')
   if (variant.contentHtml !== null && !plainText(variant.contentHtml)) blockers.push('Its own text is empty.')
   if (!variant.startModel) return blockers
   const { given, changes } = variantWork(variant, solutionXml)
@@ -128,14 +128,6 @@ export const releaseBlockers = (variant: TaskVariant, solutionXml: string | null
 export const solutionGap = (variant: TaskVariant, solutionXml: string | null) => {
   const goal = goalContents(variant, null)
   return goal && solutionXml ? modelChanges(goal, contents(solutionXml)) : null
-}
-
-/** How the variant is used; follows from its content. */
-export const variantKind = (variant: TaskVariant, solutionXml: string | null) => {
-  if (!variant.startModel) return 'Create'
-  if (variant.steps.some((step) => step.trigger === 'auto' && step.feedback === 'hidden')) return 'Find errors'
-  const changes = variantWork(variant, solutionXml).changes
-  return changes && changes.changed.length + changes.removed.length ? 'Change' : 'Extend'
 }
 
 /** A drawing without what only the canvas knows, e.g. feedback marks. */
@@ -174,34 +166,13 @@ export const withSolutionCells = (variant: TaskVariant, index: number, solutionX
   return pruned({ ...variant, referenceXml: serialize(reference), steps })
 }
 
-export type VariantTemplate = 'create' | 'complete' | 'continue' | 'change' | 'review'
-export const VARIANT_TEMPLATES: { value: VariantTemplate; title: string; icon: string; description: string }[] = [
-  { value: 'create', title: 'Create', icon: 'mdi-pencil-outline', description: 'Learners start with an empty canvas and build the model step by step.' },
-  { value: 'complete', title: 'Fill gaps', icon: 'mdi-puzzle-outline', description: 'Most of the model is given. Learners add what is missing.' },
-  { value: 'continue', title: 'Continue', icon: 'mdi-arrow-expand-right', description: 'The beginning is given and protected. Learners carry on from there.' },
-  { value: 'change', title: 'Change', icon: 'mdi-swap-horizontal', description: 'An older version is given. Learners adapt it to the task.' },
-  { value: 'review', title: 'Find errors', icon: 'mdi-magnify', description: 'A model with errors is given. Learners find and correct them without being told where.' }
-]
-// The pirate speaks German to learners.
-const TEMPLATE_TEXTS: Record<Exclude<VariantTemplate, 'create'>, string> = {
-  complete: '<p>In diesem Modell fehlt noch etwas. Vergleiche es mit dem Text und ergänze die fehlenden Teile.</p>',
-  continue: '<p>Der Anfang ist schon da. Führe das Modell anhand des Textes fort.</p>',
-  change: '<p>Dieses Modell ist nicht mehr aktuell. Passe es an den Text an und lass stehen, was gleich bleibt.</p>',
-  review: '<p>In diesem Modell stecken Fehler. Vergleiche es mit dem Text und korrigiere es. Drück danach auf <strong>Prüfen</strong>.</p>'
-}
+export const newVariant = (): TaskVariant => ({ id: globalThis.crypto.randomUUID(), name: 'New variant', learningGoal: '', contentHtml: null, showText: true, startModel: null, referenceXml: EMPTY_REFERENCE, steps: [] })
 
-/** Starting from the complete solution, so that authors only have to take something away or change it. */
-export const newVariant = (template: VariantTemplate, solutionXml: string | null): TaskVariant => {
-  const variant: TaskVariant = { id: globalThis.crypto.randomUUID(), name: VARIANT_TEMPLATES.find((row) => row.value === template)!.title, learningGoal: '', contentHtml: null, startModel: null, referenceXml: EMPTY_REFERENCE, steps: [] }
-  if (template === 'create' || !solutionXml) return variant
-  const review = template === 'review'
-  const step = { ...newStep([]), html: TEMPLATE_TEXTS[template], allowExtras: !review, feedback: review ? ('hidden' as const) : ('full' as const) }
-  const filled = withSolutionCells({ ...variant, steps: [step] }, 0, solutionXml, new Set(contents(solutionXml).keys()))
-  return { ...filled, startModel: { xml: cleanModel(solutionXml), protected: template === 'continue' } }
-}
+/** Terms in a text that learners can drag onto the canvas or that name a connection. */
+export const linkedTerms = (html: string) => new DOMParser().parseFromString(html, 'text/html').querySelectorAll('[data-task-element-type], [data-task-connection-type]').length
 
 /** Comparable regardless of the property order the server returns. */
 export const variantContent = (variant: TaskVariant) => [
-  variant.id, variant.name, variant.learningGoal, variant.contentHtml, variant.startModel && [variant.startModel.xml, variant.startModel.protected], variant.referenceXml,
+  variant.id, variant.name, variant.learningGoal, variant.contentHtml, variant.showText, variant.startModel && [variant.startModel.xml, variant.startModel.protected], variant.referenceXml,
   variant.steps.map((step) => [step.id, step.html, step.tone, step.hint, step.success, step.validation.mode, step.validation.reportIncomplete, step.trigger, step.button, step.cells.map((cell) => [cell.cellId, cell.anyLabel]), step.allowExtras, step.feedback])
 ]

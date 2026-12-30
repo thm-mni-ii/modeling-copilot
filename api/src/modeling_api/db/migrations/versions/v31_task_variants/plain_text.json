@@ -1,0 +1,24 @@
+{
+  "passages": [
+    {
+      "find": "<p>Create the model from the highlighted elements and attributes. Highlighted model elements can be dragged directly into the canvas.</p>",
+      "replace": ""
+    },
+    {
+      "find": "<h3>Connections</h3><ul><li>Connect Customer to Order with an Association.</li><li>Connect Order to Order Item with a Composition.</li><li>Connect Order Item to Product with an Association.</li><li>Connect Product to Sellable with a Realization.</li></ul>",
+      "replace": ""
+    },
+    {
+      "find": "Erstelle das ER-Modell aus den markierten Begriffen. Markierte Modellelemente lassen sich direkt auf den Canvas ziehen.",
+      "replace": "Erstelle das ER-Modell zum folgenden Text."
+    },
+    {
+      "find": "Erstelle das SERM aus den markierten Begriffen. Markierte Objekttypen lassen sich direkt auf den Canvas ziehen.",
+      "replace": "Erstelle das SERM zum folgenden Text."
+    },
+    {
+      "find": "Ziehe die markierten Objekttypen auf die Zeichenfläche und ordne sie nach ihrer Existenzabhängigkeit an.",
+      "replace": "Bestimme die Objekttypen aus der Fallstudie und ordne sie nach ihrer Existenzabhängigkeit an."
+    }
+  ]
+}

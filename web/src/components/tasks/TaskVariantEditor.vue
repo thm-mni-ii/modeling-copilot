@@ -94,8 +94,10 @@
               <v-btn value="complete">Complete task text</v-btn>
               <v-btn value="own">Own text</v-btn>
             </v-btn-toggle>
-            <p class="text-body-2 text-medium-emphasis mt-2 mb-2">{{ draft.contentHtml === null ? 'Learners read the text of the task. Changes there apply here as well.' : 'Only for this variant. Leave out a sentence or describe what has changed; the complete text of the task stays as it is.' }}</p>
+            <p class="text-body-2 text-medium-emphasis mt-2 mb-2">{{ draft.contentHtml === null ? 'Learners read the text of the task. Changes there apply here as well.' : 'Only for this variant. Highlight or link terms in all or some sentences, leave one out, or describe what has changed; the complete text of the task stays as it is.' }}</p>
             <TaskRichEditor :key="String(draft.contentHtml === null)" :model-value="draft.contentHtml ?? content.data.contentHtml" :readonly="draft.contentHtml === null" :element-options="elementOptions" :connection-options="connectionOptions" class="variant-about__text" @update:model-value="setOwnText" />
+            <v-switch v-if="draft.steps.length" :model-value="draft.showText" label="Show this text next to the steps" density="compact" color="primary" hide-details class="mt-2" @update:model-value="set({ ...draft, showText: Boolean($event) })" />
+            <p v-if="draft.steps.length && !draft.showText" class="text-caption text-medium-emphasis mb-0">It appears once learners have finished the steps.</p>
           </div>
         </section>
 

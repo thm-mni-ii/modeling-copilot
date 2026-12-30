@@ -1,4 +1,7 @@
-"""Publish variants with a start model for one EPK and one UML task; stations and opened models keep their release."""
+"""Publish variants with a start model for one EPK and one UML task; stations and opened models keep their release.
+
+The UML task existed three times, once per wording. The plain one becomes the task, the others become its variants.
+"""
 
 import json
 
@@ -12,6 +15,7 @@ from modeling_api.schemas.guides import BASE_CELLS, TaskVariant, parse_reference
 from modeling_api.schemas.tasks import TaskVersion
 from modeling_api.services.task_variants import check_release, contents
 
+HIGHLIGHTED = "highlighted"
 MIGRATION_ID = "33_start_model_examples"
 PREREQUISITE = "32_undirected_connections"
 
@@ -63,6 +67,18 @@ def build_variant(source, solution, base):
     })
 
 
+async def unchanged(source):
+    """Whether the other wording still is the seeded task and nobody reaches it through a learning path or the catalog."""
+    task = await db.task.find_one({"_id": source["taskId"], "latestVersionId": source["releaseId"], "visibility": {"$ne": "published"}})
+    return bool(task) and not await db.learning_path_template_steps.find_one({"task.taskId": source["taskId"]})
+
+
+async def adopt(source):
+    release = await db.task_version.find_one({"_id": source["releaseId"], "taskId": source["taskId"]})
+    highlighted = next(row for row in release["data"]["variants"] if row["id"] == HIGHLIGHTED)
+    return TaskVariant.model_validate({**highlighted, **{key: source[key] for key in ("id", "name", "learningGoal")}})
+
+
 async def publish(*, apply):
     changed = 0
     for source in load_data(MIGRATION_ID, "variants.json")["tasks"]:
@@ -84,7 +100,9 @@ async def publish_task(source, *, apply):
     model = await db.model_versions.find_one({"_id": solution["versionId"], "modelId": solution["modelId"]})
     if not model:
         raise RuntimeError(f'The sample solution of {source["title"]} is missing.')
-    variants = [build_variant(row, model["data"]["xml"], previous["data"]["contentHtml"]) for row in source["variants"]]
+    adopted = [row for row in source.get("adopt", []) if await unchanged(row)]
+    variants = [*[await adopt(row) for row in adopted],
+                *(build_variant(row, model["data"]["xml"], previous["data"]["contentHtml"]) for row in source["variants"])]
     for variant in variants:
         check_release(variant, [model["data"]["xml"]])
     now = utcnow()
@@ -97,12 +115,17 @@ async def publish_task(source, *, apply):
     }
     TaskVersion.model_validate({"id": release_id, "createdAt": now, **release})
     print(f'{"Publish" if apply else "Would publish"}: {task["name"]} {release["versionNumber"]} with {len(variants)} more variants')
+    for row in adopted:
+        print(f'{"Archive" if apply else "Would archive"}: task {row["taskId"]}, now the variant "{row["name"]}"')
     if not apply:
         return 1
     await db.task_version.update_one({"_id": release_id}, {"$setOnInsert": {**release, "createdAt": now}}, upsert=True)
+    # Archived before the release counts as published, so that an interrupted run repeats this.
+    await db.task.update_many({"_id": {"$in": [row["taskId"] for row in adopted]}}, {"$set": {"archivedAt": now}})
+    name = {"name": source["rename"]["to"]} if task["name"] == source.get("rename", {}).get("from") else {}
     result = await db.task.update_one(
         {"_id": task_id, "latestVersionId": task["latestVersionId"], "latestReleaseId": task["latestReleaseId"]},
-        {"$set": {"latestVersionId": release_id, "latestReleaseId": release_id}},
+        {"$set": {"latestVersionId": release_id, "latestReleaseId": release_id, **name}},
     )
     if not result.matched_count:
         raise RuntimeError(f'{source["title"]} changed during the migration. Run it again.')

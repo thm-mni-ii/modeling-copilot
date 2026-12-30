@@ -99,6 +99,7 @@ class TaskVariant(TaskGuide):
     name: Name
     learning_goal: str = Field(default="", max_length=2_000)
     content_html: str | None = Field(default=None, max_length=2_000_000, description="Null uses the complete task text.")
+    show_text: bool = Field(default=True, description="Whether learners see the text next to the steps; it always appears once they are finished.")
     start_model: StartModel | None = None
 
     @model_validator(mode="after")
@@ -119,7 +120,7 @@ class TaskVariantView(ApiSchema):
 
     id: GuideStepId
     start_model: StartModel | None
-    show_text: bool = Field(description="Whether learners need the task text next to the guided steps.")
+    show_text: bool
 
 
 class GuideStepView(ApiSchema):

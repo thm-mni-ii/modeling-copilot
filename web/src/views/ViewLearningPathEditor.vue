@@ -284,7 +284,6 @@ import surveys, { type Survey } from '@/services/surveys'
 import taskService from '@/services/task/task.service'
 import languageService from '@/services/language/language.service'
 import type { Task, TaskVersion, TaskVersionInfo } from '@/services/api/types/task'
-import { variantKind } from '@/utils/taskVariants'
 import { availabilitySummary, conditionSummary, validatePathSteps, validatePulseConfig } from '@/utils/learningPathEditor'
 import { releaseVersionLabel } from '@/utils/versions'
 
@@ -317,7 +316,7 @@ const selectedVariant = computed(() => releaseVariants.value.find((variant) => v
 const variantMissing = computed(() => Boolean(evaluationRelease.value && selected.value?.taskVariantId && !selectedVariant.value))
 const variantOptions = computed(() => [
   { title: 'Complete task', value: null as string | null, props: { subtitle: 'Empty canvas, no steps' } },
-  ...releaseVariants.value.map((variant) => ({ title: variant.name, value: variant.id as string | null, props: { subtitle: [variantKind(variant, null), variant.startModel ? 'with start model' : 'empty canvas', variant.steps.length ? `${variant.steps.length} ${variant.steps.length === 1 ? 'step' : 'steps'}` : 'no steps'].join(' · ') } })),
+  ...releaseVariants.value.map((variant) => ({ title: variant.name, value: variant.id as string | null, props: { subtitle: [...(variant.contentHtml === null ? [] : ['own text']), variant.startModel ? 'with start model' : 'empty canvas', variant.steps.length ? `${variant.steps.length} ${variant.steps.length === 1 ? 'step' : 'steps'}` : 'no steps'].join(' · ') } })),
   ...(variantMissing.value ? [{ title: 'Variant no longer available', value: selected.value!.taskVariantId as string | null, props: { subtitle: 'Not in this release', disabled: true } }] : [])
 ])
 const selectedEvaluationAvailable = computed(() => Boolean(evaluationRelease.value?.data.sampleSolutions.length))
