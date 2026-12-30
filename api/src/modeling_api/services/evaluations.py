@@ -346,7 +346,8 @@ async def start(model_id: UUID, user: User, *, text_evidence: dict | None = None
     snapshot = {
         "modelId": str(model_id), "versionId": str(version_id),
         "data": submission["data"], "workspaceLanguages": submission["workspaceLanguages"],
-        "taskVersion": submission.get("taskVersion"), "taskEditSnapshot": submission.get("taskEditSnapshot"),
+        # The version may have been saved before a change of the task; it is evaluated against the current state.
+        "taskVersion": task_ref, "taskEditSnapshot": submission.get("taskEditSnapshot"),
     }
     references = await gather(*(
         get_sample_solution(UUID(task_ref["taskId"]), UUID(task_ref["versionId"]), UUID(reference["modelId"]), UUID(reference["versionId"]), user)

@@ -151,7 +151,7 @@ const taskDialog = computed({
       await updateOverview({ picker: '1' })
       return
     }
-    const destination = { name: 'Models', query: { ...route.query, picker: undefined, taskSearch: undefined, taskScope: undefined, task: undefined, taskRelease: undefined } }
+    const destination = { name: 'Models', query: { ...route.query, picker: undefined, taskSearch: undefined, taskScope: undefined, task: undefined } }
     if (router.options.history.state.back === router.resolve(destination).fullPath) router.back()
     else void router.replace(destination)
   }

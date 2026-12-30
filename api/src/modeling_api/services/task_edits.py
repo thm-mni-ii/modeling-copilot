@@ -201,6 +201,18 @@ def _project_and_validate(document: Document) -> Document:
     return normalize_document(projected)
 
 
+def move_edits(document: Document, original: Document) -> Document:
+    """`original` with the edits of every top-level block whose text is still the same."""
+    edited = [(_project_and_validate({"type": "doc", "content": [block]}), block) for block in document.get("content", [])]
+    content = []
+    for block in original.get("content", []):
+        plain = normalize_document({"type": "doc", "content": [block]})
+        at = next((index for index, (text, _block) in enumerate(edited) if text == plain), None)
+        # In order: a repeated sentence must not collect the edits of an earlier one twice.
+        content.append(block if at is None else edited.pop(at)[1])
+    return {**original, "content": content} if content else original
+
+
 def validate_task_edit_document(document: Document, original: Document) -> None:
     try:
         DOCUMENT_ADAPTER.validate_python(document)

@@ -128,6 +128,17 @@ class TaskData(ApiSchema):
         return self
 
 
+class TaskRollout(ApiSchema):
+    """What publishing means for work that has already begun; everything else is for new starters only."""
+
+    text: Literal["new", "offer", "enforce"] = Field(
+        default="new", description="offer: learners see the changed text and decide; enforce: they get it when they next open the model.",
+    )
+    evaluation: Literal["new", "all"] = Field(
+        default="new", description="Whether begun work is evaluated with the new sample solutions and workflow.",
+    )
+
+
 class TaskVersionInfo(VersionInfo):
     """Task-version metadata returned by version lists."""
 
@@ -151,6 +162,11 @@ class TaskVersionInfo(VersionInfo):
         default=None,
         description="Variant learners work on where none is named. Only releases from before the variants have one: "
                     "their catalog models, copies and rooms keep the text they always had.",
+    )
+    rollout: TaskRollout | None = Field(default=None, description="How a release treated work that had already begun.")
+    derived_from: UUID | None = Field(
+        default=None,
+        description="Set on states composed for begun work: the release whose languages, start models and steps they keep.",
     )
 
 
@@ -189,12 +205,55 @@ class CreateTaskVersion(ApiSchema):
         description="Modeling-language versions required by the task.",
     )
     data: TaskData = Field(description="Versioned task content and modeling constraints.")
+    rollout: TaskRollout | None = Field(
+        default=None, description="Releases only. Omitted, work that has already begun stays as it is.",
+    )
 
     @model_validator(mode="after")
     def valid_release_name(self) -> "CreateTaskVersion":
+        if self.kind == "checkpoint" and self.rollout is not None:
+            raise ValueError("rollout is only allowed for releases.")
         if self.kind == "checkpoint" and self.release_name is not None:
             raise ValueError("releaseName is only allowed for releases.")
         return self
+
+
+class BlockedChange(ApiSchema):
+    models: int
+    reason: str
+
+
+class PublishPart(ApiSchema):
+    """One kind of change that begun work can take over."""
+
+    changed: bool
+    affected: int = Field(description="Begun models that can receive the change.")
+    blocked: list[BlockedChange] = Field(description="Begun models that cannot receive it, with the reason.")
+
+
+class ChangedText(ApiSchema):
+    name: str | None = Field(description="Variant with its own text; null for the complete task.")
+    before: str
+    after: str
+
+
+class PublishPreview(ApiSchema):
+    """Consequences of publishing the submitted task content, computed before anything is stored."""
+
+    started: int = Field(description="Models learners have begun and not completed.")
+    stations: list[str] = Field(description="Learning-path stations whose new starters receive the content.")
+    text: PublishPart
+    evaluation: PublishPart
+    new_starters_only: list[str] = Field(description="Changes begun work never receives, each with its reason.")
+    texts: list[ChangedText]
+    hints: list[str]
+    problems: list[str] = Field(description="What prevents publishing.")
+
+
+class TaskUsage(ApiSchema):
+    version_id: UUID
+    models: int = Field(description="Begun models whose languages, start model and steps come from this release.")
+    updated: int = Field(description="Those of them that have since received a changed text or evaluation.")
 
 
 class StartDraftGuideCheck(StartGuideCheck):

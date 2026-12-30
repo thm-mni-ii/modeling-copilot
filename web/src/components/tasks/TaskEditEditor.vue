@@ -103,7 +103,10 @@ baseParser.destroy()
 
 const OriginalGuard = Extension.create({
   name: 'taskEditOriginalGuard',
-  addProseMirrorPlugins: () => [new Plugin({ filterTransaction: (transaction) => !transaction.docChanged || taskDocumentsEqual(transaction.doc.toJSON() as JsonObject, originalDocument) })]
+  addProseMirrorPlugins: () => [new Plugin({
+    // Read-only views also show earlier states, whose text may have been another one.
+    filterTransaction: (transaction) => props.mode === 'read' || !transaction.docChanged || taskDocumentsEqual(transaction.doc.toJSON() as JsonObject, originalDocument)
+  })]
 })
 
 const EditShortcutGuard = Extension.create({

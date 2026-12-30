@@ -9,7 +9,7 @@
 
     <v-table density="comfortable" class="variant-list">
       <thead>
-        <tr><th scope="col">Name</th><th scope="col">Learners start with</th><th scope="col">What to do</th><th scope="col">Steps</th><th scope="col">Release</th><th scope="col"><span class="d-sr-only">Actions</span></th></tr>
+        <tr><th scope="col">Name</th><th scope="col">Learners start with</th><th scope="col">What to do</th><th scope="col">Steps</th><th scope="col">Publishing</th><th scope="col"><span class="d-sr-only">Actions</span></th></tr>
       </thead>
       <tbody>
         <tr>
@@ -57,7 +57,7 @@
 
     <v-dialog :model-value="Boolean(removing)" max-width="460" @update:model-value="!$event && (removing = null)">
       <v-card title="Delete variant?">
-        <v-card-text>“{{ removing?.name }}” is removed from the draft. Learning paths keep the release they already use.</v-card-text>
+        <v-card-text>“{{ removing?.name }}” is removed from the draft. Begun work keeps it. If a learning path uses it, change the station before you publish.</v-card-text>
         <v-card-actions><v-spacer /><v-btn @click="removing = null">Cancel</v-btn><v-btn color="error" @click="remove">Delete variant</v-btn></v-card-actions>
       </v-card>
     </v-dialog>

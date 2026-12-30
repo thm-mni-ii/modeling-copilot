@@ -7,6 +7,7 @@ from fastapi import APIRouter, Query, Response
 from modeling_api.routes.deps import CurrentUser, Limit, Skip, created_response
 from modeling_api.schemas.common import Page
 from modeling_api.schemas.models import (
+    ApplyTaskUpdate,
     CreateModel,
     CreateModelVersion,
     Model,
@@ -115,6 +116,16 @@ async def get_model(model_id: UUID, user: CurrentUser) -> Model:
 )
 async def update_model(model_id: UUID, body: UpdateModel, user: CurrentUser) -> Model:
     return Model.model_validate(await service.update_model(model_id, body, user))
+
+
+@router.post(
+    "/{model_id}/task-update",
+    summary="Take over a change of the task",
+    description="Moves the model to the task state offered or prescribed in `taskUpdate`. The drawing stays as it is; "
+                "marks and notes are kept wherever the text did not change.",
+)
+async def apply_task_update(model_id: UUID, body: ApplyTaskUpdate, user: CurrentUser) -> Model:
+    return Model.model_validate(await service.apply_task_update(model_id, body.from_version_id, user))
 
 
 @router.delete(

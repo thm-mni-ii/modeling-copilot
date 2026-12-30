@@ -87,6 +87,21 @@ class UpdateTaskEdit(ApiSchema):
     patches: list[TaskEditPatch] = Field(min_length=1, max_length=10000)
 
 
+class ModelTaskUpdate(ApiSchema):
+    """A change of the task that this model can or will take over. Never contains the sample solution."""
+
+    from_version_id: UUID
+    mode: Literal["offer", "enforce"]
+    text: bool
+    evaluation: bool
+    before: str | None = Field(description="Task text of this model; null if it stays the same.")
+    after: str | None
+
+
+class ApplyTaskUpdate(ApiSchema):
+    from_version_id: UUID = Field(description="Task state the learner decided about; a repeated request changes nothing.")
+
+
 class Model(Identity):
     """Model identity and mutable metadata."""
 
@@ -98,7 +113,10 @@ class Model(Identity):
     )
     task_version: TaskVersionReference | None = Field(
         default=None,
-        description="Immutable task release assigned when the model is created.",
+        description="Complete task state this model works on. Changes only through a task update.",
+    )
+    task_update: ModelTaskUpdate | None = Field(
+        default=None, description="Pending change of the task; only returned for a single model.",
     )
     task_variant_id: str | None = Field(
         default=None, description="Variant of that release the learner works on; null for the complete task.",

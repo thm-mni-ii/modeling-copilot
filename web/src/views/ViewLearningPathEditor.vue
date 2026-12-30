@@ -129,11 +129,10 @@
             <v-icon size="19">mdi-clipboard-text-outline</v-icon>
             <div>
               <strong>{{ taskName(selected) }}</strong
-              ><span>{{ releaseLabel(selected) }}</span>
+              ><span>New starters always get the published state of the task.</span>
             </div>
-            <v-spacer /><v-btn variant="text" size="small" :loading="loadingVersions === selected.taskVersion!.taskId" @click="openReleaseDialog">Change release</v-btn>
           </div>
-          <v-select v-if="selected.type !== 'survey' && (variantOptions.length > 1 || selected.taskVariantId)" :model-value="selected.taskVariantId ?? null" :items="variantOptions" :loading="loadingEvaluationRelease" label="How learners work on the task" variant="outlined" class="mt-3" hide-details="auto" :hint="selectedVariant?.learningGoal" persistent-hint :error-messages="variantMissing ? ['This release does not contain the chosen variant. Choose another one.'] : []" @update:model-value="selected.taskVariantId = $event" />
+          <v-select v-if="selected.type !== 'survey' && (variantOptions.length > 1 || selected.taskVariantId)" :model-value="selected.taskVariantId ?? null" :items="variantOptions" :loading="loadingEvaluationRelease" label="How learners work on the task" variant="outlined" class="mt-3" hide-details="auto" :hint="selectedVariant?.learningGoal" persistent-hint :error-messages="variantMissing ? ['The published task no longer contains the chosen variant. Until you choose another one, new starters get the previous state.'] : []" @update:model-value="selected.taskVariantId = $event" />
           <template v-if="selected.type === 'survey'">
             <v-select :model-value="selected.surveyId" :items="surveyOptions" label="Published questionnaire" class="mt-4" @update:model-value="chooseSurvey" />
             <p class="text-caption">Uses the current published questionnaire. Optional questionnaires can be skipped.</p>
@@ -146,7 +145,7 @@
                 <p class="text-caption text-medium-emphasis mb-3">Legt fest, welches Prüfergebnis zum Bestehen dieser Aufgabe erforderlich ist.</p>
                 <v-progress-linear v-if="loadingEvaluationRelease" indeterminate color="info" class="mb-2" />
                 <v-alert v-if="evaluationReleaseError" type="error" density="compact" variant="tonal" class="mb-2">{{ evaluationReleaseError }}<v-btn size="small" variant="text" @click="loadEvaluationRelease">Retry</v-btn></v-alert>
-                <p v-else-if="!loadingEvaluationRelease && !selectedEvaluationAvailable" class="text-caption mb-2">Add a released sample solution to this task release to enable automatic evaluation.</p>
+                <p v-else-if="!loadingEvaluationRelease && !selectedEvaluationAvailable" class="text-caption mb-2">Add a sample solution to the task and publish it to enable automatic evaluation.</p>
                 <v-switch :model-value="selected.minimumScorePercent != null" :disabled="loadingEvaluationRelease || !selectedEvaluationAvailable && selected.minimumScorePercent == null" label="Require a minimum evaluation score to complete this task" color="primary" hide-details @update:model-value="Object.assign(selected, { minimumScorePercent: $event ? 50 : null, scoreScope: 'overall', categoryMinimums: [] })" />
                 <template v-if="selected.minimumScorePercent != null">
                   <v-text-field :model-value="selected.minimumScorePercent" type="number" min="0" max="100" step="1" label="Minimum score" suffix="%" variant="outlined" class="mt-3" hide-details="auto" :rules="[percentRule]" @update:model-value="selected.minimumScorePercent = $event === '' ? Number.NaN : Number($event)" />
@@ -224,14 +223,6 @@
         <v-card-actions><v-btn @click="saveConfirmation = false">Cancel</v-btn><v-spacer /><v-btn color="primary" :disabled="!dirty" @click="save(true)">Save changes</v-btn></v-card-actions>
       </v-card>
     </v-dialog>
-    <v-dialog v-model="releaseDialog" max-width="560"
-      ><v-card title="Change task release"
-        ><v-card-text
-          ><p class="text-body-2 mb-4">The selected release is fixed when a learner starts a new run. Existing runs keep their original releases.</p>
-          <v-select v-model="pendingVersion" :items="selectedVersions.map((version) => ({ title: releaseVersionLabel(version), value: version.id }))" label="Task release" variant="outlined" :loading="Boolean(loadingVersions)" /><v-alert v-if="!selectedVersions.length && !loadingVersions" type="info" variant="tonal">No accessible releases found.</v-alert></v-card-text
-        ><v-card-actions><v-btn @click="releaseDialog = false">Cancel</v-btn><v-spacer /><v-btn color="primary" :disabled="!pendingVersion || !selectedVersions.some((version) => version.id === pendingVersion)" @click="applyRelease">Use release</v-btn></v-card-actions></v-card
-      ></v-dialog
-    >
     <v-dialog
       :model-value="Boolean(removeId)"
       max-width="560"
@@ -283,9 +274,8 @@ import paths, { pathVisibilityOptions, pathVisibilityLabel, defaultTaskHelpFeedb
 import surveys, { type Survey } from '@/services/surveys'
 import taskService from '@/services/task/task.service'
 import languageService from '@/services/language/language.service'
-import type { Task, TaskVersion, TaskVersionInfo } from '@/services/api/types/task'
+import type { Task, TaskVersion } from '@/services/api/types/task'
 import { availabilitySummary, conditionSummary, validatePathSteps, validatePulseConfig } from '@/utils/learningPathEditor'
-import { releaseVersionLabel } from '@/utils/versions'
 
 const route = useRoute(),
   router = useRouter()
@@ -296,8 +286,7 @@ const visibilityAppearance: Record<PathVisibility, { color: string; icon: string
   hidden: { color: 'medium-gray', icon: 'mdi-eye-off-outline' }
 }
 const visibilityOptions = pathVisibilityOptions.map((option) => ({ ...option, value: option.value as PathVisibility, ...visibilityAppearance[option.value as PathVisibility] }))
-const tasks = ref<Task[]>([]),
-  versions = ref<Record<string, TaskVersionInfo[]>>({})
+const tasks = ref<Task[]>([])
 const detailMode = ref<'activity' | 'pulse' | 'help'>('activity')
 const selectedId = ref<string | null>(null),
   selected = computed(() => detailMode.value === 'activity' ? draft.value.steps.find((step) => step.id === selectedId.value) ?? null : null)
@@ -317,14 +306,19 @@ const variantMissing = computed(() => Boolean(evaluationRelease.value && selecte
 const variantOptions = computed(() => [
   { title: 'Complete task', value: null as string | null, props: { subtitle: 'Empty canvas, no steps' } },
   ...releaseVariants.value.map((variant) => ({ title: variant.name, value: variant.id as string | null, props: { subtitle: [...(variant.contentHtml === null ? [] : ['own text']), variant.startModel ? 'with start model' : 'empty canvas', variant.steps.length ? `${variant.steps.length} ${variant.steps.length === 1 ? 'step' : 'steps'}` : 'no steps'].join(' · ') } })),
-  ...(variantMissing.value ? [{ title: 'Variant no longer available', value: selected.value!.taskVariantId as string | null, props: { subtitle: 'Not in this release', disabled: true } }] : [])
+  ...(variantMissing.value ? [{ title: 'Variant no longer available', value: selected.value!.taskVariantId as string | null, props: { subtitle: 'No longer in the published task', disabled: true } }] : [])
 ])
 const selectedEvaluationAvailable = computed(() => Boolean(evaluationRelease.value?.data.sampleSolutions.length))
 const categorySuggestions = ref<string[]>([])
 const percentRule = (value: unknown) => (value !== '' && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100) || 'Enter a percentage between 0 and 100.'
 let evaluationReleaseGeneration = 0
-const loadEvaluationRelease = async () => {
+// What is published now is what the station gets when the path is saved.
+const stationRelease = computed(() => {
   const reference = selected.value?.taskVersion
+  return reference ? { taskId: reference.taskId, versionId: tasks.value.find((task) => task.id === reference.taskId)?.latestReleaseId ?? reference.versionId } : null
+})
+const loadEvaluationRelease = async () => {
+  const reference = stationRelease.value
   const generation = ++evaluationReleaseGeneration
   evaluationRelease.value = null
   evaluationReleaseError.value = ''
@@ -343,7 +337,7 @@ const loadEvaluationRelease = async () => {
     if (generation === evaluationReleaseGeneration) loadingEvaluationRelease.value = false
   }
 }
-watch(() => [selected.value?.taskVersion?.taskId, selected.value?.taskVersion?.versionId], loadEvaluationRelease)
+watch(() => [selected.value?.id, stationRelease.value?.versionId], loadEvaluationRelease)
 const busy = ref(false),
   loading = ref(true),
   loadingTasks = ref(true),
@@ -384,11 +378,8 @@ const chooseSurvey = (id: string) => {
 }
 const pickerDialog = ref(false),
   saveConfirmation = ref(false),
-  releaseDialog = ref(false),
   previewDialog = ref(false),
   removeId = ref<string | null>(null)
-const pendingVersion = ref<string | null>(null),
-  loadingVersions = ref('')
 const dirty = computed(() => ready.value && saved.value !== JSON.stringify(draft.value))
 const pulseIssue = computed(() => validatePulseConfig(draft.value.pulseSurveys, draft.value.steps))
 const helpIssue = ref('')
@@ -396,10 +387,10 @@ const issues = computed(() => {
   if (!attempted.value) return {}
   const result = validatePathSteps(draft.value.steps)
   if (selected.value?.helpFeedback && !loadingEvaluationRelease.value && !evaluationReleaseError.value && !selectedEvaluationAvailable.value) {
-    ;(result[selected.value.id] ??= []).push('Automatic feedback requires a released sample solution. Change the release or remove the feedback settings.')
+    ;(result[selected.value.id] ??= []).push('Automatic feedback requires a sample solution in the published task. Add one there or remove the feedback settings.')
   }
   if (selected.value?.minimumScorePercent != null && !loadingEvaluationRelease.value && !evaluationReleaseError.value && !selectedEvaluationAvailable.value) {
-    ;(result[selected.value.id] ??= []).push('A minimum score requires a released sample solution in the selected task release.')
+    ;(result[selected.value.id] ??= []).push('A minimum score requires a sample solution in the published task.')
   }
   if (draft.value.visibility === 'published' && !loadingTasks.value) {
     for (const step of draft.value.steps) {
@@ -412,13 +403,8 @@ const issues = computed(() => {
   return result
 })
 const dependents = computed(() => draft.value.steps.filter((step) => step.id !== removeId.value && step.unlock.conditions.some((condition) => condition.stepId === removeId.value)))
-const selectedVersions = computed(() => (selected.value?.taskVersion ? versions.value[selected.value.taskVersion.taskId] ?? [] : []))
 const message = (e: unknown) => (e as { response?: { data?: { message?: string } } }).response?.data?.message ?? 'The action could not be completed.'
 const taskName = (step: PathStep) => tasks.value.find((task) => task.id === step.taskVersion?.taskId)?.name ?? step.title
-const releaseLabel = (step: PathStep) => {
-  const version = versions.value[step.taskVersion?.taskId ?? '']?.find((version) => version.id === step.taskVersion?.versionId)
-  return version ? releaseVersionLabel(version) : tasks.value.find((task) => task.id === step.taskVersion?.taskId)?.latestReleaseId === step.taskVersion?.versionId ? 'Latest release' : 'Saved release'
-}
 const selectStep = async (id: string) => {
   detailMode.value = 'activity'
   selectedId.value = id
@@ -491,47 +477,6 @@ const confirmRemove = () => {
     if (!selectedId.value) showDetail.value = false
   }
 }
-const pendingLoads = new Map<string, Promise<void>>()
-const loadVersions = async (taskId: string) => {
-  if (versions.value[taskId]) return
-  if (pendingLoads.has(taskId)) return pendingLoads.get(taskId)
-  const request = (async () => {
-    loadingVersions.value = taskId
-    try {
-      const result: TaskVersionInfo[] = []
-      for (let skip = 0; ; ) {
-        const page = (await taskService.listVersions(taskId, skip, 100)).data
-        result.push(...page.items.filter((version) => version.kind === 'release'))
-        skip += page.items.length
-        if (skip >= page.total || !page.items.length) break
-      }
-      versions.value[taskId] = result
-    } catch (e) {
-      error.value = message(e)
-    } finally {
-      pendingLoads.delete(taskId)
-      if (loadingVersions.value === taskId) loadingVersions.value = ''
-    }
-  })()
-  pendingLoads.set(taskId, request)
-  return request
-}
-const openReleaseDialog = async () => {
-  if (!selected.value) return
-  pendingVersion.value = selected.value.taskVersion!.versionId
-  releaseDialog.value = true
-  await loadVersions(selected.value.taskVersion!.taskId)
-}
-const applyRelease = () => {
-  if (selected.value && pendingVersion.value && selectedVersions.value.some((version) => version.id === pendingVersion.value)) selected.value.taskVersion!.versionId = pendingVersion.value
-  releaseDialog.value = false
-}
-watch(
-  () => selected.value?.taskVersion?.taskId,
-  (id) => {
-    if (id) void loadVersions(id)
-  }
-)
 const save = async (confirmed = false) => {
   if (busy.value || !ready.value || !dirty.value) return
   saveConfirmation.value = false

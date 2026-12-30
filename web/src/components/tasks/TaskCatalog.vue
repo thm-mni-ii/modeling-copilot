@@ -226,8 +226,8 @@ const headers = computed(() => [
   { title: props.collectionCatalog ? 'Collection' : 'Task', key: 'name', preferredWidth: 184 },
   { title: 'Owner', key: 'owner', preferredWidth: 148 },
   ...(props.collectionCatalog ? [{ title: 'Tasks', key: 'tasks', preferredWidth: 92 }] : [
-    { title: 'Visibility', key: 'visibility', preferredWidth: 110 },
-    { title: 'Release', key: 'release', preferredWidth: 104 },
+    { title: 'Catalog', key: 'visibility', preferredWidth: 110 },
+    { title: 'Status', key: 'release', preferredWidth: 104 },
     { title: 'Collections', key: 'collections', preferredWidth: 156 }
   ]),
   { title: props.archived ? 'Archived' : 'Created', key: 'date', preferredWidth: 108 },
@@ -351,13 +351,13 @@ watch([() => options.value.pagination.page, () => options.value.pagination.items
 onMounted(() => { void document.fonts.ready.then(measureColumns) })
 
 const visibilityStates = {
-  Private: { icon: taskStatusIcons.lock, color: 'warning' },
-  Published: { icon: taskStatusIcons.public, color: 'primary-dark' }
+  'Not in the catalog': { icon: taskStatusIcons.lock, color: 'warning' },
+  'In the catalog': { icon: taskStatusIcons.public, color: 'primary-dark' }
 }
 const releaseStates = {
   Draft: { icon: taskStatusIcons.edit_document, color: 'medium-gray' },
-  Released: { icon: taskStatusIcons.rocket_launch, color: 'primary-dark' },
-  'Draft changes': { icon: taskStatusIcons.difference, color: 'warning' }
+  Published: { icon: taskStatusIcons.rocket_launch, color: 'primary-dark' },
+  'Unpublished changes': { icon: taskStatusIcons.difference, color: 'warning' }
 }
 const noCollection = 'none'
 const collectionChoices = computed(() => {
@@ -399,8 +399,8 @@ const rows = computed(() => {
     const task = taskFromEntry(entry)
     const ownerKind = props.ownerKind(entry)
     const memberships = props.assignments?.get(entry.id) ?? []
-    const visibility: keyof typeof visibilityStates = task?.visibility === 'published' ? 'Published' : 'Private'
-    const release: keyof typeof releaseStates = !task?.latestReleaseId ? 'Draft' : task.latestVersionId === task.latestReleaseId ? 'Released' : 'Draft changes'
+    const visibility: keyof typeof visibilityStates = task?.visibility === 'published' ? 'In the catalog' : 'Not in the catalog'
+    const release: keyof typeof releaseStates = !task?.latestReleaseId ? 'Draft' : task.latestVersionId === task.latestReleaseId ? 'Published' : 'Unpublished changes'
     const tasks = isCollection(entry) ? entry.taskIds.length : 0
     const favorite = favorites.has(entry.id)
     return {

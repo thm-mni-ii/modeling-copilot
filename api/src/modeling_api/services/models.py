@@ -73,6 +73,8 @@ async def list_models(
                             "$project": {
                                 "_pathSteps": 0,
                                 "taskEditBaseSignature": 0,
+                                "taskEditBase": 0,
+                                "taskStates": 0,
                                 "taskEdit": 0,
                             }
                         },
@@ -128,14 +130,26 @@ def model_fields(body: CreateModel, user: User, variant_id: str | None = None) -
 
 
 async def get_model(model_id: UUID, user: User) -> Document:
+    from modeling_api.services.task_publishing import pending_update
+
     result = await db.models.find_one({"_id": str(model_id), "ownerId": user.id})
     if result is None:
         raise not_found()
     await require_model_access(model_id, user)
     api_model = to_api(result)
-    api_model.pop("taskEditBaseSignature", None)
+    for internal in ("taskEditBaseSignature", "taskEditBase", "taskStates"):
+        api_model.pop(internal, None)
+    api_model["taskUpdate"] = await pending_update(result)
     api_model["taskEdit"] = await task_edit_history.snapshot(result.get("taskEditVersionId"), str(model_id))
     return api_model
+
+
+async def apply_task_update(model_id: UUID, from_version_id: UUID, user: User) -> Document:
+    from modeling_api.services.task_publishing import apply_update
+
+    await get_model(model_id, user)
+    await apply_update(await db.models.find_one({"_id": str(model_id), "ownerId": user.id}), str(from_version_id), user)
+    return await get_model(model_id, user)
 
 
 async def update_model(model_id: UUID, body: UpdateModel, user: User) -> Document:
@@ -362,13 +376,14 @@ async def create_version(model_id: UUID, body: CreateModelVersion, user: User) -
     supplied_task = (
         body.task_version.model_dump(mode="json", by_alias=True) if body.task_version else None
     )
-    if supplied_task != model_task:
-        raise conflict("A model's assigned task version cannot be changed.")
+    # The task may have been updated since this editor was opened; the drawing is not affected and must be saved.
+    if (supplied_task or {}).get("taskId") != (model_task or {}).get("taskId"):
+        raise conflict("A model's assigned task cannot be changed.")
     if body.task_version is not None:
         from modeling_api.services.tasks import ensure_release_reference
 
         task_release = await ensure_release_reference(
-            body.task_version.task_id, body.task_version.version_id, user
+            UUID(model_task["taskId"]), UUID(model_task["versionId"]), user
         )
         selected_languages = {
             (str(reference.language_id), str(reference.version_id))
@@ -397,6 +412,7 @@ async def create_version(model_id: UUID, body: CreateModelVersion, user: User) -
         by_alias=True,
         exclude={"base_version_id", "base_release_id"},
     )
+    fields["taskVersion"] = model_task
     task_edit_id = model.get("taskEditVersionId") if model_task else None
     if "task_edit_version_id" in body.model_fields_set:
         task_edit_id = str(body.task_edit_version_id) if body.task_edit_version_id else None

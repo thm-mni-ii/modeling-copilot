@@ -54,12 +54,24 @@ export interface TaskEditVersionInfo {
   changes: TaskEditChange[]
 }
 
+/** A change of the task this model can (offer) or will (enforce) take over. The texts are null if only the evaluation changes. */
+export interface ModelTaskUpdate {
+  fromVersionId: ApiId
+  mode: 'offer' | 'enforce'
+  text: boolean
+  evaluation: boolean
+  before: string | null
+  after: string | null
+}
+
 export interface Model extends ApiIdentity {
   name: string
   latestVersionId: ApiId | null
   taskVersion: TaskVersionReference | null
   taskVariantId?: string | null
   taskEdit: TaskEditDocument | null
+  /** Only when a single model is loaded. */
+  taskUpdate?: ModelTaskUpdate | null
   preferences: JsonObject
   updatedAt: string
   archivedAt: string | null

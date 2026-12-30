@@ -8,11 +8,11 @@ from pymongo.errors import DuplicateKeyError
 
 from modeling_api.core.errors import conflict, not_found
 from modeling_api.db.client import db
-from modeling_api.db.store import utcnow
+from modeling_api.db.store import new_id, utcnow
 from modeling_api.schemas.models import JsonPatch
 from modeling_api.services import task_variants
 from modeling_api.services.task_documents import task_document
-from modeling_api.services.task_edits import EDIT_MARKS, validate_task_edit_document
+from modeling_api.services.task_edits import EDIT_MARKS, move_edits, validate_task_edit_document
 from modeling_api.services.json_patches import apply_json_patches
 
 
@@ -69,9 +69,10 @@ async def snapshot(event_id, model_id):
             "updatedAt": version["savedAt"], "document": document}
 
 
-async def original_document(model_id):
-    model = await db.models.find_one({"_id": model_id}, {"taskVersion": 1, "taskVariantId": 1})
-    reference = model.get("taskVersion") if model else None
+async def original_document(model_id, *, first=False):
+    """The task text without edits; `first` is the one the model had before any change of the task."""
+    model = await db.models.find_one({"_id": model_id}, {"taskVersion": 1, "taskVariantId": 1, "taskEditBase": 1})
+    reference = (first and model.get("taskEditBase") or model.get("taskVersion")) if model else None
     if not reference:
         raise not_found()
     task = await db.task_version.find_one({"_id": reference["versionId"], "taskId": reference["taskId"], "kind": "release"})
@@ -92,7 +93,7 @@ async def materialize(version, revision):
             raise not_found()
         document = base["document"]
     else:
-        document = await original_document(version["modelId"])
+        document = await original_document(version["modelId"], first=True)
     # Load a phase in one query; follow pointers to exclude competing unpublished branches.
     cursor = db.task_edit_versions.find({
         "modelId": version["modelId"], "baseReleaseId": base_id,
@@ -154,6 +155,22 @@ async def get_snapshot(model, event_id):
             if version["revision"] <= target["revision"]:
                 break
     raise not_found()
+
+
+async def carry_over(model, original, user):
+    """Store the edits on a changed task text: blocks that stayed the same keep them, the rest starts unmarked."""
+    previous = await snapshot(model["taskEditVersionId"], model["id"])
+    document = move_edits(previous["document"], original)
+    head = await db.task_edit_versions.find_one({"_id": model["taskEditVersionId"], "modelId": model["id"]}, {"kind": 1, "baseReleaseId": 1})
+    identity, revision, now = new_id(), model["taskEditRevision"] + 1, utcnow()
+    version = {"_id": identity, "modelId": model["id"], "previousVersionId": model["taskEditVersionId"],
+               "baseReleaseId": head["_id"] if head["kind"] == "release" else head["baseReleaseId"], "kind": "release",
+               "startRevision": revision, "revision": revision, "savedAt": now, "createdBy": user.id,
+               "patches": [{"id": identity, "revision": revision, "createdAt": now, "patchDigest": "", "operations": [],
+                            "changes": changes_between(previous["document"], document)}],
+               "actionsSinceRelease": 0, "bytesSinceRelease": 0, "document": document}
+    await db.task_edit_versions.insert_one(version)
+    return version
 
 
 async def publish(model, body, user):

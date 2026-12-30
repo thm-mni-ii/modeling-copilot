@@ -33,7 +33,7 @@
               <h4>Adding a course or group by hand</h4>
               <p>"New course" opens a bar for the course name; the course shows as a draft until you add its first group. "Add group" opens a bar for the group name, and each group gets its own room. Add people and tasks afterwards with the "+" in its row.</p>
               <h4>Adding tasks and people</h4>
-              <p>The "+" in a row adds to that group; "Select" at the top lets you tick groups in one or more courses and add a task or people to all of them at once. Both work long after the import. A task can be any one with a release, each group gets its own model, groups that already have it are skipped. People are added by login name or email.</p>
+              <p>The "+" in a row adds to that group; "Select" at the top lets you tick groups in one or more courses and add a task or people to all of them at once. Both work long after the import. A task can be any published one, each group gets its own model, groups that already have it are skipped. People are added by login name or email.</p>
             </div>
             <div>
               <h4>The CSV</h4>

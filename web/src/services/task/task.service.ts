@@ -3,7 +3,7 @@ import httpClient from '@/services/api/httpClient'
 import type { ApiId, ApiPage } from '@/services/api/types/common'
 import type { ModelVersion } from '@/services/api/types/model'
 import type { GuideCheck } from '@/services/learningPaths'
-import type { CreateTask, CreateTaskVersion, StartDraftGuideCheck, Task, TaskVersion, TaskVersionInfo, TaskVisibility, UpdateTask } from '@/services/api/types/task'
+import type { CreateTask, CreateTaskVersion, PublishPreview, StartDraftGuideCheck, Task, TaskUsage, TaskVersion, TaskVersionInfo, TaskVisibility, UpdateTask } from '@/services/api/types/task'
 
 class TaskService {
   list(skip = 0, limit = 20, options: { q?: string; archived?: boolean; mine?: boolean; visibility?: TaskVisibility } = {}): Promise<AxiosResponse<ApiPage<Task>>> {
@@ -44,6 +44,14 @@ class TaskService {
 
   createVersion(taskId: ApiId, version: CreateTaskVersion): Promise<AxiosResponse<TaskVersion>> {
     return httpClient.post(`/v1/tasks/${taskId}/versions`, version)
+  }
+
+  previewPublishing(taskId: ApiId, version: CreateTaskVersion): Promise<AxiosResponse<PublishPreview>> {
+    return httpClient.post(`/v1/tasks/${taskId}/publish-preview`, version)
+  }
+
+  usage(taskId: ApiId): Promise<AxiosResponse<TaskUsage[]>> {
+    return httpClient.get(`/v1/tasks/${taskId}/usage`)
   }
 
   startGuideCheck(taskId: ApiId, check: StartDraftGuideCheck): Promise<AxiosResponse<GuideCheck>> {

@@ -4,6 +4,7 @@
     <v-alert v-if="pulseEnabled && pulse.pollError.value" type="warning" variant="tonal" density="compact" class="mb-3">Impuls-Fragen konnten nicht abgefragt werden: {{ pulse.pollError.value }} Die Abfrage wird automatisch wiederholt.</v-alert>
     <v-alert v-if="workspace.taskEditError" type="error" variant="tonal" class="mb-3">{{ workspace.taskEditError }}</v-alert>
     <v-alert v-if="completionNotice" type="info" variant="tonal" density="compact" class="mb-3 flex-grow-0 flex-shrink-0" role="status">{{ completionNotice }}</v-alert>
+    <TaskChangeNotice v-if="!loading && !pathLoadFailed && !activeSurvey" :notice="workspace.taskNotice" :offer="workspace.taskOffer" :busy="taskOfferBusy" :disabled-reason="taskOfferBlocked" @accept="acceptTaskOffer" @close-notice="workspace.taskNotice = null" />
     <v-progress-linear v-if="loading" indeterminate class="model-loading" />
     <ChallengeOverlay v-if="!loading && !activeSurvey && stepRun?.challenge" :key="stepRun.id" :attempt="stepRun.challenge" :stopping="challengeBusy" @stop="stopChallenge" />
     <div v-if="activeSurvey && stepRun" class="task-survey-layout">
@@ -87,6 +88,7 @@
       <template #canvas-top>
         <div v-if="workspace.diagramTask && (!guideActive || workspace.taskVersion?.variant?.showText)" class="task-area">
           <TaskTopBar
+            :key="workspace.taskReference?.versionId"
             :task="workspace.diagramTask"
             :window-open="taskWindowOpen"
             :content-html="workspace.taskVersion?.data.contentHtml ?? ''"
@@ -143,6 +145,7 @@ import type { Graph, GraphDataModel } from '@maxgraph/core'
 import DrawingCanvas from '@/components/modeling/canvas/DrawingCanvas.vue'
 import ModelSnapshotPreview from '@/components/modeling/versions/ModelSnapshotPreview.vue'
 import TaskTopBar from '@/components/modeling/controls/TaskTopBar.vue'
+import TaskChangeNotice from '@/components/tasks/TaskChangeNotice.vue'
 import TaskEditEditor from '@/components/tasks/TaskEditEditor.vue'
 import { buildTaskConnectionOptions, buildTaskElementOptions } from '@/components/tasks/taskEditorExtensions'
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
@@ -546,6 +549,20 @@ const discardDraft = async () => {
   await workspace.discardRecoveryDraft()
   recoveryDialog.value = false
   await loadActiveHelp()
+}
+const taskOfferBusy = ref(false)
+const taskOfferBlocked = computed(() => helpActive.value ? 'Finish your help request first.' : pathBusy.value || helpBusy.value || hydrating.value || recoveryDialog.value || workspace.saving ? 'Wait until the model has finished loading or saving.' : '')
+const acceptTaskOffer = async () => {
+  if (taskOfferBusy.value || taskOfferBlocked.value) return
+  taskOfferBusy.value = true
+  try {
+    captureCanvas()
+    await workspace.acceptTaskOffer()
+  } catch {
+    notifyError('The new task text could not be taken over. Your work is unchanged. Reload the model and try again.')
+  } finally {
+    taskOfferBusy.value = false
+  }
 }
 const onWindowRemoved = (id: string) => {
   if (id === 'task-description') taskWindowOpen.value = false

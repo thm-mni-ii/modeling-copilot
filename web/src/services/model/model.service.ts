@@ -17,6 +17,10 @@ class ModelService {
     return httpClient.patch(`/v1/models/${modelId}`, model)
   }
 
+  applyTaskUpdate(modelId: ApiId, fromVersionId: ApiId): Promise<AxiosResponse<Model>> {
+    return httpClient.post(`/v1/models/${modelId}/task-update`, { fromVersionId })
+  }
+
   create(model: CreateModel): Promise<AxiosResponse<Model>> {
     return httpClient.post('/v1/models', model)
   }

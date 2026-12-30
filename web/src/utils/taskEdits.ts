@@ -90,6 +90,19 @@ export const stripTaskEdits = (document: JsonObject): JsonObject => {
 
 export const taskDocumentsEqual = (left: JsonObject, right: JsonObject) => JSON.stringify(stripTaskEdits(left)) === JSON.stringify(stripTaskEdits(right))
 
+/** `original` with the edits of every top-level block whose text is still the same; the server does the same. */
+export const moveTaskEdits = (document: JsonObject, original: JsonObject): JsonObject => {
+  if (taskDocumentsEqual(document, original)) return document
+  const plain = (block: JsonNode) => JSON.stringify(stripTaskEdits(block))
+  const edited = ((document as JsonNode).content ?? []).map((block) => ({ block, text: plain(block) }))
+  const content = ((original as JsonNode).content ?? []).map((block) => {
+    const at = edited.findIndex(({ text }) => text === plain(block))
+    // Each block once: a repeated sentence must not collect the edits of an earlier one twice.
+    return at < 0 ? block : edited.splice(at, 1)[0].block
+  })
+  return { ...cloneTaskDocument(original), content: content.map((block) => cloneTaskDocument(block)) }
+}
+
 export const collectTaskEdits = (document: JsonObject | null | undefined): TaskEditListEntry[] => {
   if (!document) return []
   const entries = new Map<string, TaskEditListEntry>()

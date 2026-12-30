@@ -8,12 +8,12 @@ import type { DiagramLanguage } from '@/model/DiagramLanguage'
 import type { DiagramTask } from '@/model/Task'
 import { languageReferenceKey, resolveWorkspaceLanguages, type ResolvedLanguageVersion } from '@/services/model/workspaceLanguageResolver'
 import type { ApiId, JsonObject, LanguageVersionReference, TaskVersionReference } from '@/services/api/types/common'
-import type { Model, ModelPatch, ModelVersion, ModelVersionInfo, ModelVersionKind, TaskEditDocument, TaskEditPatch, WorkspaceLanguageReference } from '@/services/api/types/model'
+import type { Model, ModelPatch, ModelTaskUpdate, ModelVersion, ModelVersionInfo, ModelVersionKind, TaskEditDocument, TaskEditPatch, WorkspaceLanguageReference } from '@/services/api/types/model'
 import type { Task, TaskVersion } from '@/services/api/types/task'
 import { readDraft, removeDraft, writeDraft } from '@/utils/workspaceDrafts'
 import { applyModelPatches, createModelPatch } from '@/utils/modelPatches'
 import { serverNow, synchronizeServerTime } from '@/utils/serverTime'
-import type { TaskEditSyncState } from '@/utils/taskEdits'
+import { moveTaskEdits, taskDocumentsEqual, type TaskEditSyncState } from '@/utils/taskEdits'
 import { applyJsonPatches, createJsonPatch } from '@/utils/jsonPatches'
 import { loadTaskEditHistory } from '@/utils/taskEditTimeline'
 
@@ -52,6 +52,10 @@ export const useModelWorkspaceStore = defineStore('modelWorkspace', () => {
   const pendingTaskEditPatches = ref<TaskEditPatch[]>([])
   const taskEditError = ref<string | null>(null)
   const taskEditSyncState = ref<TaskEditSyncState>('synced')
+  /** A change of the task the learner can take over or leave. */
+  const taskOffer = ref<ModelTaskUpdate | null>(null)
+  /** A change of the task this model has just received. */
+  const taskNotice = ref<ModelTaskUpdate | null>(null)
   const dirty = ref(false)
   const syncState = ref<ModelSyncState>('synced')
   const savedReleaseState = ref<string | null>(null)
@@ -112,7 +116,7 @@ export const useModelWorkspaceStore = defineStore('modelWorkspace', () => {
     languages.value = selectedLanguagesFrom(version)
     data.value = normalizeModelSnapshot(version.data, modelName)
     baseReleaseId.value = version.kind === 'release' ? version.id : version.baseReleaseId
-    await Promise.all([loadLanguages(version.workspaceLanguages), loadAssignedTask(version.taskVersion, model.value?.taskVariantId ?? null)])
+    await Promise.all([loadLanguages(version.workspaceLanguages), loadAssignedTask(model.value?.taskVersion ?? version.taskVersion, model.value?.taskVariantId ?? null)])
   }
 
   const rememberRelease = (version: ModelVersion, modelName: string) => {
@@ -187,6 +191,8 @@ export const useModelWorkspaceStore = defineStore('modelWorkspace', () => {
     taskEditSave = null
     pendingTaskEditPatches.value = []
     taskEditError.value = null
+    taskOffer.value = null
+    taskNotice.value = null
     model.value = null
     baseVersionId.value = null
     baseReleaseId.value = null
@@ -215,10 +221,22 @@ export const useModelWorkspaceStore = defineStore('modelWorkspace', () => {
     savedReleaseState.value = null
     taskEditGeneration++
     taskEditSave = null
-    const currentModel = (await modelService.get(modelId)).data
+    let currentModel = (await modelService.get(modelId)).data
+    let notice = currentModel.taskUpdate?.mode === 'enforce' ? currentModel.taskUpdate : null
+    if (notice) {
+      try {
+        currentModel = (await modelService.applyTaskUpdate(modelId, notice.fromVersionId)).data
+      } catch {
+        // The work stays usable on the previous text; the next opening tries again.
+        notice = null
+      }
+    }
     const version = (await modelService.getVersion(currentModel, versionId ?? currentModel.latestVersionId)).data
     void synchronizeServerTime().catch(() => undefined)
     model.value = currentModel
+    taskOffer.value = currentModel.taskUpdate?.mode === 'offer' ? currentModel.taskUpdate : null
+    // A change the learner cannot notice needs no notice.
+    taskNotice.value = notice && (notice.text || notice.evaluation) ? notice : null
     taskEdit.value = cloneJson(currentModel.taskEdit)
     pendingTaskEditPatches.value = []
     taskEditError.value = null
@@ -232,6 +250,24 @@ export const useModelWorkspaceStore = defineStore('modelWorkspace', () => {
     pendingPatches.value = []
     dirty.value = false
     syncState.value = 'synced'
+  }
+
+  /** Moves the model to the offered task text. The drawing stays as it is, marks stay where the text did not change. */
+  const acceptTaskOffer = async () => {
+    const offer = taskOffer.value
+    if (!model.value || !offer) return
+    while (dirty.value || taskEditDirty.value) await save()
+    const updated = (await modelService.applyTaskUpdate(model.value.id, offer.fromVersionId)).data
+    const reference = updated.taskVersion!
+    const version = (await taskService.getVersion(reference.taskId, reference.versionId, updated.taskVariantId ?? null)).data
+    // All at once: the text editor compares every edit with the text it belongs to.
+    taskEditGeneration++
+    taskEditSave = null
+    model.value = updated
+    taskReference.value = cloneJson(reference)
+    taskVersion.value = version
+    taskEdit.value = cloneJson(updated.taskEdit)
+    taskOffer.value = updated.taskUpdate?.mode === 'offer' ? updated.taskUpdate : null
   }
 
   const addLanguage = async (languageId: ApiId, versionId?: ApiId) => {
@@ -342,7 +378,7 @@ export const useModelWorkspaceStore = defineStore('modelWorkspace', () => {
     data.value = { ...data.value, name }
     await loadLanguages(snapshotLanguages)
     await loadAssignedTask(snapshotTask, variantId)
-    if (snapshotTaskEdit) updateTaskEditDocument(snapshotTaskEdit.document)
+    if (snapshotTaskEdit) adoptTaskEditSnapshot(snapshotTaskEdit)
     markDirty()
   }
 
@@ -416,7 +452,11 @@ export const useModelWorkspaceStore = defineStore('modelWorkspace', () => {
     return request
   }
 
-  const adoptTaskEditSnapshot = (snapshot: TaskEditDocument) => updateTaskEditDocument(snapshot.document)
+  /** The edits of another state, as far as its text is the present one. */
+  const adoptTaskEditSnapshot = (snapshot: TaskEditDocument) => {
+    const text = taskVersion.value?.data.contentDocument
+    updateTaskEditDocument(text ? moveTaskEdits(snapshot.document, text) : snapshot.document)
+  }
 
   const save = async (kind: ModelVersionKind = 'checkpoint', releaseName?: string, description?: string) => {
     if (versionSavePending.value) throw new Error('A model version is already being saved.')
@@ -516,7 +556,8 @@ export const useModelWorkspaceStore = defineStore('modelWorkspace', () => {
     if (!draft || !Array.isArray(draft.patches) || !Array.isArray(draft.languages)) return null
     if (draft.modelId && draft.modelId !== model.value?.id) return null
     if (draft.baseVersionId !== baseVersionId.value && !draft.taskEditPatches?.length) return null
-    return draft
+    const text = taskVersion.value?.data.contentDocument
+    return draft.taskEdit && text ? { ...draft, taskEdit: { ...draft.taskEdit, document: moveTaskEdits(draft.taskEdit.document, text) } } : draft
   }
   const getRecoverySnapshot = async (): Promise<ModelSnapshot | null> => {
     const draft = await getRecoveryDraft()
@@ -539,15 +580,18 @@ export const useModelWorkspaceStore = defineStore('modelWorkspace', () => {
       syncState.value = dirtySyncState()
     }
     if (draft.taskEdit && draft.taskEditPatches?.length && taskReference.value && draft.taskEditBaseDocument) {
-      const sameRevision = draft.taskEdit.revision === (taskEdit.value?.revision ?? 0)
+      const text = taskVersion.value!.data.contentDocument!
+      // The task text may have changed since the draft; its edits then move to the paragraphs that stayed the same.
+      const sameRevision = draft.taskEdit.revision === (taskEdit.value?.revision ?? 0) && taskDocumentsEqual(draft.taskEditBaseDocument, text)
       const savedIds = new Set(!sameRevision && model.value ? (await loadTaskEditHistory(model.value.id)).map((event) => event.id) : [])
       let recovered = draft.taskEditBaseDocument
-      let previous = taskEdit.value?.document ?? taskVersion.value!.data.contentDocument!
+      let previous = taskEdit.value?.document ?? text
       pendingTaskEditPatches.value = draft.taskEditPatches.map((patch) => {
         recovered = applyJsonPatches(recovered, patch.operations)
         if (savedIds.has(patch.id)) return null
-        const next = { ...cloneJson(patch), id: sameRevision ? patch.id : crypto.randomUUID(), document: recovered, operations: sameRevision ? patch.operations : createJsonPatch(previous, recovered) }
-        previous = recovered
+        const document = moveTaskEdits(recovered, text)
+        const next = { ...cloneJson(patch), id: sameRevision ? patch.id : crypto.randomUUID(), document, operations: sameRevision ? patch.operations : createJsonPatch(previous, document) }
+        previous = document
         return next
       }).filter((patch): patch is TaskEditPatch => Boolean(patch?.operations.length))
       taskEditDirty.value = pendingTaskEditPatches.value.length > 0
@@ -587,6 +631,9 @@ export const useModelWorkspaceStore = defineStore('modelWorkspace', () => {
     pendingTaskEditPatches,
     taskEditError,
     taskEditSyncState,
+    taskOffer,
+    taskNotice,
+    acceptTaskOffer,
     diagramTask,
     startNew,
     load,

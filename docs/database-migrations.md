@@ -460,6 +460,17 @@ annotated text as variants. The other two are archived unless they were changed,
 published or used in a learning path. Stations keep the release they use; an admin selects
 a variant in the learning-path editor. Missing or changed tasks are skipped.
 
+## Stations follow their task (V34)
+
+Migration `34_current_task_releases` follows `33_start_model_examples`. Learning-path
+stations now always start with the current release of their task, so stations that
+still name an older one are moved to it. A station whose variant, minimum score or
+automatic feedback the current release cannot serve keeps its release and is
+reported. Opened models, their versions and evaluations stay on the release they
+started with. New starters of “Schatzsuche” and “Urlaubsantrag” in the EPK path get
+the releases published by V31 and V33. Preview is read-only and repeated runs change
+nothing.
+
 ## Preview
 
 Migration `18_game_development` renames the shared graphical modeling

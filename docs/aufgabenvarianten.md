@@ -36,8 +36,10 @@ Elemente zum Ergänzen, Ändern und Entfernen sowie die Zahl der Schritte. Worum
 
 ## Wo eine Variante gilt
 
-- Eine Lernpfad-Station wählt Aufgabe, Release und Variante. Ohne Auswahl gilt die vollständige Aufgabe.
-- Das Modell merkt sich `taskVariantId` beim Anlegen. Ein neues Release ändert begonnene Modelle nicht.
+- Eine Lernpfad-Station wählt Aufgabe und Variante. Ohne Auswahl gilt die vollständige Aufgabe. Wer neu beginnt,
+  erhält immer den veröffentlichten Stand.
+- Das Modell merkt sich `taskVariantId` beim Anlegen. Was begonnene Modelle von einer Änderung übernehmen, steht unter
+  [Veröffentlichen](#veröffentlichen).
 - Katalog und Gruppenarbeit verwenden die vollständige Aufgabe. Releases aus der Zeit vor den Varianten nennen in
   `defaultVariantId` die Variante mit ihrem bisherigen Text; dort gilt diese. Wird ein Modell aus einer Station geteilt, geht der
   Text der Variante in den Raum, damit weggelassene Sätze nicht sichtbar werden.
@@ -92,15 +94,61 @@ Die Evaluation erhält je Referenz das Feld `given` mit den Rollen der Vorgabe. 
 Endet eine Variante vor der vollständigen Lösung, ist ihr letzter geprüfter Schritt der Vergleichsmaßstab. Sonst
 gelten die Musterlösungen der Aufgabe.
 
+## Veröffentlichen
+
+Versionsnummern kommen in der Oberfläche nicht vor. Eine Aufgabe hat einen Entwurf und einen veröffentlichten Stand.
+Katalog, Stationen, Gruppenarbeit und Abgaben verwenden für neue Modelle immer den veröffentlichten. Der Verlauf im
+Reiter **Publish** zeigt frühere Stände mit Datum und nennt, wie viele begonnene Modelle auf ihnen beruhen.
+
+Für begonnene Modelle fragt der Dialog beim Veröffentlichen nur nach den Teilen, die sich geändert haben:
+
+| Teil | Begonnene Modelle |
+| --- | --- |
+| Aufgabentext | anbieten (Standard), ändern oder nur für neue Lernende |
+| Musterlösung und Auswertung | auch für begonnene Modelle (Standard) oder nur für neue Lernende |
+| Sprache, Startmodell, Schritte und alles Übrige | immer nur für neue Lernende |
+
+Zeichnungen bestehen aus Elementen der Sprache, in der sie begonnen wurden, und werden nie umgestellt. Ändern sich Sprache und
+Text zusammen, behält ein begonnenes Modell seine Sprache und erhält nur den neuen Text. Verweist der Text auf ein
+Element, das es in der alten Sprache nicht gibt, bleibt für dieses Modell der bisherige Text. Der Dialog nennt Grund und
+Anzahl vor dem Veröffentlichen.
+
+Lernende sehen die Änderung beim nächsten Öffnen als Vergleich der Absätze. Ein Angebot können sie übernehmen
+oder aufschieben. Über eine vorgegebene Änderung werden sie informiert. Dass sich die Musterlösung geändert hat, zeigt nur
+der Hinweis auf eine neue Auswertung, nie ihr Inhalt. Zeichnung und Fortschritt bleiben gleich. Markierungen und
+Kommentare bleiben in unveränderten Absätzen stehen, die übrigen sind weiter im Verlauf des Modells zu sehen.
+
+Unverändert bleiben abgeschlossene Stationen, geteilte Modelle, Modelle aus dem Evaluationslabor und die Musterlösungen selbst.
+Solange eine Hilfeanfrage offen ist, wartet die Änderung, weil sich markierte Textstellen auf den bisherigen Text beziehen.
+
+### Prüfungen
+
+- Musterlösungen, Startmodelle und Schritte müssen in genau den Sprachversionen der Aufgabe gezeichnet sein. Unpassende
+  Modelle sind in der Auswahl ausgegraut und nennen den Grund. Der Server lehnt sie beim Veröffentlichen ab. Entwürfe
+  lassen sich trotzdem speichern.
+- Braucht eine Station etwas, das im neuen Stand fehlt (ihre Variante oder die Musterlösung für den
+  Mindestwert), wird das Veröffentlichen mit dem Namen der Station abgelehnt.
+- Hat eine Variante eigenen Text und nur der Haupttext wurde korrigiert, weist der Dialog darauf hin.
+
+### Datenstruktur
+
+Ein Modell verweist weiterhin auf genau einen vollständigen, unveränderlichen Stand. Für „alte Grundlage mit neuem Text“
+legt der Server einen zusammengesetzten Stand an. Er nennt in `derivedFrom` das ursprüngliche Release und erscheint nicht
+im Verlauf der Aufgabe. `task_updates` hält je Stand fest, wohin seine Modelle wechseln und ob sie gefragt werden. Das
+Modell notiert frühere Stände in `taskStates`, damit alte Speicherstände lesbar bleiben. Synonymentscheidungen gehen
+auf eine neue Fassung der Musterlösung über, soweit ihre Elemente noch vorkommen.
+
+Neue Felder einer Aufgabe zählen ohne weitere Anpassung zur Grundlage und gelten damit nur für neue Lernende.
+
 ## Aufgabenkonfiguration
 
 Die Reiter folgen der Reihenfolge der Arbeit:
 
 1. **Task**: Sprachen, schlichter vollständiger Text und Modellierungshilfen.
-2. **Solution**: Musterlösung direkt zeichnen oder freigegebene Modelle auswählen, dazu die Auswertung.
+2. **Solution**: Musterlösung direkt zeichnen oder eigene Modelle auswählen, dazu die Auswertung.
 3. **Variants**: Tabelle mit der vollständigen Aufgabe und allen Varianten. Sie vergleicht Text, Vorgabe,
-   offene Arbeit, Schritte und Freigabestand. Eine neue Variante beginnt leer.
-4. **Publish**: Checkliste, Release, Sichtbarkeit und Versionen.
+   offene Arbeit, Schritte und was zum Veröffentlichen fehlt. Eine neue Variante beginnt leer.
+4. **Publish**: Checkliste, Veröffentlichen, Katalog und Verlauf.
 
 Für eine statische Aufgabe genügen der erste und der letzte Reiter.
 
@@ -119,15 +167,16 @@ Modelle und solche mit neuerem Stand werden nicht überschrieben, dann entsteht 
 | `31_task_variants` | macht den schlichten Text zur Aufgabe, überführt `guide` in die Variante `guided` und hervorgehobene Texte in `highlighted`, leitet fehlende Musterlösungen aus geführten Schritten ab |
 | `32_undirected_connections` | kennzeichnet Assoziationen in UML und ERM sowie Attributverbindungen in ERM als ungerichtet |
 | `33_start_model_examples` | legt die Beispielvarianten für Urlaubsantrag (EPK) und Bestellverwaltung (UML) an und fasst die drei Fassungen der Bestellverwaltung zu einer Aufgabe zusammen |
+| `34_current_task_releases` | stellt Stationen auf den veröffentlichten Stand ihrer Aufgabe um, sofern er zu ihren Einstellungen passt |
 
 Stationen, begonnene Modelle und ihre Auswertungen erhalten die Variante, die dem bisherigen Text entspricht. Lernende
 sehen also dasselbe wie vorher. Der Fortschritt hängt an den IDs der Schritte und bleibt unverändert.
 
 Eine Musterlösung entsteht nur, wenn der letzte geprüfte Schritt schon das vollständige Modell enthält (Schatzsuche).
-Andere Aufgaben ohne Musterlösung bleiben ohne. Die Lösung steht in einem neuen Release. Das Release der Station bleibt
-unverändert, sonst erhielten Lernende mitten in der Aufgabe eine Auswertung.
+Andere Aufgaben ohne Musterlösung bleiben ohne. Die Lösung steht in einem neuen Release, das nur neue Lernende
+erhalten. Begonnene Modelle bleiben auf ihrem Stand, sonst käme mitten in der Aufgabe eine Auswertung hinzu.
 
-Wechselt eine Station auf ein neueres Release, behalten Lernende Zugriff auf das Release, mit dem sie begonnen haben.
+Lernende behalten Zugriff auf jeden Stand, auf dem ihr Modell war.
 
 ## Grenzfälle
 
@@ -143,7 +192,12 @@ Wechselt eine Station auf ein neueres Release, behalten Lernende Zugriff auf das
 | Startmodell ohne Schritte und ohne Musterlösung | Freigabe wird abgelehnt |
 | Öffentliche Aufgabe mit hervorgehobenem Text | begonnene Modelle behalten ihn, neue aus dem Katalog zeigen den schlichten Text |
 | Aufgabe aus der Produktion mit Schritten, aber ohne Musterlösung | bleibt gültig; neue Releases mit Varianten verlangen eine Musterlösung, außer der Vorgänger hatte schon keine |
-| Station verweist auf eine Variante, die im neuen Release fehlt | der Editor zeigt es an, Speichern des Lernpfads wird abgelehnt |
+| Neuer Stand enthält die Variante einer Station nicht mehr | Veröffentlichen wird abgelehnt, die Meldung nennt Station und Lernpfad |
+| Aufgabe ändert sich, während das Modell in einem Tab offen ist | Speichern geht weiter, der Stand der Aufgabe kommt vom Server |
+| Lokaler Entwurf enthält Markierungen auf dem alten Text | sie wandern auf unveränderte Absätze, die Zeichnung wird vollständig wiederhergestellt |
+| Mehrere Änderungen, bevor jemand das Modell öffnet | der Vergleich zeigt sie zusammen |
+| Veröffentlichen bricht ab | begonnene Modelle bleiben nutzbar, erneutes Veröffentlichen vervollständigt den Vorgang |
+| Übernehmen schlägt fehl | das Modell öffnet mit dem bisherigen Text, der nächste Aufruf versucht es wieder |
 | Musterlösung wird geändert, nachdem Varianten angelegt sind | Varianten behalten ihren Stand; die Tabelle nennt den Abstand zur vollständigen Lösung |
 | Andere Formulierung eines englischen Attributs (etwa „amount“ statt „quantity“) | wird teils abgelehnt; „Any name“ lässt jeden Namen zu |
 | Fehlersuche ohne Schritte | möglich, die Gesamtauswertung benennt dann die Fehler; für verdeckte Rückmeldung einen Schritt verwenden |

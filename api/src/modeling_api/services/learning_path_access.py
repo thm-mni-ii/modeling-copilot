@@ -54,10 +54,11 @@ async def accessible_task_releases(task_id, user):
         ):
             releases.add(step["task"]["releaseId"])
     # Stations move on to newer releases; learners finish on the release they started with.
+    # Saved versions of a model still name the state from before a change of the task.
     started = {
-        model["_id"]: model["taskVersion"]["versionId"]
+        model["_id"]: {model["taskVersion"]["versionId"], *(row["versionId"] for row in model.get("taskStates") or [])}
         async for model in db.models.find(
-            {"ownerId": user.id, "taskVersion.taskId": str(task_id)}, {"taskVersion": 1}
+            {"ownerId": user.id, "taskVersion.taskId": str(task_id)}, {"taskVersion": 1, "taskStates": 1}
         )
     }
     async for state in db.learning_path_run_steps.find(
@@ -70,7 +71,7 @@ async def accessible_task_releases(task_id, user):
             {"_id": run["templateId"]}, {"status": 1}
         )
         if template and template_visibility(template) != "hidden":
-            releases.add(started[state["modelId"]])
+            releases |= started[state["modelId"]]
     return releases
 
 

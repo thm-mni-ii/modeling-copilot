@@ -36,7 +36,6 @@
             <div class="d-flex align-center flex-wrap ga-2 px-4 pt-3">
               <v-btn variant="text" size="small" prepend-icon="mdi-arrow-left" class="from-task-back" :disabled="creating" @click="selectedTask = null">All tasks</v-btn>
               <h3 class="text-h6 from-task-name">{{ selectedTask.name }}</h3>
-              <v-select v-if="releases.length > 1" v-model="releaseId" :items="releases" :item-title="releaseVersionLabel" item-value="id" label="Release" density="compact" variant="outlined" hide-details class="from-task-release" :disabled="creating" @update:model-value="loadPreview" />
             </div>
             <v-progress-linear v-if="previewLoading" indeterminate class="mt-2 flex-grow-0" />
             <v-alert v-if="previewError" type="error" variant="tonal" density="compact" class="ma-4 flex-grow-0" role="alert">
@@ -69,8 +68,7 @@ import { notifyError } from '@/composables/useNotifications'
 import taskService from '@/services/task/task.service'
 import { useModelWorkspaceStore } from '@/stores/modelWorkspace'
 import { useUserStore } from '@/stores/userStore'
-import type { Task, TaskVersion, TaskVersionInfo } from '@/services/api/types/task'
-import { releaseVersionLabel } from '@/utils/versions'
+import type { Task, TaskVersion } from '@/services/api/types/task'
 
 const props = defineProps<{ modelValue: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
@@ -94,8 +92,6 @@ const loadError = ref(false)
 const scope = ref('all')
 const query = ref<string | null>('')
 const selectedTask = ref<Task | null>(null)
-const releases = ref<TaskVersionInfo[]>([])
-const releaseId = ref<string | null>(null)
 const version = ref<TaskVersion | null>(null)
 const previewLoading = ref(false)
 const previewError = ref(false)
@@ -110,7 +106,7 @@ const emptyMessage = computed(() => {
   if (scope.value === 'favorites') return 'No favorite tasks available.'
   return scope.value === 'all' ? 'No published tasks yet.' : 'No published tasks in this collection.'
 })
-const canCreate = computed(() => Boolean(version.value && version.value.id === releaseId.value && modelName.value.trim() && !previewLoading.value))
+const canCreate = computed(() => Boolean(version.value && version.value.taskId === selectedTask.value?.id && modelName.value.trim() && !previewLoading.value))
 
 const toggleUserPreview = () => {
   userPreview.value = !userPreview.value
@@ -133,14 +129,13 @@ const loadTasks = async () => {
 let previewRequest = 0
 const loadPreview = async () => {
   const task = selectedTask.value
-  const id = releaseId.value
-  if (!task || !id) return
+  if (!task?.latestReleaseId) return
   const request = ++previewRequest
   version.value = null
   previewLoading.value = true
   previewError.value = false
   try {
-    const { data } = await taskService.getVersion(task.id, id)
+    const { data } = await taskService.getVersion(task.id, task.latestReleaseId)
     if (request === previewRequest) version.value = data
   } catch {
     if (request === previewRequest) previewError.value = true
@@ -148,19 +143,11 @@ const loadPreview = async () => {
     if (request === previewRequest) previewLoading.value = false
   }
 }
-const selectTask = async (task: Task, restoredRelease?: string) => {
+const selectTask = (task: Task) => {
   if (task.id === selectedTask.value?.id) return
   modelName.value = `${task.name} – Solution`
   selectedTask.value = task
-  releaseId.value = restoredRelease ?? task.latestReleaseId
-  releases.value = []
   void loadPreview()
-  try {
-    const { data } = await taskService.listVersions(task.id, 0, 100)
-    if (selectedTask.value?.id === task.id) releases.value = data.items.filter((item) => item.kind === 'release')
-  } catch {
-    // The latest release stays usable without the release list.
-  }
 }
 const create = async () => {
   const task = selectedTask.value
@@ -175,8 +162,7 @@ const create = async () => {
       ...route.query,
       taskSearch: query.value || undefined,
       taskScope: scope.value === 'all' ? undefined : scope.value,
-      task: task.id,
-      taskRelease: release.id
+      task: task.id
     } })
     await router.push({ name: 'Modeling', params: { modelId } })
   } catch {
@@ -196,11 +182,10 @@ watch(
     selectedTask.value = null
     version.value = null
     const taskId = route.query.task
-    const releaseId = typeof route.query.taskRelease === 'string' ? route.query.taskRelease : undefined
     await Promise.all([loadTasks(), userStore.ensureGlobalRole().then(loadCollections)])
     if (!props.modelValue || route.query.task !== taskId || selectedTask.value) return
     const task = tasks.value.find((task) => task.id === taskId)
-    if (task) await selectTask(task, releaseId)
+    if (task) selectTask(task)
   },
   { immediate: true }
 )
@@ -250,9 +235,6 @@ watch(
   flex: 1 1 200px;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-.from-task-release {
-  flex: 0 1 240px;
 }
 .from-task-model-name {
   flex: 1 1 220px;

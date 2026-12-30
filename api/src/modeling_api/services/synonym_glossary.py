@@ -113,6 +113,12 @@ def _definitions(language_versions: list[Document]) -> tuple[dict, dict, set, se
     return elements, connections, feedback_elements, feedback_connections, groups
 
 
+def known_types(language_versions: list[Document]) -> tuple[set, set]:
+    """Element and connection types a drawing in these languages can contain, feedback notes included."""
+    elements, connections, feedback_elements, feedback_connections, _groups = _definitions(language_versions)
+    return elements.keys() | feedback_elements, connections.keys() | feedback_connections | {"__feedback_note_link__"}
+
+
 def comparable_elements(xml: str, language_versions: list[Document]) -> dict[str, Document]:
     """Elements and connections the graph parser classifies as semantic and that carry their own text."""
     if "<!DOCTYPE" in xml.upper() or "<!ENTITY" in xml.upper():
@@ -321,26 +327,44 @@ async def import_entries(task_id: UUID, version_id: UUID, model_id: UUID, model_
     previous = await db.model_versions.find_one({"_id": str(body.from_reference_version_id), "modelId": str(model_id), "kind": "release"})
     if source is None or previous is None or body.from_reference_version_id == model_version_id:
         raise not_found()
-    old_elements = await solution_elements(to_api(await _materialize_version(previous)))
-    new_elements = await solution_elements(solution)
     document = await db.synonym_glossaries.find_one(scope, {"revision": 1, "entries": 1})
     if (document["revision"] if document else 0) != body.base_revision:
         raise conflict()
+    return await _copy_entries(source, to_api(await _materialize_version(previous)), solution, scope, document, user, keep_sources=False)
+
+
+async def _copy_entries(source: Document, old_solution: Document, solution: Document, scope: Document, document: Document | None,
+                        user: User, *, keep_sources: bool) -> tuple[int, list[str]]:
+    old_elements, new_elements = await solution_elements(old_solution), await solution_elements(solution)
+    base_revision = document["revision"] if document else 0
     entries = {(item["referenceElementId"], item["termKey"]): item for item in (document or {}).get("entries", [])}
-    revision, now, log, skipped = body.base_revision + 1, utcnow(), [], []
+    revision, now, log, skipped = base_revision + 1, utcnow(), [], []
     for item in source["entries"]:
         old, new = old_elements.get(item["referenceElementId"]), new_elements.get(item["referenceElementId"])
         pair = (item["referenceElementId"], item["termKey"])
         if old is None or new is None or old["label"] != new["label"] or old["targetKind"] != new["targetKind"] or pair in entries:
             skipped.append(item["term"])
             continue
-        entries[pair] = {**item, "id": new_id(), "matchingSource": False,
+        matching = keep_sources and bool(item.get("matchingSource"))
+        entries[pair] = {**item, "id": new_id(), "matchingSource": matching,
                          "createdBy": user.id, "createdAt": now, "updatedBy": user.id, "updatedAt": now}
         log.append({"revision": revision, "referenceElementId": pair[0], "termKey": pair[1],
-                    "before": None, "after": item["status"], "by": user.id, "at": now})
+                    "before": None, "after": item["status"], "by": user.id, "at": now,
+                    **({"matchingSourceBefore": False, "matchingSourceAfter": True} if matching else {})})
     if log:
-        await _commit(scope, body.base_revision, list(entries.values()), log)
+        await _commit(scope, base_revision, list(entries.values()), log)
     return len(log), skipped
+
+
+async def carry_entries(task_id: str, old: Document, new: Document, user: User) -> None:
+    """Keep the decisions when a published solution replaces another one; `old` and `new` are model references."""
+    scopes = [{"taskId": task_id, "referenceModelId": row["modelId"], "referenceVersionId": row["versionId"]} for row in (old, new)]
+    source, document = [await db.synonym_glossaries.find_one(scope) for scope in scopes]
+    if source is None or document is not None:
+        return
+    versions = [await db.model_versions.find_one({"_id": row["versionId"], "modelId": row["modelId"], "kind": "release"}) for row in (old, new)]
+    if None not in versions:
+        await _copy_entries(source, *(to_api(version) for version in versions), scopes[1], None, user, keep_sources=True)
 
 
 async def frozen_glossaries(task_id: str, references: list[Document]) -> Document:

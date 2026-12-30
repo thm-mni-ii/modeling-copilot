@@ -2,7 +2,7 @@
   <v-dialog :model-value="modelValue" max-width="1440" @update:model-value="emit('update:modelValue', $event)">
     <v-card class="task-picker">
       <v-card-title class="d-flex align-center">Add tasks<v-spacer /><v-btn icon="mdi-close" variant="text" aria-label="Close task picker" @click="emit('update:modelValue', false)" /></v-card-title>
-      <p class="text-body-2 text-medium-emphasis px-4 mb-2">Each task uses its latest release, which you can change later. Tasks selected from a collection keep the collection order.</p>
+      <p class="text-body-2 text-medium-emphasis px-4 mb-2">New starters always get the published state of a task. Tasks selected from a collection keep the collection order.</p>
       <v-alert v-if="loadError" type="warning" variant="tonal" density="compact" class="mx-4 mb-2 flex-grow-0" role="alert">
         Collections and favorites could not be loaded.
         <v-btn variant="text" size="small" @click="load">Retry</v-btn>
@@ -14,7 +14,7 @@
           <div v-if="collection && !loading" class="d-flex align-center flex-wrap ga-2 mb-2">
             <h3 class="text-subtitle-1 font-weight-medium picker-heading">{{ collection.name }}</h3>
             <v-btn variant="tonal" size="small" prepend-icon="mdi-playlist-check" :disabled="selectableIds.every((id) => selected.includes(id))" @click="select([...new Set([...selected, ...selectableIds])])">Select whole collection ({{ selectableIds.length }})</v-btn>
-            <p v-if="unavailableCount" class="text-caption text-medium-emphasis mb-0 w-100">{{ unavailableCount }} of {{ collection.taskIds.length }} tasks can’t be added because they are archived or have no release.</p>
+            <p v-if="unavailableCount" class="text-caption text-medium-emphasis mb-0 w-100">{{ unavailableCount }} of {{ collection.taskIds.length }} tasks can’t be added because they are archived or not published.</p>
           </div>
           <TaskCatalog
             :key="scope"
@@ -79,7 +79,7 @@ const emptyMessage = computed(() => {
   return collection.value ? 'No active tasks in this collection.' : 'No tasks yet.'
 })
 const rowHint = (task: Task | TaskCollection) => {
-  if (!hasRelease(task)) return 'Needs a release first'
+  if (!hasRelease(task)) return 'Not published yet'
   const used = props.steps.filter((step) => step.taskVersion?.taskId === task.id).length
   return used ? `Already used ${used} ${used === 1 ? 'time' : 'times'}` : undefined
 }

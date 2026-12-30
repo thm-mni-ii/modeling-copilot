@@ -128,7 +128,7 @@
             <v-btn v-if="currentTask.archivedAt" color="primary" variant="flat" prepend-icon="mdi-archive-arrow-up-outline" :loading="taskActionBusy" @click="toggleArchiveTask">Restore task</v-btn>
             <template v-else>
               <v-btn prepend-icon="mdi-folder-outline" variant="text" :disabled="editorBusy || !!taskError" @click="openCollectionPicker(currentTask)">Collections</v-btn>
-              <v-btn data-tour="task-release" variant="text" :disabled="!canRelease" @click="openRelease">Create release</v-btn>
+              <v-btn data-tour="task-release" variant="text" :disabled="!canPublish" @click="openPublish">Publish…</v-btn>
               <v-btn data-tour="task-checkpoint" color="primary" variant="flat" :loading="saving" :disabled="!canSaveCheckpoint" @click="saveVersion('checkpoint')">Save changes</v-btn>
               <TaskFavoriteButton :item-name="currentTask.name" :favorite="favorites.taskIds.includes(currentTask.id)" @toggle="toggleFavorite('tasks', currentTask.id)" />
               <v-btn data-tour="task-archive" icon="mdi-archive-arrow-down-outline" size="small" variant="text" title="Archive task" aria-label="Archive task" :disabled="editorBusy || taskActionBusy" @click="toggleArchiveTask" />
@@ -153,8 +153,8 @@
           </v-alert>
           <template v-else>
             <v-alert v-if="historicalVersion" variant="tonal" density="compact" class="mx-4 mt-4">
-              Viewing {{ currentVersion ? versionLabel(currentVersion) : '' }}.
-              <v-btn variant="text" size="small" @click="selectVersion(currentTask.latestVersionId)">Return to latest version</v-btn>
+              Viewing an earlier state{{ currentVersion ? `: ${versionLabel(currentVersion)}` : '' }}.
+              <v-btn variant="text" size="small" @click="selectVersion(currentTask.latestVersionId)">Return to the latest state</v-btn>
               <v-btn v-if="!currentTask.archivedAt" variant="text" size="small" @click="useVersionAsDraft">Use as draft</v-btn>
             </v-alert>
             <section v-show="editorTab === 'task' && !versionLoading" id="task-text-panel" role="tabpanel" aria-labelledby="task-text-tab" class="task-editor-section">
@@ -184,8 +184,9 @@
                 <p v-if="!guideLanguages.length && !readOnlyTask" class="text-caption text-medium-emphasis mb-0">Select a modeling language under Task first.</p>
               </div>
               <div class="task-setting-field" data-tour="task-setting-solutions">
-                <span id="task-sample-solutions-label" class="task-setting-field__label">Or use released models</span>
+                <span id="task-sample-solutions-label" class="task-setting-field__label">Or use your own models</span>
                 <v-select v-model="selectedSolutionKeys" :items="solutionItems" aria-labelledby="task-sample-solutions-label" :readonly="readOnlyTask || saving" multiple chips :closable-chips="!readOnlyTask && !saving" density="compact" variant="outlined" hide-details />
+                <v-alert v-if="unsuitableSolution" type="error" variant="tonal" density="compact" role="alert">“{{ unsuitableSolution.title }}” cannot be used: {{ unsuitableSolution.reason }}. Learners’ drawings cannot be compared with it. Remove it, or draw the solution in the language of the task.</v-alert>
                 <p v-if="selectedSolutionKeys.length > 1" class="text-caption text-medium-emphasis mb-0">The first one is the basis for variants.</p>
               </div>
               <div class="task-setting-field" data-tour="task-setting-evaluation">
@@ -203,31 +204,31 @@
             </section>
             <section v-show="editorTab === 'publish' && !versionLoading" id="task-publish-panel" role="tabpanel" aria-labelledby="task-publish-tab" class="task-editor-section" data-tour="task-version">
               <div v-if="!readOnlyTask" data-tour="task-checklist">
-                <h3 class="text-subtitle-2 mb-1">Ready for a release?</h3>
-                <v-list density="compact" class="py-0" aria-label="Release checklist">
+                <h3 class="text-subtitle-2 mb-1">Ready to publish?</h3>
+                <v-list density="compact" class="py-0" aria-label="Checklist for publishing">
                   <v-list-item v-for="row in checklist" :key="row.title" :title="row.title" :subtitle="row.detail" @click="editorTab = row.tab">
                     <template #prepend><v-icon :icon="row.state === 'done' ? 'mdi-check-circle' : row.state === 'open' ? 'mdi-alert-circle' : 'mdi-minus-circle-outline'" :color="row.state === 'done' ? 'success' : row.state === 'open' ? 'error' : undefined" :aria-label="row.state === 'done' ? 'Done' : row.state === 'open' ? 'Required' : 'Optional'" /></template>
                     <template #append><v-icon icon="mdi-chevron-right" size="18" /></template>
                   </v-list-item>
                 </v-list>
-                <v-btn class="mt-2" color="primary" variant="tonal" :disabled="!canRelease || openPoints.length > 0" @click="releaseDialog = true">Create release</v-btn>
-                <p class="text-caption text-medium-emphasis mt-1 mb-0">{{ currentTask.latestReleaseId ? 'Learning paths keep the release they use until you change it there.' : 'Learners need a release to start this task.' }}</p>
+                <v-btn class="mt-2" color="primary" variant="tonal" :disabled="!canPublish || openPoints.length > 0" @click="publishDialog = true">Publish…</v-btn>
+                <p class="text-caption text-medium-emphasis mt-1 mb-0">{{ currentTask.latestReleaseId ? 'New starters get the published state everywhere, also in learning paths. You decide what begun work takes over.' : 'Learners can start this task once it is published.' }}</p>
               </div>
               <div>
-                <h3 class="text-subtitle-2 mb-1">Visibility</h3>
-                <p class="text-body-2 mb-2">{{ currentTask.visibility === 'published' ? 'Published in the task catalog. Learners get the complete task there.' : 'Private to administrators. A release can be used in a learning path.' }}</p>
-                <v-btn v-if="!currentTask.archivedAt" data-tour="task-visibility" variant="tonal" :loading="taskActionBusy" :disabled="saving" @click="toggleVisibility">{{ currentTask.visibility === 'published' ? 'Make private' : 'Publish to task catalog' }}</v-btn>
+                <h3 class="text-subtitle-2 mb-1">Task catalog</h3>
+                <p class="text-body-2 mb-2">{{ currentTask.visibility === 'published' ? 'Learners find the complete task in the catalog once it is published.' : 'Learners do not find this task in the catalog. Learning paths can use it.' }}</p>
+                <v-btn v-if="!currentTask.archivedAt" data-tour="task-visibility" variant="tonal" :loading="taskActionBusy" :disabled="saving" @click="toggleVisibility">{{ currentTask.visibility === 'published' ? 'Remove from catalog' : 'Show in catalog' }}</v-btn>
               </div>
-              <h3 class="text-subtitle-2">Versions</h3>
+              <h3 class="text-subtitle-2">History</h3>
               <div v-if="currentVersion" class="d-flex align-center flex-wrap ga-2">
                 <span class="text-body-2">Viewing {{ versionLabel(currentVersion) }}</span>
                 <v-spacer />
-                <v-btn data-tour="task-branch" prepend-icon="mdi-source-branch" variant="text" :loading="taskActionBusy" :disabled="saving" @click="branchTask">Create branch from this version</v-btn>
+                <v-btn data-tour="task-branch" prepend-icon="mdi-source-branch" variant="text" :loading="taskActionBusy" :disabled="saving" @click="branchTask">Create a new task from this state</v-btn>
               </div>
-              <p v-if="!versions.length" class="text-medium-emphasis mb-0">Saved checkpoints and releases appear here.</p>
-              <v-list v-else density="compact" aria-label="Task versions">
-                <v-list-item v-for="version in versions" :key="version.id" :active="version.id === selectedVersionId" :title="versionLabel(version)" :subtitle="`${formatDate(version.createdAt)} · ${ownerLabel(version.createdBy)}`" @click="selectVersion(version.id)">
-                  <template v-if="version.id === currentTask.latestVersionId" #append><span class="text-caption ml-2">Latest</span></template>
+              <p v-if="!versions.length" class="text-medium-emphasis mb-0">Saved and published states appear here.</p>
+              <v-list v-else density="compact" aria-label="History of the task">
+                <v-list-item v-for="version in versions" :key="version.id" :active="version.id === selectedVersionId" :title="versionLabel(version)" :subtitle="[ownerLabel(version.createdBy), usageLabel(version.id)].filter(Boolean).join(' · ')" @click="selectVersion(version.id)">
+                  <template v-if="version.id === currentTask.latestReleaseId || version.id === currentTask.latestVersionId" #append><span class="text-caption ml-2">{{ version.id === currentTask.latestReleaseId ? 'For new starters' : 'Latest draft' }}</span></template>
                 </v-list-item>
               </v-list>
             </section>
@@ -308,9 +309,9 @@
 
     <TaskSolutionEditor v-if="solutionOpen && currentTask" :task-name="currentTask.name" :content-html="contentModel" :solution-xml="solutionXml" :languages="guideLanguages" :saving="solutionSaving" @save="saveSolution" @close="solutionOpen = false" />
 
-    <TaskVariantEditor v-if="openedVariant && currentTask" :key="openedVariant.id" ref="variantEditor" :variant="openedVariant" :solution-xml="solutionXml" :initial-part="variantStart" :languages="guideLanguages" :task-id="currentTask.id" :content="editorContent" :task-name="currentTask.name" :saving="saving" :can-save="canSaveCheckpoint" :can-release="canRelease" @update:variant="replaceVariant" @save="saveVersion('checkpoint')" @release="openRelease" @close="openVariantId = null" />
+    <TaskVariantEditor v-if="openedVariant && currentTask" :key="openedVariant.id" ref="variantEditor" :variant="openedVariant" :solution-xml="solutionXml" :initial-part="variantStart" :languages="guideLanguages" :task-id="currentTask.id" :content="editorContent" :task-name="currentTask.name" :saving="saving" :can-save="canSaveCheckpoint" :can-publish="canPublish" @update:variant="replaceVariant" @save="saveVersion('checkpoint')" @publish="openPublish" @close="openVariantId = null" />
 
-    <DialogReleaseVersion v-if="nextReleaseVersion" v-model="releaseDialog" subject="task" :version-number="nextReleaseVersion" :busy="saving" @confirm="saveVersion('release', $event)" />
+    <TaskPublishDialog v-if="currentTask" v-model="publishDialog" :task-id="currentTask.id" :version="{ baseVersionId: currentTask.latestVersionId, kind: 'release', ...editorContent }" :busy="saving" @confirm="saveVersion('release', $event)" />
   </v-container>
 </template>
 
@@ -326,9 +327,9 @@ import TaskCollectionQuickAdd from '@/components/tasks/TaskCollectionQuickAdd.vu
 import { useTaskCollections } from '@/composables/useTaskCollections'
 import { taskAssignments, useTaskOwners } from '@/composables/useTaskOwners'
 import TaskSolutionEditor from '@/components/tasks/TaskSolutionEditor.vue'
+import TaskPublishDialog from '@/components/tasks/TaskPublishDialog.vue'
 import TaskVariantEditor from '@/components/tasks/TaskVariantEditor.vue'
 import TaskVariantList from '@/components/tasks/TaskVariantList.vue'
-import DialogReleaseVersion from '@/components/dialog/DialogReleaseVersion.vue'
 import { buildTaskConnectionOptions, buildTaskElementOptions, createTaskEditorExtensions, type TaskOptionLanguage } from '@/components/tasks/taskEditorExtensions'
 import AutonomyControls from '@/components/modeling/controls/AutonomyControls.vue'
 import TourBeacon from '@/components/tours/TourBeacon.vue'
@@ -348,13 +349,13 @@ import type { TaskVariant } from '@/services/api/types/guide'
 import type { PackagedLanguage } from '@/utils/modelPackage'
 import { guideElements, plainText } from '@/utils/taskGuide'
 import { newVariant, releaseBlockers, stepProblems, variantBlockers, variantContent } from '@/utils/taskVariants'
-import type { WorkspaceLanguageReference } from '@/services/api/types/model'
-import type { Task, TaskCollection, TaskVersion, TaskVersionInfo, TaskVersionKind } from '@/services/api/types/task'
+import type { ModelVersionInfo, WorkspaceLanguageReference } from '@/services/api/types/model'
+import type { Task, TaskCollection, TaskRollout, TaskUsage, TaskVersion, TaskVersionInfo, TaskVersionKind } from '@/services/api/types/task'
 import { notifyError, notifySuccess } from '@/composables/useNotifications'
 import evaluationService from '@/services/evaluation/evaluation.service'
 import type { EvaluationWorkflow } from '@/services/api/types/evaluation'
 import { linkOf } from '@/collab/storage/workpiece'
-import { nextReleaseVersionNumber, releaseVersionLabel } from '@/utils/versions'
+import { releaseVersionLabel } from '@/utils/versions'
 
 const tasks = ref<Task[]>([])
 const archivedTasks = ref<Task[]>([])
@@ -370,7 +371,9 @@ const versions = ref<TaskVersionInfo[]>([])
 const languages = ref<LanguageOverview[]>([])
 const availableLanguageOptions = ref<{ title: string; value: string }[]>([])
 const loadedLanguages = ref<Record<string, LanguageVersion<DiagramLanguage>>>({})
-const solutionOptions = ref<{ title: string; value: string }[]>([])
+/** `languages`: the language versions the model was drawn in. */
+const solutionOptions = ref<{ title: string; value: string; languages: string[] }[]>([])
+const languageLabels = ref<Record<string, string>>({})
 const catalogOptions = ref(taskCatalogOptions())
 const view = ref('all')
 const route = useRoute()
@@ -429,15 +432,11 @@ const newTaskName = ref('')
 const newTaskCollectionId = ref<string | null>(null)
 const createError = ref('')
 const creating = ref(false)
-const releaseDialog = ref(false)
-const nextReleaseVersion = computed(() => {
-  const latestId = currentTask.value?.latestVersionId
-  const latest = versions.value.find((version) => version.id === latestId)
-  return latestId && !latest ? null : nextReleaseVersionNumber(latest?.versionNumber)
-})
+const publishDialog = ref(false)
 const userStore = useUserStore()
 
 const versionReferenceKey = (entityId: string, versionId: string) => `${entityId}:${versionId}`
+const solutionLanguages = (version: Pick<ModelVersionInfo, 'workspaceLanguages'>) => version.workspaceLanguages.map(({ languageId, versionId }) => versionReferenceKey(languageId, versionId))
 const parseReferenceKey = (value: string) => {
   const separator = value.indexOf(':')
   return { entityId: value.slice(0, separator), versionId: value.slice(separator + 1) }
@@ -471,11 +470,13 @@ const guideLanguages = computed<PackagedLanguage[]>(() =>
 const elementOptions = computed(() => buildTaskElementOptions(selectedTaskLanguages.value))
 const connectionOptions = computed(() => buildTaskConnectionOptions(selectedTaskLanguages.value))
 const formatDate = (date: string) => new Date(date).toLocaleDateString(undefined, { dateStyle: 'medium' })
+const formatTime = (date: string) => new Date(date).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 const taskStatus = (task: Task) => {
   if (task.archivedAt) return `Archived ${formatDate(task.archivedAt)}`
-  if (!task.latestReleaseId) return task.visibility === 'published' ? 'Published · No release' : 'Draft'
-  if (task.visibility === 'published') return task.latestVersionId === task.latestReleaseId ? 'Published' : 'Published · Draft changes'
-  return task.latestVersionId === task.latestReleaseId ? 'Private release' : 'Private release · Draft changes'
+  return [
+    !task.latestReleaseId ? 'Draft' : task.latestVersionId === task.latestReleaseId ? 'Published' : 'Published · Unpublished changes',
+    task.visibility === 'published' ? 'In the catalog' : 'Not in the catalog'
+  ].join(' · ')
 }
 
 const { collections, favorites, loadError: collectionLoadError, load: loadCollections, toggleFavorite, setMemberships, create: createCollection, reorder: reorderCollection, rename: renameCollection, remove: removeCollection } = useTaskCollections()
@@ -677,7 +678,7 @@ const saveMemberships = async () => {
   }
 }
 
-const versionLabel = (version: TaskVersionInfo) => (version.kind === 'release' ? releaseVersionLabel(version) : `Checkpoint · v${version.versionNumber}`)
+const versionLabel = (version: TaskVersionInfo) => `${version.kind === 'release' ? 'Published' : 'Saved'} ${formatTime(version.createdAt)}${version.releaseName ? ` · ${version.releaseName}` : ''}`
 const workspaceLanguages = (): WorkspaceLanguageReference[] =>
   selectedLanguageKeys.value.map((key) => {
     const { entityId: languageId, versionId } = parseReferenceKey(key)
@@ -714,7 +715,7 @@ const nameDirty = computed(() => Boolean(currentTask.value && titleModel.value.t
 const editorDirty = computed(() => !readOnlyTask.value && (contentDirty.value || nameDirty.value))
 const canSaveVersion = computed(() => Boolean(currentTask.value) && comparisonsLoaded.value && !editorBusy.value && !taskActionBusy.value && !readOnlyTask.value && Boolean(titleModel.value.trim()))
 const canSaveCheckpoint = computed(() => canSaveVersion.value && editorDirty.value)
-const canRelease = computed(() => canSaveVersion.value && Boolean(nextReleaseVersion.value) && editorState.value !== releaseState.value)
+const canPublish = computed(() => canSaveVersion.value && editorState.value !== releaseState.value)
 
 // The first sample solution is the complete solution that variants are derived from.
 const solutionXml = ref<string | null>(null)
@@ -724,6 +725,7 @@ const solutionOpen = ref(false)
 const solutionSaving = ref(false)
 let solutionRequest = 0
 let savedSolution: { key: string; xml: string } | null = null
+const foreignSolutionLanguages = ref<Record<string, string[]>>({})
 const loadSolution = async () => {
   const [key] = selectedSolutionKeys.value
   const request = ++solutionRequest
@@ -739,6 +741,7 @@ const loadSolution = async () => {
     const { data } = version && referenced
       ? await taskService.getSampleSolution(version.taskId, version.id, modelId, versionId)
       : await modelService.getVersion((await modelService.get(modelId)).data, versionId)
+    foreignSolutionLanguages.value[key] = solutionLanguages(data)
     if (request === solutionRequest) solutionXml.value = String(data.data.xml ?? '')
   } catch {
     if (request === solutionRequest) solutionError.value = 'The sample solution could not be loaded.'
@@ -753,10 +756,22 @@ const solutionSummary = computed(() => {
   const count = (amount: number, noun: string) => `${amount} ${noun}${amount === 1 ? '' : 's'}`
   return `${count(parts.length - connections, 'element')}, ${count(connections, 'connection')}`
 })
+const languageLabel = (key: string) => languageLabels.value[key] ?? 'another language version'
+/** Why a model cannot be the sample solution; the server refuses it when publishing. */
+const solutionMismatch = (used: string[]) => {
+  const other = used.find((key) => !selectedLanguageKeys.value.includes(key))
+  return other && selectedLanguageKeys.value.length ? `${languageLabel(other)}, this task uses ${selectedLanguageKeys.value.map(languageLabel).join(' and ')}` : null
+}
 const solutionItems = computed(() => {
   const known = new Set(solutionOptions.value.map(({ value }) => value))
-  return [...solutionOptions.value, ...selectedSolutionKeys.value.filter((key) => !known.has(key)).map((value) => ({ title: 'Solution of another author', value }))]
+  const foreign = selectedSolutionKeys.value.filter((key) => !known.has(key)).map((value) => ({ title: 'Solution of another author', value, languages: foreignSolutionLanguages.value[value] ?? [] }))
+  return [...solutionOptions.value, ...foreign].map(({ title, value, languages: used }) => {
+    const reason = solutionMismatch(used)
+    // A selected one must stay removable.
+    return { title, value, reason, props: { subtitle: reason ?? undefined, disabled: Boolean(reason) && !selectedSolutionKeys.value.includes(value) } }
+  })
 })
+const unsuitableSolution = computed(() => solutionItems.value.find(({ value, reason }) => reason && selectedSolutionKeys.value.includes(value)))
 /** Continues the author's own solution model. Someone else's model, or one with newer work in it, stays untouched. */
 const ownSolutionModel = async (name: string) => {
   const [key] = selectedSolutionKeys.value
@@ -780,7 +795,7 @@ const saveSolution = async (xml: string) => {
     const { data: version } = await modelService.createVersion(model, { baseVersionId: model.latestVersionId, workspaceLanguages: workspaceLanguages(), data: { format: 'maxgraph-xml', version: 1, xml, name: model.name }, kind: 'release', releaseName: 'Sample solution' })
     const key = versionReferenceKey(model.id, version.id)
     savedSolution = { key, xml }
-    solutionOptions.value = [{ title: `${model.name} · ${releaseVersionLabel(version)}`, value: key }, ...solutionOptions.value]
+    solutionOptions.value = [{ title: `${model.name} · ${releaseVersionLabel(version)}`, value: key, languages: solutionLanguages(version) }, ...solutionOptions.value]
     selectedSolutionKeys.value = [key, ...selectedSolutionKeys.value.slice(1)]
     solutionOpen.value = false
     notifySuccess('Sample solution ready. Save the task to keep it.')
@@ -791,7 +806,7 @@ const saveSolution = async (xml: string) => {
   }
 }
 
-// What a release still needs; the server checks the same.
+// What publishing still needs; the server checks the same.
 const blockersOf = (variant: TaskVariant) => {
   // Without the solution at hand, only the server can compare with it.
   if (selectedSolutionKeys.value.length && !solutionXml.value) return variantBlockers(variant)
@@ -802,12 +817,12 @@ const checklist = computed(() => {
   const state = (done: boolean, needed = required) => (done ? ('done' as const) : needed ? ('open' as const) : ('optional' as const))
   const text = Boolean(plainText(contentModel.value))
   const solved = selectedSolutionKeys.value.length > 0
-  // Guided tasks from before the variants may be released again without a solution.
+  // Guided tasks from before the variants may be published again without a solution.
   const inherited = Boolean(latestRelease.value?.data.variants?.length && !latestRelease.value.data.sampleSolutions.length)
   return [
     { title: 'Modeling language', detail: selectedLanguageKeys.value.length ? 'Selected' : 'Learners choose one themselves', state: state(selectedLanguageKeys.value.length > 0), tab: 'task' as const },
     { title: 'Complete task text', detail: text ? 'Written' : 'Missing', state: state(text), tab: 'task' as const },
-    { title: 'Complete sample solution', detail: solved ? 'Available' : required && !inherited ? 'Variants need it' : 'Without it there is no automatic evaluation', state: state(solved, required && !inherited), tab: 'solution' as const },
+    { title: 'Complete sample solution', detail: unsuitableSolution.value ? `Unsuitable: ${unsuitableSolution.value.reason}` : solved ? 'Available' : required && !inherited ? 'Variants need it' : 'Without it there is no automatic evaluation', state: unsuitableSolution.value ? ('open' as const) : state(solved, required && !inherited), tab: 'solution' as const },
     ...variants.value.map((variant) => {
       const blockers = blockersOf(variant)
       return { title: `Variant “${variant.name}”`, detail: blockers[0] ?? 'Ready', state: state(!blockers.length), tab: 'variants' as const }
@@ -815,10 +830,10 @@ const checklist = computed(() => {
   ]
 })
 const openPoints = computed(() => checklist.value.filter((row) => row.state === 'open'))
-const openRelease = () => {
+const openPublish = () => {
   const [point] = openPoints.value
   if (!point) {
-    releaseDialog.value = true
+    publishDialog.value = true
     return
   }
   if (!openedVariant.value) editorTab.value = 'publish'
@@ -993,6 +1008,16 @@ const loadSelectedLanguages = async () => {
   )
   if (results.some((result) => result.status === 'rejected')) notifyError('Some workspace languages could not be loaded.')
 }
+const usage = ref<TaskUsage[]>([])
+const loadUsage = async (taskId: string) => {
+  // Only information next to the history; without it the editor works all the same.
+  const { data } = await taskService.usage(taskId).catch(() => ({ data: [] as TaskUsage[] }))
+  if (currentTask.value?.id === taskId) usage.value = data
+}
+const usageLabel = (versionId: string) => {
+  const row = usage.value.find((entry) => entry.versionId === versionId)
+  return row ? `${row.models} begun ${row.models === 1 ? 'model' : 'models'}${row.updated ? `, ${row.updated} of them with a later text or evaluation` : ''}` : ''
+}
 const fetchVersions = async (taskId: string) => {
   const entries: TaskVersionInfo[] = []
   let total = 0
@@ -1013,6 +1038,8 @@ const openTask = async (task: Task, focusContent = false) => {
   comparisonsLoaded.value = false
   versionLoading.value = true
   versions.value = []
+  usage.value = []
+  void loadUsage(task.id)
   latestVersion.value = null
   latestRelease.value = null
   applyVersion(null)
@@ -1119,20 +1146,20 @@ const toggleVisibility = async () => {
   try {
     const { data } = await taskService.update(task.id, { visibility: task.visibility === 'published' ? 'private' : 'published' })
     updateCurrentTask({ ...task, visibility: data.visibility })
-    notifySuccess(data.visibility === 'published' ? 'Task published in the catalog.' : 'Task is now private.')
+    notifySuccess(data.visibility === 'published' ? 'Learners now find the task in the catalog.' : 'Task removed from the catalog.')
   } catch {
     notifyError('The task visibility could not be saved.')
   } finally {
     taskActionBusy.value = false
   }
 }
-const saveVersion = async (kind: TaskVersionKind, releaseName?: string) => {
+const saveVersion = async (kind: TaskVersionKind, rollout?: TaskRollout) => {
   const task = currentTask.value
-  if (!task || (kind === 'release' ? !canRelease.value : !canSaveCheckpoint.value)) return
+  if (!task || (kind === 'release' ? !canPublish.value : !canSaveCheckpoint.value)) return
   const saveContent = kind === 'release' || contentDirty.value
   const blocked = saveContent ? variants.value.find((variant) => variantBlockers(variant).length) : undefined
   if (blocked) {
-    releaseDialog.value = false
+    publishDialog.value = false
     if (!openedVariant.value && guideLanguages.value.length) {
       editorTab.value = 'variants'
       openVariant(blocked.id, blocked.steps.find((_, index) => stepProblems(blocked, index).blocking.length)?.id)
@@ -1152,7 +1179,7 @@ const saveVersion = async (kind: TaskVersionKind, releaseName?: string) => {
       } catch {
         nameError.value = 'The task name could not be saved.'
         editorTab.value = 'task'
-        releaseDialog.value = false
+        publishDialog.value = false
         notifyError(nameError.value)
         return
       }
@@ -1164,7 +1191,7 @@ const saveVersion = async (kind: TaskVersionKind, releaseName?: string) => {
     const { data: saved } = await taskService.createVersion(task.id, {
       baseVersionId: task.latestVersionId,
       kind,
-      ...(kind === 'release' ? { releaseName: releaseName?.trim() || null } : {}),
+      ...(rollout ? { rollout } : {}),
       ...editorContent.value
     })
     updateCurrentTask({
@@ -1178,8 +1205,9 @@ const saveVersion = async (kind: TaskVersionKind, releaseName?: string) => {
     currentVersion.value = saved
     selectedVersionId.value = saved.id
     loadedState.value = versionContent(saved)
-    releaseDialog.value = false
-    notifySuccess(kind === 'release' ? 'Release created.' : 'Task saved.')
+    publishDialog.value = false
+    if (kind === 'release') void loadUsage(task.id)
+    notifySuccess(kind === 'release' ? 'Task published.' : 'Task saved.')
   } catch (caught) {
     notifyError((caught as { response?: { data?: { message?: string } } }).response?.data?.message ?? 'The task version could not be saved.')
   } finally {
@@ -1228,10 +1256,11 @@ const loadCatalogs = async () => {
   languages.value = (await languageService.list(0, 100, { archived: false })).data.items
   const languageReleases = await Promise.all(languages.value.map(async (language) => ({ language, versions: (await languageService.listVersions(language.id, 0, 100)).data.items.filter((version) => version.kind === 'release') })))
   availableLanguageOptions.value = languageReleases.flatMap(({ language, versions: entries }) => entries.map((version) => ({ title: `${language.name} · ${releaseVersionLabel(version)}`, value: versionReferenceKey(language.id, version.id) })))
+  languageLabels.value = Object.fromEntries(languageReleases.flatMap(({ language, versions: entries }) => entries.map((version) => [versionReferenceKey(language.id, version.id), `${language.name} ${version.versionNumber}`])))
   // A shared model keeps its releases in collab-kit, where the API cannot check or read a sample solution.
   const models = (await modelService.list(0, 100, { archived: false })).data.items.filter((model) => !linkOf(model.preferences))
   const releases = await Promise.all(models.map(async (model) => ({ model, versions: (await modelService.listVersions(model, 0, 100)).data.items.filter((version) => version.kind === 'release') })))
-  solutionOptions.value = releases.flatMap(({ model, versions: entries }) => entries.map((version) => ({ title: `${model.name} · ${version.releaseName ?? `v${version.versionNumber}`}`, value: versionReferenceKey(model.id, version.id) })))
+  solutionOptions.value = releases.flatMap(({ model, versions: entries }) => entries.map((version) => ({ title: `${model.name} · ${version.releaseName ?? `v${version.versionNumber}`}`, value: versionReferenceKey(model.id, version.id), languages: solutionLanguages(version) })))
 }
 
 const tourPlan = ref<InstanceType<typeof TourList> | null>(null)

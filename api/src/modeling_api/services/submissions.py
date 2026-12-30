@@ -409,14 +409,11 @@ async def save_assignment(
         mode="json", by_alias=True, include=set(AssignmentData.model_fields)
     )
     reference = data.get("taskVersion")
-    if reference and not await db.task_version.find_one(
-        {
-            "_id": reference["versionId"],
-            "taskId": reference["taskId"],
-            "kind": "release",
-        }
-    ):
-        raise ApiError(422, "INVALID_TASK", "Choose an existing task release.")
+    if reference:
+        task = await db.task.find_one({"_id": reference["taskId"]}, {"latestReleaseId": 1})
+        if not task or not task.get("latestReleaseId"):
+            raise ApiError(422, "INVALID_TASK", "Choose a published task.")
+        reference["versionId"] = task["latestReleaseId"]
     if identifier is None:
         require(is_moderator(user))
         return await insert(

@@ -49,11 +49,10 @@
         ><v-card-text>
           <v-text-field v-model="form.name" label="Title" maxlength="256" />
           <v-textarea v-model="form.description" label="Description" maxlength="10000" />
-          <v-select v-model="taskId" :items="tasks" item-title="name" item-value="id" label="Task (optional)" clearable @update:model-value="chooseTask" />
-          <v-select v-if="taskId" v-model="taskVersionId" :items="taskVersions" item-value="id" :item-title="(version) => version.releaseName || version.versionNumber" label="Task release" />
+          <v-select v-model="taskId" :items="tasks" item-title="name" item-value="id" label="Task (optional)" clearable />
           <v-checkbox v-model="form.archived" label="Archive course · existing runs stay accessible" />
           <v-alert v-if="dialogError" type="error">{{ dialogError }}</v-alert> </v-card-text
-        ><v-card-actions><v-spacer /><v-btn :disabled="busy" @click="editDialog = false">Cancel</v-btn><v-btn color="primary" :loading="busy" :disabled="!form.name.trim() || Boolean(taskId && !taskVersionId)" @click="saveAssignment">Save course settings</v-btn></v-card-actions></v-card
+        ><v-card-actions><v-spacer /><v-btn :disabled="busy" @click="editDialog = false">Cancel</v-btn><v-btn color="primary" :loading="busy" :disabled="!form.name.trim() " @click="saveAssignment">Save course settings</v-btn></v-card-actions></v-card
       ></v-dialog
     >
     <v-dialog v-model="runDialog" max-width="760" :persistent="busy"
@@ -75,7 +74,7 @@ import SubmissionRunForm from '@/components/submissions/SubmissionRunForm.vue'
 import { submissions, submissionError } from '@/services/submissions'
 import taskService from '@/services/task/task.service'
 import type { Assignment, RunData, SubmissionCourse, SubmissionCourseDetail, SubmissionView } from '@/services/api/types/submission'
-import type { Task, TaskVersionInfo } from '@/services/api/types/task'
+import type { Task } from '@/services/api/types/task'
 import SubmissionCourseList from '@/components/submissions/SubmissionCourseList.vue'
 import SubmissionManagementCatalog from '@/components/submissions/SubmissionManagementCatalog.vue'
 import SubmissionRunWorkspace from '@/components/submissions/SubmissionRunWorkspace.vue'
@@ -101,9 +100,7 @@ const editDialog = ref(false)
 const runDialog = ref(false)
 const form = ref({ name: '', description: '', archived: false })
 const tasks = ref<Task[]>([])
-const taskVersions = ref<TaskVersionInfo[]>([])
 const taskId = ref<string | null>(null)
-const taskVersionId = ref<string | null>(null)
 const newRun = (): RunData => ({ name: '', deadline: new Date(Date.now() + 14 * 86400000).toISOString(), state: 'open', participation: 'all', participantIds: [], grants: [] })
 const runForm = ref<RunData>(newRun())
 const load = async () => {
@@ -179,19 +176,11 @@ const enrollmentComplete = async () => {
   await load()
   notice.value = 'You have joined this course. You can submit your model below.'
 }
-const chooseTask = async () => {
-  taskVersionId.value = null
-  try {
-    taskVersions.value = taskId.value ? (await taskService.listVersions(taskId.value, 0, 100)).data.items.filter((v) => v.kind === 'release') : []
-  } catch (cause) {
-    dialogError.value = submissionError(cause)
-  }
-}
 const prepareEditor = async () => {
   dialogError.value = ''
   editDialog.value = true
   try {
-    tasks.value = (await taskService.list(0, 100)).data.items
+    tasks.value = (await taskService.listAll()).filter((task) => task.latestReleaseId)
   } catch (cause) {
     dialogError.value = submissionError(cause)
   }
@@ -199,22 +188,21 @@ const prepareEditor = async () => {
 const newAssignment = () => {
   form.value = { name: '', description: '', archived: false }
   taskId.value = null
-  taskVersionId.value = null
   void prepareEditor()
 }
 const editAssignment = async () => {
   if (!assignment.value) return
   form.value = { name: assignment.value.data.name, description: assignment.value.data.description, archived: assignment.value.archived }
   taskId.value = assignment.value.data.taskVersion?.taskId ?? null
-  await chooseTask()
-  taskVersionId.value = assignment.value.data.taskVersion?.versionId ?? null
   await prepareEditor()
 }
 const saveAssignment = async () => {
   busy.value = true
   dialogError.value = ''
   try {
-    const saved = (await submissions.saveAssignment(assignment.value?.id ?? null, { ...form.value, baseRevision: assignment.value?.revision ?? 0, taskVersion: taskId.value && taskVersionId.value ? { taskId: taskId.value, versionId: taskVersionId.value } : null })).data
+    // The server always takes the published state of the task.
+    const versionId = tasks.value.find((task) => task.id === taskId.value)?.latestReleaseId ?? assignment.value?.data.taskVersion?.versionId
+    const saved = (await submissions.saveAssignment(assignment.value?.id ?? null, { ...form.value, baseRevision: assignment.value?.revision ?? 0, taskVersion: taskId.value && versionId ? { taskId: taskId.value, versionId } : null })).data
     editDialog.value = false
     await router.push({ name: 'Submissions', params: { assignmentId: saved.id }, query: { view: 'management' } })
     await load()

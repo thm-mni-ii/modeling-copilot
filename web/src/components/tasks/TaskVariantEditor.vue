@@ -9,7 +9,7 @@
         <v-spacer />
         <TourBeacon tour-id="tasks-guided-advanced" />
         <span v-if="blockers.length" class="text-body-2 text-error" role="status">{{ blockers.length === 1 ? blockers[0] : `${blockers.length} things are incomplete.` }}</span>
-        <span v-else-if="canSave || canRelease" class="text-body-2 text-medium-emphasis" role="status">{{ canSave ? 'Unsaved changes' : 'Saved, not released yet' }}</span>
+        <span v-else-if="canSave || canPublish" class="text-body-2 text-medium-emphasis" role="status">{{ canSave ? 'Unsaved changes' : 'Saved, not published yet' }}</span>
         <v-menu location="bottom end">
           <template #activator="{ props: menuProps }">
             <v-btn v-bind="menuProps" prepend-icon="mdi-play" append-icon="mdi-chevron-down" variant="tonal" color="primary-dark" :disabled="!draft.steps.length || blockers.length > 0" :title="draft.steps.length ? undefined : 'Add a step to test it'">Test run</v-btn>
@@ -20,7 +20,7 @@
           </v-list>
         </v-menu>
         <v-btn data-tour="guide-save" prepend-icon="mdi-content-save-outline" variant="tonal" color="success" :loading="saving" :disabled="!canSave || blockers.length > 0" @click="saveStep('save')">Save checkpoint</v-btn>
-        <v-btn prepend-icon="mdi-tag-outline" variant="tonal" color="medium-gray" :loading="saving" :disabled="!canRelease || blockers.length > 0" @click="saveStep('release')">Release</v-btn>
+        <v-btn prepend-icon="mdi-tag-outline" variant="tonal" color="medium-gray" :loading="saving" :disabled="!canPublish || blockers.length > 0" @click="saveStep('publish')">Publish…</v-btn>
         <v-btn data-tour="guide-back" prepend-icon="mdi-arrow-left" variant="text" @click="close">Back to task</v-btn>
       </header>
       <v-divider />
@@ -266,8 +266,8 @@ import type { PackagedLanguage } from '@/utils/modelPackage'
 import { applyCanvas, EMPTY_REFERENCE, guideElements, newStep, plainText, pruned, shownCells, stepXml, withAnyLabel } from '@/utils/taskGuide'
 import { changeCount, contents, releaseBlockers, solutionGap, stepChanges, stepProblems, variantBlockers, variantWork, withSolutionCells, withStart } from '@/utils/taskVariants'
 
-const props = defineProps<{ variant: TaskVariant; solutionXml: string | null; initialPart?: string; languages: PackagedLanguage[]; taskId: string; content: TaskVersionContent; taskName: string; saving: boolean; canSave: boolean; canRelease: boolean }>()
-const emit = defineEmits<{ 'update:variant': [variant: TaskVariant]; save: []; release: []; close: [] }>()
+const props = defineProps<{ variant: TaskVariant; solutionXml: string | null; initialPart?: string; languages: PackagedLanguage[]; taskId: string; content: TaskVersionContent; taskName: string; saving: boolean; canSave: boolean; canPublish: boolean }>()
+const emit = defineEmits<{ 'update:variant': [variant: TaskVariant]; save: []; publish: []; close: [] }>()
 
 type TextPart = 'html' | 'hint' | 'success'
 const TONE_ICONS: Record<GuideTone, string> = { normal: '', note: 'mdi-information-outline', tip: 'mdi-lightbulb-on-outline', important: 'mdi-star-outline', attention: 'mdi-alert-outline' }
@@ -508,10 +508,10 @@ const setTrigger = (trigger: TaskGuideStep['trigger']) => {
     return { ...guide, steps: guide.steps.map((row) => (row.id === current.id ? { ...row, ...changes } : row)) }
   })
 }
-const saveStep = (action: 'save' | 'release') => {
+const saveStep = (action: 'save' | 'publish') => {
   flush()
   if (action === 'save') emit('save')
-  else emit('release')
+  else emit('publish')
 }
 const close = () => {
   flush()

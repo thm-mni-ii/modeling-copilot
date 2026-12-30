@@ -179,7 +179,8 @@ async def update_task(task_id: UUID, body: UpdateTask, user: User) -> Document:
 
 async def list_versions(task_id: UUID, skip: int, limit: int, user: User) -> Document:
     task = await get_task(task_id, user)
-    filters: Document = {"taskId": str(task_id)}
+    # States composed for begun work are no versions anybody wrote.
+    filters: Document = {"taskId": str(task_id), "derivedFrom": None}
     if not user.is_admin:
         filters["kind"] = "release"
         if task.get("visibility", "private") != "published":
@@ -230,27 +231,29 @@ async def require_variant_access(version: Document, variant_id: str | None, user
     """A variant may give away part of the solution: learners only see the ones they work on."""
     if variant_id is None or user.is_admin or variant_id == version.get("defaultVariantId"):
         return
-    if not await db.models.find_one({"ownerId": user.id, "taskVersion.versionId": version["id"], "taskVariantId": variant_id}, {"_id": 1}):
+    worked_on = [{"taskVersion.versionId": version["id"]}, {"taskStates.versionId": version["id"]}]
+    if not await db.models.find_one({"ownerId": user.id, "taskVariantId": variant_id, "$or": worked_on}, {"_id": 1}):
         raise not_found()
 
 
-async def _validate_task_references(body: CreateTaskVersion) -> None:
+async def validate_references(version: Document) -> None:
+    """Every model element and connection a text links to exists in the languages of the task."""
+    data = version["data"]
     parser = _TaskReferenceMarkParser()
     try:
-        parser.feed(body.data.content_html)
-        for variant in body.data.variants:
-            parser.feed(variant.content_html or "")
-            for step in variant.steps:
-                for html in (step.html, step.hint, step.success):
-                    parser.feed(html or "")
+        parser.feed(data["contentHtml"])
+        for variant in data.get("variants") or []:
+            parser.feed(variant.get("contentHtml") or "")
+            for step in variant["steps"]:
+                for field in ("html", "hint", "success"):
+                    parser.feed(step.get(field) or "")
     except ApiError:
         raise
     except Exception as error:
         raise ApiError(422, "INVALID_TASK_HTML", "The task HTML is invalid.") from error
 
     selected_versions = {
-        str(reference.language_id): str(reference.version_id)
-        for reference in body.workspace_languages
+        reference["languageId"]: reference["versionId"] for reference in version.get("workspaceLanguages", [])
     }
     catalogs: dict[str, tuple[set[str], set[str]]] = {}
 
@@ -263,19 +266,19 @@ async def _validate_task_references(body: CreateTaskVersion) -> None:
                 "A task reference points to a language that is not selected for the task.",
             )
         if language_id not in catalogs:
-            version = await db.language_versions.find_one(
+            language = await db.language_versions.find_one(
                 {"_id": version_id, "languageId": language_id}
             )
-            if version is None:
+            if language is None:
                 raise not_found()
             elements = {
                 str(element.get("type"))
-                for element in version.get("data", {}).get("elements", [])
+                for element in language.get("data", {}).get("elements", [])
                 if element.get("type") is not None
             }
             connections = {
                 str(connection.get("type"))
-                for connection in version.get("data", {}).get("connections", [])
+                for connection in language.get("data", {}).get("connections", [])
                 if connection.get("type") is not None
             }
             catalogs[language_id] = (elements, connections)
@@ -328,6 +331,61 @@ async def _validate_sample_solutions(body: CreateTaskVersion, user: User) -> Non
             )
 
 
+async def solution_models(references: list[Document]) -> list[str]:
+    solutions = []
+    for reference in references:
+        solution = await db.model_versions.find_one({"_id": reference["versionId"], "modelId": reference["modelId"]})
+        solutions.append(solution["data"]["xml"])
+    return solutions
+
+
+async def _language_label(reference: Document) -> str:
+    language = await db.languages.find_one({"_id": reference["languageId"]}, {"name": 1})
+    version = await db.language_versions.find_one({"_id": reference["versionId"]}, {"versionNumber": 1})
+    return f"{(language or {}).get('name', 'an unknown language')} {(version or {}).get('versionNumber', '')}".strip()
+
+
+async def _validate_language_fit(fields: Document) -> None:
+    """Sample solutions, start models and steps are drawn in the languages of the task, in exactly these versions.
+
+    Learners' drawings are compared with them element by element; another version would silently count as wrong.
+    """
+    from modeling_api.services.synonym_glossary import known_types, language_versions
+
+    references = fields["workspaceLanguages"]
+    if not references:
+        return
+    selected = {(reference["languageId"], reference["versionId"]) for reference in references}
+    used = " and ".join([await _language_label(reference) for reference in references])
+    drawings: list[tuple[str, str]] = []
+    for reference in fields["data"]["sampleSolutions"]:
+        solution = await db.model_versions.find_one({"_id": reference["versionId"], "modelId": reference["modelId"]})
+        model = await db.models.find_one({"_id": reference["modelId"]}, {"name": 1})
+        name = f"Sample solution “{(model or {}).get('name') or solution['data'].get('name') or 'Untitled'}”"
+        for language in solution.get("workspaceLanguages", []):
+            if (language["languageId"], language["versionId"]) not in selected:
+                raise ApiError(
+                    422, "SAMPLE_SOLUTION_LANGUAGE",
+                    f"{name} uses {await _language_label(language)}, this task uses {used}. "
+                    "Learners' drawings cannot be compared with it. Choose or draw a solution in the language of the task.",
+                )
+        drawings.append((name, solution["data"]["xml"]))
+    for variant in fields["data"]["variants"]:
+        if variant.get("startModel"):
+            drawings.append((f"The start model of variant “{variant['name']}”", variant["startModel"]["xml"]))
+        drawings.append((f"The steps of variant “{variant['name']}”", variant["referenceXml"]))
+    if not drawings:
+        return
+    elements, connections = known_types(await language_versions(references))
+    for name, xml in drawings:
+        for content in task_variants.contents(xml).values():
+            if content.type not in (elements if content.ends is None else connections):
+                raise ApiError(
+                    422, "DRAWING_LANGUAGE",
+                    f"{name} contains “{content.label or content.type}”, whose type does not exist in {used}. Draw it again in the language of the task.",
+                )
+
+
 async def _validate_evaluation_workflows(body: CreateTaskVersion) -> None:
     names = body.data.evaluation_workflows
     if len(names) != len(set(names)):
@@ -348,10 +406,7 @@ async def _validate_variants(fields: Document, kind: str, latest_release_id: str
         return
     if not text_of(fields["data"]["contentHtml"]):
         raise ApiError(422, "TASK_TEXT_REQUIRED", "A task with variants needs its complete text.")
-    solutions = []
-    for reference in fields["data"]["sampleSolutions"]:
-        solution = await db.model_versions.find_one({"_id": reference["versionId"], "modelId": reference["modelId"]})
-        solutions.append(solution["data"]["xml"])
+    solutions = await solution_models(fields["data"]["sampleSolutions"])
     # Guided tasks released before variants existed may still lack the complete solution.
     latest = await db.task_version.find_one({"_id": latest_release_id}) if latest_release_id else None
     inherited = latest and latest["data"].get("variants") and not latest["data"].get("sampleSolutions")
@@ -384,12 +439,13 @@ def _version_content(version: Document) -> Document:
     }
 
 
-async def create_version(task_id: UUID, body: CreateTaskVersion, user: User) -> Document:
+async def prepare_version(task_id: UUID, body: CreateTaskVersion, user: User) -> tuple[Document, Document]:
+    """The task and the validated fields of its next version; nothing is stored yet."""
     _require_admin(user)
     task = await get_task(task_id, user)
     if task["latestVersionId"] != (str(body.base_version_id) if body.base_version_id else None):
         raise conflict()
-    fields = body.model_dump(mode="json", by_alias=True, exclude={"base_version_id"})
+    fields = body.model_dump(mode="json", by_alias=True, exclude={"base_version_id", *(() if body.rollout else ("rollout",))})
     base = await db.task_version.find_one({"_id": str(body.base_version_id), "taskId": str(task_id)}) if body.base_version_id else None
     if "variants" not in body.data.model_fields_set and base:
         # A client that does not know variants must not drop them.
@@ -424,11 +480,24 @@ async def create_version(task_id: UUID, body: CreateTaskVersion, user: User) -> 
                     "TASK_LANGUAGE_NOT_RELEASED",
                     "Task releases can use released language versions only.",
                 )
-    await _validate_task_references(body)
+    await validate_references(fields)
     await _validate_sample_solutions(body, user)
     await _validate_evaluation_workflows(body)
+    if body.kind == "release":
+        await _validate_language_fit(fields)
     await _validate_variants(fields, body.kind, task.get("latestReleaseId"))
     fields["data"]["contentDocument"] = content["data"]["contentDocument"]
+    return task, fields
+
+
+async def create_version(task_id: UUID, body: CreateTaskVersion, user: User) -> Document:
+    from modeling_api.services import task_publishing
+
+    task, fields = await prepare_version(task_id, body, user)
+    if body.kind == "release":
+        consequences, states = await task_publishing.analyse(task, fields)
+        if consequences["problems"]:
+            raise ApiError(409, "TASK_USED_IN_PATHS", " ".join(consequences["problems"]))
     result = await save_version(
         db.task,
         db.task_version,
@@ -439,10 +508,7 @@ async def create_version(task_id: UUID, body: CreateTaskVersion, user: User) -> 
         fields,
     )
     if body.kind == "release":
-        await db.task.update_one(
-            {"_id": str(task_id)},
-            {"$set": {"latestReleaseId": result["id"]}},
-        )
+        await task_publishing.publish(task, result, consequences, states, user)
     return result
 
 

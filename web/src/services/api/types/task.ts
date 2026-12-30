@@ -38,6 +38,38 @@ export interface TaskData {
   variants?: TaskVariant[]
 }
 
+/** What publishing means for work that has already begun. */
+export interface TaskRollout {
+  text: 'new' | 'offer' | 'enforce'
+  evaluation: 'new' | 'all'
+}
+
+export interface PublishPart {
+  changed: boolean
+  affected: number
+  blocked: { models: number; reason: string }[]
+}
+
+export interface PublishPreview {
+  /** Models learners have begun and not completed. */
+  started: number
+  stations: string[]
+  text: PublishPart
+  evaluation: PublishPart
+  newStartersOnly: string[]
+  /** `name`: the variant with its own text, null for the complete task. */
+  texts: { name: string | null; before: string; after: string }[]
+  hints: string[]
+  problems: string[]
+}
+
+/** Begun models by the published state their language, start model and steps come from. */
+export interface TaskUsage {
+  versionId: ApiId
+  models: number
+  updated: number
+}
+
 export interface TaskVersionInfo extends ApiVersionInfo {
   taskId: ApiId
   kind: TaskVersionKind
@@ -59,6 +91,7 @@ export interface CreateTaskVersion {
   kind: TaskVersionKind
   releaseName?: string | null
   description?: string | null
+  rollout?: TaskRollout
   workspaceLanguages: WorkspaceLanguageReference[]
   data: TaskData
 }

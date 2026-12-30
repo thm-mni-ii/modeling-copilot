@@ -2,8 +2,7 @@
   <!-- Adds a task or people to the chosen rooms of a course afterwards, the same way an import does; a bar under the row or the selection. -->
   <GroupBarFrame v-if="target" :busy="adding" @close="emit('close')">
     <template v-if="target.kind === 'task'">
-      <v-select :model-value="taskId" :items="tasks" item-title="name" item-value="id" label="Task" :loading="loadingTasks" autofocus single-line hide-details class="group-bar__field" variant="outlined" color="primary" density="compact" @update:model-value="chooseTask" />
-      <v-select v-model="versionId" :items="versions[taskId ?? ''] ?? []" :item-title="releaseLabel" item-value="id" label="Release" :disabled="!taskId" single-line hide-details class="group-bar__field" variant="outlined" color="primary" density="compact" />
+      <v-select v-model="taskId" :items="tasks" item-title="name" item-value="id" label="Task" :loading="loadingTasks" autofocus single-line hide-details class="group-bar__field" variant="outlined" color="primary" density="compact" />
     </template>
     <v-text-field v-else v-model="people" placeholder="Login name or email, several separated by commas" aria-label="Login name or email" autofocus single-line hide-details class="group-bar__field" variant="outlined" color="primary" density="compact" @keyup.enter="add" />
     <span class="text-caption text-medium-emphasis">{{ note }}</span>
@@ -38,7 +37,7 @@ const emit = defineEmits<{ close: []; added: []; chosen: [AddChoice] }>()
 /** As in the import: how many groups one request takes at most (MAX_GROUPS in api/…/schemas/group_work.py). */
 const BATCH = 10
 
-const { tasks, loadingTasks, versions, taskId, versionId, releaseLabel, chooseTask, reset } = useTaskPicker()
+const { tasks, loadingTasks, taskId, versionId, reset } = useTaskPicker()
 const people = ref('')
 const adding = ref(false)
 
@@ -106,7 +105,7 @@ watch(
     if (!target) return
     people.value = ''
     if (target.kind === 'task') await reset()
-    else taskId.value = versionId.value = null
+    else taskId.value = null
   },
   { immediate: true }
 )

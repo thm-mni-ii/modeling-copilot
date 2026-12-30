@@ -13,14 +13,16 @@ from modeling_api.schemas.models import ModelVersion
 from modeling_api.schemas.tasks import (
     CreateTask,
     CreateTaskVersion,
+    PublishPreview,
     StartDraftGuideCheck,
     Task,
+    TaskUsage,
     TaskVersion,
     TaskVersionInfo,
     TaskVisibility,
     UpdateTask,
 )
-from modeling_api.services import guides, tasks as service
+from modeling_api.services import guides, task_publishing, tasks as service
 
 router = APIRouter(prefix="/tasks", tags=["Tasks"])
 
@@ -129,6 +131,27 @@ async def create_version(
     user: CurrentUser,
 ) -> TaskVersion:
     return TaskVersion.model_validate(await service.create_version(task_id, body, user))
+
+
+@router.post(
+    "/{task_id}/publish-preview",
+    summary="Preview the consequences of publishing",
+    description="Validates the submitted release like publishing would and reports what it means for begun work and "
+                "learning paths. Nothing is stored. Administrator access is required.",
+)
+async def preview_publishing(task_id: UUID, body: CreateTaskVersion, user: CurrentUser) -> PublishPreview:
+    return PublishPreview.model_validate(await task_publishing.preview(task_id, body, user))
+
+
+@router.get(
+    "/{task_id}/usage",
+    summary="Count begun models by release",
+    description="Administrator access is required.",
+)
+async def get_usage(task_id: UUID, user: CurrentUser) -> list[TaskUsage]:
+    if not user.is_admin:
+        raise ApiError(403, "FORBIDDEN", "This action requires administrator access.")
+    return [TaskUsage.model_validate(row) for row in await task_publishing.usage(str(task_id))]
 
 
 @router.get(

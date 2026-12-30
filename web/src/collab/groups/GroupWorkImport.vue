@@ -57,7 +57,6 @@
       <div v-for="caseStudy in csv.caseStudies" :key="caseStudy" class="d-flex align-center ga-3 mb-2">
         <span class="case-study">F{{ caseStudy }}</span>
         <v-select :model-value="choices[caseStudy].taskId" :items="tasks" item-title="name" item-value="id" label="Task" density="compact" hide-details :loading="loadingTasks" @update:model-value="chooseTask(caseStudy, $event)" />
-        <v-select v-model="choices[caseStudy].versionId" :items="versions[choices[caseStudy].taskId ?? ''] ?? []" :item-title="releaseLabel" item-value="id" label="Release" density="compact" hide-details :disabled="!choices[caseStudy].taskId" class="release" />
       </div>
 
       <!-- Each problem once, with what to do; the table below shows only what applying does. -->
@@ -188,7 +187,7 @@ import { notifyError } from '@/composables/useNotifications'
 import { apiErrorMessage } from '@/collab/kit/collabKit'
 import httpClient from '@/services/api/httpClient'
 import taskService from '@/services/task/task.service'
-import type { Task, TaskVersionInfo } from '@/services/api/types/task'
+import type { Task } from '@/services/api/types/task'
 import { collabSettings } from '@/collab/settings/collabSettings'
 import { saveTextFile } from '@/utils/modelPersistence'
 import { sendGroups, type AppliedRoom } from './groupWork'
@@ -215,11 +214,8 @@ const failure = ref('')
 const reading = ref(false)
 const tasks = shallowRef<Task[]>([])
 const loadingTasks = ref(false)
-// Per case study the task and its release; the releases of each task are loaded once.
+// Per case study the task and its published state.
 const choices = reactive<Record<string, Choice>>({})
-const versions = reactive<Record<string, TaskVersionInfo[]>>({})
-
-const releaseLabel = (version: TaskVersionInfo) => (version.releaseName ? `${version.releaseName} · v${version.versionNumber}` : `v${version.versionNumber}`)
 
 const load = async (files: File | File[] | null | undefined) => {
   const file = Array.isArray(files) ? files[0] : files
@@ -265,26 +261,15 @@ const drop = (event: DragEvent) => {
   if (dropped) file.value = [dropped]
 }
 
-const chooseTask = async (caseStudy: string, taskId: string | null) => {
-  const choice = choices[caseStudy]
-  choice.taskId = taskId
-  choice.versionId = null
-  if (!taskId) return
-  try {
-    versions[taskId] ??= (await taskService.listVersions(taskId, 0, 100)).data.items.filter((version) => version.kind === 'release')
-  } catch {
-    notifyError('The releases of this task could not be loaded.')
-    return
-  }
-  // As in "From task": the latest release, unless another task was chosen meanwhile.
-  if (choice.taskId === taskId) choice.versionId = tasks.value.find((task) => task.id === taskId)?.latestReleaseId ?? versions[taskId][0]?.id ?? null
+const chooseTask = (caseStudy: string, taskId: string | null) => {
+  choices[caseStudy] = { taskId, versionId: tasks.value.find((task) => task.id === taskId)?.latestReleaseId ?? null }
 }
 
 /** Gives each case study without a choice the task with its number; a choice made by hand stays. */
 const assignByNumber = () => {
   for (const caseStudy of csv.value?.caseStudies ?? []) {
     const task = tasks.value.find((item) => numberOf(item) === caseStudy)
-    if (task && !choices[caseStudy].taskId) void chooseTask(caseStudy, task.id)
+    if (task && !choices[caseStudy].taskId) chooseTask(caseStudy, task.id)
   }
 }
 
@@ -565,7 +550,7 @@ const create = async () => {
 onMounted(async () => {
   loadingTasks.value = true
   try {
-    tasks.value = (await taskService.list(0, 100, { visibility: 'published' })).data.items
+    tasks.value = (await taskService.list(0, 100, { visibility: 'published' })).data.items.filter((task) => task.latestReleaseId)
     // The CSV may be loaded before the tasks are there.
     assignByNumber()
   } catch {
@@ -685,10 +670,6 @@ onMounted(async () => {
 .case-study {
   min-width: 96px;
   font-weight: 600;
-}
-
-.release {
-  max-width: 220px;
 }
 
 /* The table lies in the tinted alert and takes its color. */

@@ -12,7 +12,7 @@ from modeling_api.schemas.learning_paths import SaveTemplate, PathModelContext
 from modeling_api.schemas.challenges import ChallengeConfig, StartStep
 from modeling_api.schemas.models import CreateModel, CreateModelVersion
 from modeling_api.schemas.learning_path_documents import LearningPathRunFields
-from modeling_api.services import models, task_variants, tasks, surveys, survey_sessions, evaluations
+from modeling_api.services import models, task_publishing, task_variants, tasks, surveys, survey_sessions, evaluations
 from modeling_api.services.learning_path_access import require_template_access, require_run_access, template_visibility, can_open_locked_steps
 from modeling_api.services.learning_path_store import (
     step_document,
@@ -82,6 +82,22 @@ async def get_template(template_id, user, existing_run=False):
     return template_view(doc)
 
 
+async def station_release(step, template_id):
+    """Stations start with what is published now; an existing one that does not fit it yet keeps its release."""
+    task = await db.task.find_one({"_id": str(step.task_version.task_id)}, {"latestReleaseId": 1})
+    if not task or not task.get("latestReleaseId"):
+        raise not_found()
+    settings = step_document(step, template_id)["task"]
+    problem = task_publishing.station_problem(settings, await db.task_version.find_one({"_id": task["latestReleaseId"]}))
+    if problem is None:
+        return UUID(task["latestReleaseId"])
+    stored = await db.learning_path_template_steps.find_one({"_id": str(step.id), "templateId": str(template_id), "task.taskId": settings["taskId"]})
+    release = stored and await db.task_version.find_one({"_id": stored["task"]["releaseId"]})
+    if release is None or task_publishing.station_problem(settings, release):
+        raise ApiError(422, "STATION_DOES_NOT_FIT", f"“{step.title}” {problem}.")
+    return UUID(release["_id"])
+
+
 async def save_template(body: SaveTemplate, user, template_id=None):
     require_admin(user)
     is_new = template_id is None
@@ -96,14 +112,7 @@ async def save_template(body: SaveTemplate, user, template_id=None):
                 await surveys.render(survey_id, user, survey_mode)
         if step.type == "survey":
             continue
-        release = await tasks.ensure_release_reference(
-            step.task_version.task_id, step.task_version.version_id, user
-        )
-        task_variants.find(release["data"], step.task_variant_id)
-        if step.minimum_score_percent is not None and not release.get("data", {}).get("sampleSolutions"):
-            raise ApiError(422, "EVALUATION_REFERENCES_REQUIRED", "A minimum score requires a released sample solution.")
-        if step.help_feedback is not None and not release.get("data", {}).get("sampleSolutions"):
-            raise ApiError(422, "EVALUATION_REFERENCES_REQUIRED", "Automatic help feedback requires a released sample solution.")
+        step.task_version.version_id = await station_release(step, template_id)
         if body.published and not body.archived:
             task = await db.task.find_one(
                 {

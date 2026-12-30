@@ -184,4 +184,9 @@ MIGRATIONS = (
         "modeling_api.db.migrations.versions.v33_start_model_examples.migration",
         ("32_undirected_connections",),
     ),
+    Migration(
+        "34_current_task_releases",
+        "modeling_api.db.migrations.versions.v34_current_task_releases.migration",
+        ("33_start_model_examples",),
+    ),
 )
