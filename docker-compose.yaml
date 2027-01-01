@@ -109,9 +109,27 @@ services:
     restart: "no"
 
   agents:
-    image: modeling-copilot/agents:v4
+    image: modeling-copilot/agents:v7
     build: ./agents
     profiles: [agents]
+
+  # Optional model server on an NVIDIA GPU instead of the CPU server in the cluster (see agents/README.md).
+  # No authentication: local development only, bound to 127.0.0.1.
+  agents-gpu:
+    image: ollama/ollama:0.40.23
+    profiles: [gpu]
+    environment:
+      # Same value as context_window of the model `local` in agents/config/models.yaml.
+      OLLAMA_CONTEXT_LENGTH: 32768
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - agents-gpu-models:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]
+    restart: unless-stopped
 
   # Optional local tracing backend: docker compose --profile observability up -d phoenix
   # Pods send spans to http://host.docker.internal:6006 (set PHOENIX_COLLECTOR_ENDPOINT for agents-sync).
@@ -271,6 +289,8 @@ services:
       # Pods reach the host MongoDB this way in kind (see agents/docs/baseline-plan.md, section 12).
       MONGODB_URI: mongodb://admin:admin@host.docker.internal:27222/?authSource=admin
       AGENTS_SERVICE_KEY: ${AGENTS_SERVICE_KEY:-dev-agents-service-key}
+      LOCAL_MODEL_BASE_URL: ${LOCAL_MODEL_BASE_URL:-}
+      LOCAL_MODEL: ${LOCAL_MODEL:-}
       ROUTER_BASE_URL: ${ROUTER_BASE_URL:-}
       ROUTER_API_KEY: ${ROUTER_API_KEY:-}
       ROUTER_MODEL: ${ROUTER_MODEL:-}
@@ -398,6 +418,7 @@ services:
     profiles: [workflow-services]
 
 volumes:
+  agents-gpu-models:
   mongo-data:
   dagu-data:
   ck-mongo-data:

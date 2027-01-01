@@ -25,13 +25,13 @@ AUTH_TIMEOUT_SECONDS = 5
 
 
 class AgentSessionCreate(BaseModel):
-    definition_id: str = "baseline-assistant"
-    model_id: str | None = None
+    definition_id: str
+    test: bool = False  # administrators only: run the saved draft
 
 
 @router.post("", status_code=201)
 async def create_agent_session(body: AgentSessionCreate, user: CurrentUser):
-    return await agents.create_session(user, body.definition_id, body.model_id)
+    return await agents.create_session(user, body.definition_id, body.test)
 
 
 @router.get("")
@@ -120,5 +120,5 @@ async def agent_session_ws(websocket: WebSocket, session_id: str, after_seq: int
         logger.warning("Agent websocket failed: %s", type(error).__name__)
     try:
         await websocket.close(code)
-    except RuntimeError:
+    except (RuntimeError, WebSocketDisconnect):
         pass  # already closed by the browser

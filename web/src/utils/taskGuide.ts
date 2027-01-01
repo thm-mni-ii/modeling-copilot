@@ -40,6 +40,9 @@ const keepOnly = (document: Document, ids: ReadonlySet<string>) => {
   for (const cell of content) if (!kept.has(idOf(cell))) cell.remove()
 }
 
+/** Typed elements and connections of a stored model. */
+export const modelCells = (xml: string) => contentOf(parse(xml)).filter(typeOf)
+
 const serialize = (document: Document) => new XMLSerializer().serializeToString(document)
 
 /** What the canvas shows for a step: a step with a button expects nothing, so it shows the state before it. */

@@ -30,8 +30,12 @@ if [ -z "$cached" ] || [ "$(cat "/state/$key" 2>/dev/null || true)" != "$digest"
 fi
 kube_in apply -f - < agents/infra/kubernetes.yaml
 kube_in apply -f - < agents/infra/dev/kubernetes.yaml
-# Optional router and tracing settings are only added when set.
+[ -n "${LOCAL_MODEL_BASE_URL:-}" ] || kube_in apply -f - < agents/infra/models.yaml
+# Optional model server, router and tracing settings are only added when set.
 set -- --from-literal=MONGODB_URI="$MONGODB_URI" --from-literal=AGENTS_SERVICE_KEY="$AGENTS_SERVICE_KEY"
+# An external server replaces the one in the cluster: the secret overrides the values of agent-config.
+[ -z "${LOCAL_MODEL_BASE_URL:-}" ] || set -- "$@" --from-literal=LOCAL_MODEL_BASE_URL="$LOCAL_MODEL_BASE_URL"
+[ -z "${LOCAL_MODEL:-}" ] || set -- "$@" --from-literal=LOCAL_MODEL="$LOCAL_MODEL"
 [ -z "${ROUTER_BASE_URL:-}" ] || set -- "$@" --from-literal=ROUTER_BASE_URL="$ROUTER_BASE_URL"
 [ -z "${ROUTER_API_KEY:-}" ] || set -- "$@" --from-literal=ROUTER_API_KEY="$ROUTER_API_KEY"
 [ -z "${ROUTER_MODEL:-}" ] || set -- "$@" --from-literal=ROUTER_MODEL="$ROUTER_MODEL"
@@ -39,14 +43,18 @@ set -- --from-literal=MONGODB_URI="$MONGODB_URI" --from-literal=AGENTS_SERVICE_K
 [ -z "${LANGFUSE_BASE_URL:-}" ] || set -- "$@" --from-literal=LANGFUSE_BASE_URL="$LANGFUSE_BASE_URL"
 [ -z "${LANGFUSE_PUBLIC_KEY:-}" ] || set -- "$@" --from-literal=LANGFUSE_PUBLIC_KEY="$LANGFUSE_PUBLIC_KEY"
 [ -z "${LANGFUSE_SECRET_KEY:-}" ] || set -- "$@" --from-literal=LANGFUSE_SECRET_KEY="$LANGFUSE_SECRET_KEY"
-kube -n "$ns" create secret generic agent-secrets "$@" --dry-run=client -o yaml | kube_in apply -f -
+# The orchestrator reads the secret only when it starts.
+secret=$(kube -n "$ns" create secret generic agent-secrets "$@" --dry-run=client -o yaml | kube_in apply -f -)
+case "$secret" in *configured) changed=1 ;; esac
 # Also cover a rebuilt local image whose tag was left unchanged.
 [ -z "$changed" ] || kube -n "$ns" rollout restart deployment/agent-orchestrator
 kube -n "$ns" rollout status deployment/agent-orchestrator --timeout=180s
-kube -n "$ns" rollout status deployment/agent-models --timeout=900s
-model=$(kube -n "$ns" get configmap agent-config -o jsonpath='{.data.LOCAL_MODEL}')
-if ! kube -n "$ns" exec deploy/agent-models -- ollama list | grep -Fq "$model"; then
-  kube -n "$ns" exec deploy/agent-models -- ollama pull "$model"
+if [ -z "${LOCAL_MODEL_BASE_URL:-}" ]; then
+  kube -n "$ns" rollout status deployment/agent-models --timeout=900s
+  model=${LOCAL_MODEL:-$(kube -n "$ns" get configmap agent-config -o jsonpath='{.data.LOCAL_MODEL}')}
+  if ! kube -n "$ns" exec deploy/agent-models -- ollama list | grep -Fq "$model"; then
+    kube -n "$ns" exec deploy/agent-models -- ollama pull "$model"
+  fi
 fi
 printf '%s' "$fingerprint" > "/state/$key.source"
 printf '%s' "$digest" > "/state/$key"

@@ -108,6 +108,21 @@ const router = createRouter({
       component: () => import('../views/ViewLearningPaths.vue')
     },
     {
+      path: '/agents',
+      name: 'Agents',
+      component: () => import('../views/ViewAgents.vue')
+    },
+    {
+      path: '/agents/tools',
+      name: 'AgentTools',
+      component: () => import('../views/ViewAgentTools.vue')
+    },
+    {
+      path: '/agents/:id/edit',
+      name: 'AgentEditor',
+      component: () => import('../views/ViewAgentEditor.vue')
+    },
+    {
       path: '/surveys/:id?/edit',
       name: 'SurveyEditor',
       component: () => import('../views/ViewSurveyEditor.vue')

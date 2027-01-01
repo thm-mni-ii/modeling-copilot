@@ -24,6 +24,7 @@ const administrationItems: NavigationItem[] = [
   { title: 'Evaluation Lab', description: 'Manage synonyms, run submission test cases and analyze workflow results live.', icon: 'mdi-flask-outline', route: 'EvaluationLab' },
   { title: 'Path templates', description: 'Build and publish learning paths with tasks and surveys.', icon: 'mdi-map-plus', route: 'LearningPathTemplates' },
   { title: 'Surveys', description: 'Create, edit, and publish questionnaires.', icon: 'mdi-form-select', route: 'Surveys' },
+  { title: 'Agents', description: 'Define, test, and publish AI agents.', icon: 'mdi-robot-outline', route: 'Agents' },
   { title: 'Collaboration', description: 'Manage collaboration rooms, groups, and shared models.', icon: 'mdi-account-group-outline', route: 'Collab' }
 ]
 

@@ -2,6 +2,9 @@
 
 Stand: 17.12.2026 · Status: Baseline S0–S7 umgesetzt
 
+Fortsetzung: Subagenten, Rückfragen, Freigaben und die Oberfläche für Definitionen
+stehen in [definition-platform.md](definition-platform.md).
+
 Dieser Plan legt fest, wie die Baseline des agentischen Systems als eigene
 Subkomponente `agents/` entsteht. Er ist die Referenz für jede Stufe. Was hier
 nicht steht, gehört nicht in die Baseline. Abweichungen werden erst hier

@@ -1,0 +1,55 @@
+# Model server on the CPU of the cluster (LOCAL_MODEL_BASE_URL in agent-config). Not needed with an external server.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: agent-models
+  namespace: agent-runtime
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 10Gi
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-models
+  namespace: agent-runtime
+  labels: {app.kubernetes.io/name: agent-models, app.kubernetes.io/part-of: agents}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: agent-models}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: agent-models, app.kubernetes.io/part-of: agents}
+    spec:
+      containers:
+        - name: ollama
+          image: ollama/ollama:0.40.23
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: OLLAMA_KEEP_ALIVE, value: 24h}
+          ports: [{name: http, containerPort: 11434}]
+          readinessProbe: {httpGet: {path: /, port: http}, periodSeconds: 5}
+          resources:
+            requests: {cpu: 500m, memory: 2Gi}
+            limits: {cpu: "4", memory: 4Gi}
+          volumeMounts: [{name: models, mountPath: /root/.ollama}]
+      volumes:
+        - name: models
+          persistentVolumeClaim: {claimName: agent-models}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-models
+  namespace: agent-runtime
+spec:
+  type: ClusterIP
+  selector: {app.kubernetes.io/name: agent-models}
+  ports:
+    - {name: http, port: 11434, targetPort: http}

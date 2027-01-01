@@ -1,0 +1,79 @@
+id: guided-feedback
+version: 1
+title: Geführtes Feedback
+description: Ordnet die Frage ein, prüft bei Bedarf intern das Diagramm und gibt dann einen Hinweis oder eine Erklärung
+kind: flow
+model: local
+instructions: |
+  You support a student who works on a diagram in the Modeling Copilot. Answer in the language of the student.
+flow:
+  entry: classify
+  state:
+    - name: diagnosis
+      type: object
+      description: Most important issue of the diagram; only for later steps
+  nodes:
+    - type: router
+      id: classify
+      title: Anliegen einordnen
+      instructions: Decide what the last message of the student is about.
+      branches:
+        - {name: diagram, description: The student asks about the own diagram or the task, target: diagnose}
+        - {name: concept, description: The student asks for the meaning of a modeling concept, target: explain}
+        - {name: unclear, description: The message does not say what the student needs, target: clarify}
+      fallback: explain
+    - type: input
+      id: clarify
+      title: Nachfragen
+      question: Worum geht es dir gerade, um dein Diagramm oder um einen Begriff?
+      next: [classify]
+    - type: agent
+      id: diagnose
+      title: Diagramm prüfen
+      instructions: |
+        Compare the diagram with the task. Find the single most important issue that relates to the question of the
+        student. Do not address the student.
+      reads: [task, diagram]
+      response_format:
+        json_schema:
+          type: object
+          properties:
+            issue_found: {type: boolean, description: False if the diagram fits the task}
+            place: {type: string, description: Label of an existing element next to the issue}
+            observation: {type: string, description: What you observe and why it matters}
+          required: [issue_found, place, observation]
+      writes: diagnosis
+      next: [assess]
+    - type: router
+      id: assess
+      title: Befund vorhanden?
+      decide_by: rules
+      branches:
+        - name: issue
+          condition: {field: diagnosis.issue_found, operator: equals, value: true}
+          target: hint
+      fallback: confirm
+    - type: agent
+      id: hint
+      title: Hinweis geben
+      instructions: |
+        Turn the internal diagnosis into one hint for the student: name the place in the diagram and ask one question
+        that leads to the issue. Do not reveal the correction. Use at most four sentences.
+      reads: [diagnosis]
+    - type: agent
+      id: confirm
+      title: Bestätigen
+      instructions: |
+        The check found no issue that relates to the question. Say so in one or two sentences and suggest one part of
+        the task that the student can check alone.
+      reads: [task]
+    - type: agent
+      id: explain
+      title: Begriff erklären
+      instructions: |
+        Explain the concept in plain words with one small example that is unrelated to the task. Use at most six
+        sentences and end with a question that checks the understanding.
+limits:
+  max_model_calls: 6
+  max_tool_calls: 8
+  max_steps: 15

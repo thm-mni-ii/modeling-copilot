@@ -5,26 +5,20 @@ import urllib.request
 from datetime import datetime, timezone
 from typing import Any
 
-from ..definitions import load_definition
-from ..models import load_model_specs
 from ..settings import Settings
+from .definition_store import DefinitionStore
+from .errors import SessionError
 from .pods import PodDriver, pod_name
 from .sessions import SessionStore
 
 log = logging.getLogger("orchestrator")
 
 
-class SessionError(Exception):
-    def __init__(self, status: int, code: str, message: str) -> None:
-        super().__init__(message)
-        self.status, self.code, self.message = status, code, message
-
-
 class SessionService:
     """Lifecycle logic on top of the session store and the pod driver (single orchestrator replica)."""
 
-    def __init__(self, settings: Settings, store: SessionStore, pods: PodDriver) -> None:
-        self.settings, self.store, self.pods = settings, store, pods
+    def __init__(self, settings: Settings, store: SessionStore, definitions: DefinitionStore, pods: PodDriver) -> None:
+        self.settings, self.store, self.definitions, self.pods = settings, store, definitions, pods
         self._starting: dict[str, asyncio.Task] = {}  # pod start in progress in this process
         self._stopping: set[str] = set()  # pod stop in progress in this process
 
@@ -36,16 +30,9 @@ class SessionService:
             raise SessionError(404, "not_found", f"Session '{session_id}' not found")
         raise SessionError(409, "invalid_state", f"Session '{session_id}' cannot go to '{to}' from its current state")
 
-    async def create(self, owner_id: str, definition_id: str, model_id: str | None) -> dict[str, Any]:
-        try:
-            definition = load_definition(definition_id)
-        except (ValueError, OSError) as error:
-            raise SessionError(422, "invalid_request", str(error))
-        if model_id:
-            if model_id not in load_model_specs():
-                raise SessionError(422, "invalid_request", f"Unknown model '{model_id}'")
-            definition = definition.model_copy(update={"model": model_id})
-        doc = await self.store.create(owner_id, definition)
+    async def create(self, owner_id: str, definition_id: str, test: bool) -> dict[str, Any]:
+        definition = await self.definitions.for_session(definition_id, draft=test)
+        doc = await self.store.create(owner_id, definition, test)
         self._spawn_start(doc["_id"])
         return doc
 
@@ -154,7 +141,7 @@ class SessionService:
         await self.store.touch(session["_id"], last)
         if (
             health["connections"] == 0
-            and health["run_state"] == "idle"
+            and health["run_state"] != "running"  # a run that waits for input continues after the next start
             and (now - last).total_seconds() > self.settings.idle_timeout_seconds
         ):
             log.info("Stopping idle session %s", session["_id"])

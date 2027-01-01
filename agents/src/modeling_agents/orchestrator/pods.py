@@ -49,6 +49,7 @@ class PodDriver:
                         env_from=[
                             client.V1EnvFromSource(config_map_ref=client.V1ConfigMapEnvSource(name="agent-config")),
                             client.V1EnvFromSource(secret_ref=client.V1SecretEnvSource(name="agent-secrets")),
+                            client.V1EnvFromSource(secret_ref=client.V1SecretEnvSource(name="agent-mcp-secrets", optional=True)),
                         ],
                         env=[client.V1EnvVar(name="SESSION_ID", value=session_id)],
                         ports=[client.V1ContainerPort(name="http", container_port=8080)],

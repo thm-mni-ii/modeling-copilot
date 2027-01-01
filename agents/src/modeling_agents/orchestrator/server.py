@@ -2,17 +2,22 @@ import asyncio
 import logging
 import secrets
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Annotated, Any
 
 import websockets
-from fastapi import Depends, FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from ..definitions import Definition
+from ..mcp_servers import McpServer
 from ..settings import Settings
+from .definition_store import DefinitionStore, catalog, check_runnable
+from .errors import SessionError
+from .mcp_store import McpStore
 from .pods import PodDriver
-from .service import SessionError, SessionService
+from .service import SessionService
 from .sessions import SessionStore, to_api
 
 logging.basicConfig(level=logging.INFO)
@@ -25,14 +30,19 @@ async def lifespan(app: FastAPI):
         raise RuntimeError("AGENTS_SERVICE_KEY must be set; the orchestrator refuses to start without it")
     store = SessionStore(settings)
     await store.ensure_indexes()
-    app.state.store = store
-    app.state.service = service = SessionService(settings, store, PodDriver(settings))
+    mcp = McpStore(settings)
+    definitions = DefinitionStore(settings, mcp)
+    await definitions.prepare()
+    app.state.store, app.state.definitions, app.state.mcp = store, definitions, mcp
+    app.state.service = service = SessionService(settings, store, definitions, PodDriver(settings))
     await service.maintenance()
     loop = asyncio.create_task(service.run_maintenance_loop())
     yield
     loop.cancel()
     await asyncio.gather(loop, return_exceptions=True)
     await store.close()
+    await definitions.close()
+    await mcp.close()
 
 
 app = FastAPI(title="agent-orchestrator", lifespan=lifespan)
@@ -74,12 +84,12 @@ def healthz() -> dict:
 class CreateSession(BaseModel):
     owner_id: str
     definition_id: str
-    model_id: str | None = None
+    test: bool = False  # run the saved draft instead of the published version
 
 
 @app.post("/sessions", status_code=201, dependencies=[Depends(require_auth)])
 async def create_session(body: CreateSession, request: Request) -> dict:
-    return to_api(await service_of(request).create(body.owner_id, body.definition_id, body.model_id))
+    return to_api(await service_of(request).create(body.owner_id, body.definition_id, body.test))
 
 
 @app.get("/sessions", dependencies=[Depends(require_auth)])
@@ -122,6 +132,130 @@ async def session_events(session_id: str, request: Request, after_seq: int = 0) 
         {"v": 1, "type": e["type"], "seq": e["seq"], "ts": e["ts"].isoformat(), "data": e["data"]}
         for e in await cursor.to_list()
     ]
+
+
+definitions_router = APIRouter(prefix="/definitions", dependencies=[Depends(require_auth)])
+
+
+def _definitions(request: Request) -> DefinitionStore:
+    return request.app.state.definitions
+
+
+def _mcp(request: Request) -> McpStore:
+    return request.app.state.mcp
+
+
+Definitions = Annotated[DefinitionStore, Depends(_definitions)]
+Mcp = Annotated[McpStore, Depends(_mcp)]
+
+
+class CreateDefinition(BaseModel):
+    definition: Definition
+    actor: str
+
+
+class Change(BaseModel):
+    revision: int
+    actor: str
+
+
+class SaveDraft(Change):
+    definition: Definition
+
+
+class Archive(Change):
+    archived: bool
+
+
+@definitions_router.get("")
+async def list_definitions(store: Definitions) -> list[dict]:
+    return await store.list()
+
+
+@definitions_router.post("", status_code=201)
+async def create_definition(body: CreateDefinition, store: Definitions) -> dict:
+    return await store.create(body.definition, body.actor)
+
+
+# Fixed paths are declared before `/{definition_id}`.
+@definitions_router.get("/catalog")
+async def definition_catalog(mcp: Mcp) -> dict:
+    return catalog(await mcp.registry())
+
+
+@definitions_router.get("/published")
+async def list_published(store: Definitions) -> list[dict]:
+    return await store.list_published()
+
+
+@definitions_router.post("/check")
+async def check_definition(body: Definition, mcp: Mcp) -> list[dict]:
+    return await check_runnable(body, await mcp.registry())
+
+
+@definitions_router.get("/{definition_id}")
+async def get_definition(definition_id: str, store: Definitions) -> dict:
+    return await store.get(definition_id)
+
+
+@definitions_router.put("/{definition_id}/draft")
+async def save_draft(definition_id: str, body: SaveDraft, store: Definitions) -> dict:
+    if body.definition.id != definition_id:
+        raise SessionError(422, "invalid_request", "The id of a definition cannot change")
+    return await store.save_draft(body.definition, body.revision, body.actor)
+
+
+@definitions_router.post("/{definition_id}/publish")
+async def publish_definition(definition_id: str, body: Change, store: Definitions) -> dict:
+    return await store.publish(definition_id, body.revision, body.actor)
+
+
+@definitions_router.post("/{definition_id}/archived")
+async def archive_definition(definition_id: str, body: Archive, store: Definitions) -> dict:
+    return await store.set_archived(definition_id, body.archived, body.revision, body.actor)
+
+
+@definitions_router.get("/{definition_id}/versions/{version}")
+async def get_version(definition_id: str, version: int, store: Definitions) -> Definition:
+    return await store.version(definition_id, version)
+
+
+@definitions_router.post("/{definition_id}/versions/{version}/activate")
+async def activate_version(definition_id: str, version: int, body: Change, store: Definitions) -> dict:
+    return await store.activate(definition_id, version, body.revision, body.actor)
+
+
+mcp_router = APIRouter(prefix="/mcp-servers", dependencies=[Depends(require_auth)])
+
+
+class CreateServer(BaseModel):
+    server: McpServer
+    actor: str
+
+
+class SaveServer(Change):
+    server: McpServer
+
+
+@mcp_router.get("")
+async def list_servers(mcp: Mcp) -> list[dict]:
+    return await mcp.list()
+
+
+@mcp_router.post("", status_code=201)
+async def create_server(body: CreateServer, mcp: Mcp) -> dict:
+    return await mcp.create(body.server, body.actor)
+
+
+@mcp_router.put("/{server_id}")
+async def save_server(server_id: str, body: SaveServer, mcp: Mcp) -> dict:
+    if body.server.id != server_id:
+        raise SessionError(422, "invalid_request", "The id of a server cannot change")
+    return await mcp.save(body.server, body.revision, body.actor)
+
+
+app.include_router(definitions_router)
+app.include_router(mcp_router)
 
 
 async def _pump_to_pod(client: WebSocket, pod) -> None:

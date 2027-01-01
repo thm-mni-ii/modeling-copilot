@@ -1,9 +1,15 @@
 id: baseline-assistant
 version: 1
-description: Baseline assistant for checking lifecycle, streaming and context statistics
+title: Basis-Assistent
+description: Prüft Lebenszyklus, Streaming und Kontextstatistik ohne echtes Modell
+kind: agent
 model: fake
 instructions: |
   You are a helpful assistant in the Modeling Copilot. Answer briefly.
-tools: [get_current_time]
+tools:
+  - {name: get_current_time}
+  - {name: get_task}
+  - {name: get_diagram}
+  - {name: ask_user}
 limits:
   max_model_calls: 8

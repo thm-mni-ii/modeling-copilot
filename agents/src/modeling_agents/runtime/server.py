@@ -1,13 +1,13 @@
-import json
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-
+from pydantic import ValidationError
 from pymongo import AsyncMongoClient
 
 from ..definitions import Definition, load_definition
 from ..settings import Settings
 from ..tracing import setup_tracing
+from .requests import CLIENT_MESSAGE
 from .session import SessionRuntime
 
 
@@ -25,7 +25,9 @@ async def lifespan(app: FastAPI):
         definition = load_definition(settings.definition_id)
         if settings.model_id:
             definition = definition.model_copy(update={"model": settings.model_id})
-    app.state.runtime = runtime = SessionRuntime(settings, definition, owner_id, callbacks)
+    app.state.runtime = runtime = SessionRuntime(
+        settings, definition, owner_id, callbacks, test=bool(doc and doc.get("test"))
+    )
     await runtime.init()
     yield
     await runtime.shutdown()
@@ -59,21 +61,19 @@ async def websocket_endpoint(socket: WebSocket, after_seq: int = 0) -> None:
     await runtime.attach(socket, after_seq, ready)
     try:
         while True:
-            raw = await socket.receive_text()
             try:
-                message = json.loads(raw)
-                kind = message["type"]
-                text = message.get("data", {}).get("text", "") if kind == "message" else None
-            except (ValueError, KeyError, TypeError, AttributeError):
-                kind = None
-            if kind == "message" and isinstance(text, str) and text.strip():
-                await runtime.start_run(text, socket)
-            elif kind == "cancel":
-                await runtime.cancel()
-            elif kind == "ping":
-                await runtime.send_to(socket, "pong", {})
-            else:
+                message = CLIENT_MESSAGE.validate_json(await socket.receive_text())
+            except ValidationError:
                 await runtime.send_to(socket, "error", {"code": "invalid_message"})
+                continue
+            if message.type == "message":
+                await runtime.start_run(message.data.text, message.data.context, socket)
+            elif message.type == "resume":
+                await runtime.resume(message.data.answers, message.data.context, socket)
+            elif message.type == "cancel":
+                await runtime.cancel()
+            else:
+                await runtime.send_to(socket, "pong", {})
     except WebSocketDisconnect:
         pass
     finally:

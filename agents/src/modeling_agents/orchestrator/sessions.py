@@ -32,12 +32,13 @@ class SessionStore:
     async def ensure_indexes(self) -> None:
         await self._sessions.create_index([("owner_id", ASCENDING), ("created_at", ASCENDING)])
 
-    async def create(self, owner_id: str, definition: Definition) -> dict[str, Any]:
+    async def create(self, owner_id: str, definition: Definition, test: bool) -> dict[str, Any]:
         now = _now()
         doc = {
             "_id": str(uuid.uuid4()),
             "owner_id": owner_id,
             "status": "starting",
+            "test": test,  # started from the definition editor
             "definition": definition.model_dump(mode="json"),
             "definition_hash": definition_hash(definition),
             "runtime_image": self._image,
@@ -54,7 +55,7 @@ class SessionStore:
         return await self._sessions.find_one({"_id": session_id})
 
     async def list(self, owner_id: str, include_archived: bool = False) -> list[dict[str, Any]]:
-        query: dict[str, Any] = {"owner_id": owner_id}
+        query: dict[str, Any] = {"owner_id": owner_id, "test": {"$ne": True}}
         if not include_archived:
             query["status"] = {"$ne": "archived"}
         return await self._sessions.find(query).sort("created_at", ASCENDING).to_list()

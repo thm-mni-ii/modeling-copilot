@@ -2,11 +2,10 @@ import argparse
 import asyncio
 import sys
 
-from langchain_core.messages import HumanMessage
-
-from ..builder import build_agent
+from ..builder import build_agent, run_input
+from ..context import RunContext
 from ..definitions import definition_hash, load_definition
-from ..persistence import create_checkpointer
+from ..persistence import create_resources
 from ..settings import Settings
 
 
@@ -26,7 +25,7 @@ def _handle(part: dict) -> None:
             _print_context(part["data"])
     elif part["type"] == "updates":
         for update in part["data"].values():
-            for message in (update or {}).get("messages", []):
+            for message in update.get("messages", []) if isinstance(update, dict) else []:
                 if message.type == "tool":
                     print(f"\n[tool] {message.name}({message.tool_call_id}) -> {message.content}")
                 elif message.type == "ai":
@@ -39,8 +38,7 @@ async def _run(args: argparse.Namespace) -> None:
     definition = load_definition(args.definition)
     if args.model:
         definition = definition.model_copy(update={"model": args.model})
-    checkpointer = create_checkpointer(settings)
-    agent = build_agent(definition, checkpointer=checkpointer)
+    agent = build_agent(definition, create_resources(settings, definition, None))
     config = {"configurable": {"thread_id": args.session}}
     stored = (await agent.aget_state(config)).values.get("messages", [])
     print(
@@ -52,12 +50,15 @@ async def _run(args: argparse.Namespace) -> None:
         if not line:
             continue
         async for part in agent.astream(
-            {"messages": [HumanMessage(line)]},
+            run_input(definition, line),
             config,
+            context=RunContext(),
             stream_mode=["messages", "custom", "updates"],
             version="v2",
         ):
             _handle(part)
+        for entry in (await agent.aget_state(config)).interrupts:
+            print(f"\n[waiting] {entry.value} (answer in the session server; the next line starts a new run)")
         print()
 
 
